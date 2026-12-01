@@ -25,6 +25,10 @@ namespace SistemaFlota.Models.Costos.OrdenesCompras
         [MaxLength(100)]
         public string Color { get; set; } = string.Empty;
 
+        [Required]
+        [MaxLength(3)]
+        public string UnidadMedida { get; set; } = "KG";
+
         public decimal CantidadKg { get; set; }
 
         public decimal KgPorBulto { get; set; }
@@ -32,6 +36,10 @@ namespace SistemaFlota.Models.Costos.OrdenesCompras
         public decimal Bultos { get; set; }
 
         public decimal CostoKg { get; set; }
+
+        public decimal CantidadUnidades { get; set; } = 0;
+
+        public decimal CostoUnidad { get; set; } = 0;
 
         public decimal Subtotal { get; set; }
     }

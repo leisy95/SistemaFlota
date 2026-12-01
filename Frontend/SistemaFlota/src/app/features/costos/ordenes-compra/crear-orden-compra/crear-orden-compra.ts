@@ -66,6 +66,7 @@ export class CrearOrdenCompra implements OnInit {
 
   totalKg = 0;
   totalBultos = 0;
+  totalUnidades = 0;
   subtotal = 0;
   valorImpuesto = 0;
   totalPagar = 0;
@@ -162,10 +163,19 @@ export class CrearOrdenCompra implements OnInit {
     return {
       materialId: 0,
       color: '',
+
+      unidadMedida: 'KG',
+
+      // KG
       kilos: 0,
       kgBulto: 25,
       bultos: 0,
       costo: 0,
+
+      // UND
+      cantidadUnidades: 0,
+      costoUnidad: 0,
+
       subtotal: 0
     };
   }
@@ -184,6 +194,29 @@ export class CrearOrdenCompra implements OnInit {
     }
 
     item.color = material.color ?? '';
+  }
+
+  cambiarUnidad(index: number, unidad: 'KG' | 'UND'): void {
+    const item = this.items[index];
+
+    item.unidadMedida = unidad;
+
+    if (unidad === 'KG') {
+      if (!item.kgBulto || item.kgBulto <= 0) {
+        item.kgBulto = 25;
+      }
+
+      item.cantidadUnidades = 0;
+      item.costoUnidad = 0;
+
+    } else {
+      item.kilos = 0;
+      item.kgBulto = 0;
+      item.bultos = 0;
+      item.costo = 0;
+    }
+
+    this.calcular(index);
   }
 
   agregarItem(): void {
@@ -213,27 +246,49 @@ export class CrearOrdenCompra implements OnInit {
   calcular(index: number): void {
 
     const item = this.items[index];
-    item.bultos =
-      item.kgBulto > 0
+
+    if (item.unidadMedida === 'KG') {
+
+      item.bultos = item.kgBulto > 0
         ? Math.ceil(item.kilos / item.kgBulto)
         : 0;
 
-    item.subtotal = item.kilos * item.costo;
+      item.subtotal = item.kilos * item.costo;
+
+    } else if (item.unidadMedida === 'UND') {
+
+      item.bultos = 0;
+
+      item.subtotal =
+        item.cantidadUnidades * item.costoUnidad;
+    }
+
     this.actualizarTotales();
   }
 
   actualizarTotales(): void {
 
-    this.totalKg = this.items.reduce((s, x) => s + x.kilos, 0);
-    this.totalBultos = this.items.reduce((s, x) => s + x.bultos, 0);
-    this.subtotal = this.items.reduce((s, x) => s + x.subtotal, 0);
+    this.totalKg = this.items.reduce(
+      (s, x) => s + (x.unidadMedida === 'KG' ? x.kilos : 0), 0
+    );
+
+    this.totalBultos = this.items.reduce(
+      (s, x) => s + (x.unidadMedida === 'KG' ? x.bultos : 0), 0
+    );
+
+    this.totalUnidades = this.items.reduce(
+      (s, x) => s + (x.unidadMedida === 'UND' ? x.cantidadUnidades : 0), 0
+    );
+
+    this.subtotal = this.items.reduce(
+      (s, x) => s + x.subtotal, 0
+    );
+
     this.valorImpuesto =
-      this.subtotal *
-      (this.orden.porcentajeImpuesto / 100);
+      this.subtotal * (this.orden.porcentajeImpuesto / 100);
 
     this.totalPagar =
-      this.subtotal +
-      this.valorImpuesto;
+      this.subtotal + this.valorImpuesto;
   }
 
   cargarOrden(id: number): void {
@@ -262,13 +317,23 @@ export class CrearOrdenCompra implements OnInit {
           this.obtenerMaterialesPorProveedor(this.orden.proveedorId);
 
           this.items = orden.detalles.map(detalle => ({
+
             materialId: detalle.materialId,
             color: detalle.color,
-            kilos: detalle.cantidadKg,
-            kgBulto: detalle.kgPorBulto,
-            bultos: detalle.bultos,
-            costo: detalle.costoKg,
-            subtotal: detalle.subtotal
+
+            unidadMedida: detalle.unidadMedida || 'KG',
+
+            // KG
+            kilos: detalle.cantidadKg ?? 0,
+            kgBulto: detalle.kgPorBulto ?? 25,
+            bultos: detalle.bultos ?? 0,
+            costo: detalle.costoKg ?? 0,
+
+            // UND
+            cantidadUnidades: detalle.cantidadUnidades ?? 0,
+            costoUnidad: detalle.costoUnidad ?? 0,
+
+            subtotal: detalle.subtotal ?? 0
           }));
 
           this.actualizarTotales();
@@ -286,13 +351,34 @@ export class CrearOrdenCompra implements OnInit {
   private prepararDetalles(): void {
 
     this.orden.detalles = this.items.map(item => ({
+
       materialId: item.materialId,
       color: item.color,
-      cantidadKg: item.kilos,
-      kgPorBulto: item.kgBulto,
-      bultos: item.bultos,
-      costoKg: item.costo,
-      subtotal: item.subtotal
+
+      unidadMedida: item.unidadMedida,
+
+      // KG
+      cantidadKg: item.unidadMedida === 'KG'
+        ? item.kilos
+        : 0,
+
+      kgPorBulto: item.unidadMedida === 'KG'
+        ? item.kgBulto
+        : 0,
+
+      costoKg: item.unidadMedida === 'KG'
+        ? item.costo
+        : 0,
+
+      // UND
+      cantidadUnidades: item.unidadMedida === 'UND'
+        ? item.cantidadUnidades
+        : 0,
+
+      costoUnidad: item.unidadMedida === 'UND'
+        ? item.costoUnidad
+        : 0
+
     }));
 
   }
@@ -314,10 +400,23 @@ export class CrearOrdenCompra implements OnInit {
     if (this.items.length === 0) return false;
 
     for (const item of this.items) {
+
       if (!item.materialId) return false;
-      if (item.kilos <= 0) return false;
-      if (item.kgBulto <= 0) return false;
-      if (item.costo <= 0) return false;
+
+      if (item.unidadMedida === 'KG') {
+
+        if (item.kilos <= 0) return false;
+        if (item.kgBulto <= 0) return false;
+        if (item.costo <= 0) return false;
+
+      } else if (item.unidadMedida === 'UND') {
+
+        if (item.cantidadUnidades <= 0) return false;
+        if (item.costoUnidad <= 0) return false;
+
+      } else {
+        return false;
+      }
     }
 
     return true;

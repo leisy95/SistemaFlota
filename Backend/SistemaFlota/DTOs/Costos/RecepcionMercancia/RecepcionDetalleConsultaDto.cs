@@ -1,10 +1,15 @@
-﻿namespace SistemaFlota.DTOs.Costos.RecepcionMercancia
+﻿
+namespace SistemaFlota.DTOs.Costos.RecepcionMercancia
 {
     public class RecepcionDetalleConsultaDto
     {
         public string Material { get; set; } = string.Empty;
 
+        public string UnidadMedida { get; set; } = "KG";
+
         public decimal CantidadRecibida { get; set; }
+
+        public decimal UnidadesRecibidas { get; set; }
 
         public decimal BultosRecibidos { get; set; }
 

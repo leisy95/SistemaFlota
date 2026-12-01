@@ -18,6 +18,8 @@ namespace SistemaFlota.Models.Costos.RecepcionMercancias
 
         public decimal BultosRecibidos { get; set; }
 
+        public decimal UnidadesRecibidas { get; set; } = 0;
+
         public string LoteProveedor { get; set; } = string.Empty;
 
         public string EstadoMaterial { get; set; } = string.Empty;

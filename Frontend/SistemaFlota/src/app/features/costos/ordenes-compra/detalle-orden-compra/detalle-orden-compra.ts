@@ -107,23 +107,21 @@ export class DetalleOrdenCompra implements OnInit {
   }
 
   get totalKg(): number {
+    if (!this.orden?.detalles) return 0;
 
-    if (!this.orden) {
-      return 0;
-    }
-
-    return this.orden.detalles
-      .reduce((s, x) => s + x.cantidadKg, 0);
+    return this.orden.detalles.reduce(
+      (s, x) => s + (x.unidadMedida === 'KG' ? (x.cantidadKg ?? 0) : 0),
+      0
+    );
   }
 
   get totalBultos(): number {
+    if (!this.orden?.detalles) return 0;
 
-    if (!this.orden) {
-      return 0;
-    }
-
-    return this.orden.detalles
-      .reduce((s, x) => s + x.bultos, 0);
+    return this.orden.detalles.reduce(
+      (s, x) => s + (x.unidadMedida === 'KG' ? (x.bultos ?? 0) : 0),
+      0
+    );
   }
 
   get totalItems(): number {
@@ -132,6 +130,15 @@ export class DetalleOrdenCompra implements OnInit {
       return 0;
     }
     return this.orden.detalles.length;
+  }
+
+  get totalUnidades(): number {
+    if (!this.orden?.detalles) return 0;
+
+    return this.orden.detalles.reduce(
+      (s, x) => s + (x.unidadMedida === 'UND' ? (x.cantidadUnidades ?? 0) : 0),
+      0
+    );
   }
 
   cerrar(): void {

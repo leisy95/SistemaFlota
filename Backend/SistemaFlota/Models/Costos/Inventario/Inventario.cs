@@ -17,6 +17,10 @@ namespace SistemaFlota.Models.Costos.Inventario
 
         public string Color { get; set; } = string.Empty;
 
+        [Required]
+        [MaxLength(3)]
+        public string UnidadMedida { get; set; } = "KG";
+
         public decimal StockActual { get; set; }
 
         public decimal CostoPromedio { get; set; }

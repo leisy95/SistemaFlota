@@ -1,4 +1,5 @@
-﻿namespace SistemaFlota.DTOs.Costos.RecepcionMercancia
+﻿
+namespace SistemaFlota.DTOs.Costos.RecepcionMercancia
 {
     public class RecepcionMercanciaDto
     {
@@ -23,6 +24,9 @@
         public decimal TotalKg { get; set; }
 
         public decimal TotalBultos { get; set; }
+
+        public decimal TotalUnidades { get; set; }
+
         public List<RecepcionDetalleConsultaDto> Detalles { get; set; }
             = new();
     }

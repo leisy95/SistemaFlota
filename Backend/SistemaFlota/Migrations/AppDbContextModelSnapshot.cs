@@ -2278,6 +2278,11 @@ namespace SistemaFlota.Migrations
                     b.Property<decimal>("StockActual")
                         .HasColumnType("decimal(65,30)");
 
+                    b.Property<string>("UnidadMedida")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)");
+
                     b.Property<decimal>("ValorInventario")
                         .HasColumnType("decimal(65,30)");
 
@@ -2360,6 +2365,9 @@ namespace SistemaFlota.Migrations
                     b.Property<decimal>("TotalPagar")
                         .HasColumnType("decimal(65,30)");
 
+                    b.Property<decimal>("TotalUnidades")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<int?>("UsuarioActualizacionId")
                         .HasColumnType("int");
 
@@ -2397,12 +2405,18 @@ namespace SistemaFlota.Migrations
                     b.Property<decimal>("CantidadKg")
                         .HasColumnType("decimal(65,30)");
 
+                    b.Property<decimal>("CantidadUnidades")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<string>("Color")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
                     b.Property<decimal>("CostoKg")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("CostoUnidad")
                         .HasColumnType("decimal(65,30)");
 
                     b.Property<decimal>("KgPorBulto")
@@ -2416,6 +2430,11 @@ namespace SistemaFlota.Migrations
 
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("UnidadMedida")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)");
 
                     b.HasKey("Id");
 
@@ -2632,6 +2651,9 @@ namespace SistemaFlota.Migrations
 
                     b.Property<int>("RecepcionMercanciaId")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("UnidadesRecibidas")
+                        .HasColumnType("decimal(65,30)");
 
                     b.HasKey("Id");
 
