@@ -1,6 +1,6 @@
 ﻿using SistemaFlota.Models.Referencias;
 
-namespace SistemaFlota.Services.Referencias
+namespace SistemaFlota.Services.Referencias.CodigosReferencias
 {
    
     public static class CatalogoReferencias

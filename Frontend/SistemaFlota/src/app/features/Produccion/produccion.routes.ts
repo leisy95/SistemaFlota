@@ -31,6 +31,13 @@ export const PRODUCCION_ROUTES: Routes = [
     },
 
     {
+        path: 'control-retal/inventario-retal/listar-inventario',
+        loadComponent: () =>
+            import('./control-retal/inventario-retal/listar-inventario/listar-inventario')
+                .then(c => c.ListarInventario),
+    },
+
+    {
         path: 'crispetas',
         loadComponent: () =>
             import('./control-crispetas/listar-crispetas/listar-crispetas')

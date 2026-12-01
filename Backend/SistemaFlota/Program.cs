@@ -62,7 +62,9 @@ using SistemaFlota.Services.InventarioBodega.InventarioBodegaInfo;
 using SistemaFlota.Services.InventarioBodega.SalidasBodega;
 using SistemaFlota.Services.Notificaciones;
 using SistemaFlota.Services.Pdf.RecepcionMercancia;
-using SistemaFlota.Services.Produccion.ControlRetal;
+using SistemaFlota.Services.Produccion.ControlRetal.ConsultaInformacion;
+using SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal;
+using SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal;
 using SistemaFlota.Services.Produccion.LecturaImagen;
 using SistemaFlota.Services.Referencias;
 using System.Text;
@@ -277,13 +279,12 @@ builder.Services.AddScoped<IHistorialInventarioBodegaService,
 // Producción
 // Control de retal - Lectura de imágenes
 builder.Services.AddSingleton<ImageAnnotatorClient>(_ =>
-    ImageAnnotatorClient.Create()
-);
-
+    ImageAnnotatorClient.Create());
 builder.Services.AddScoped<ILectorReferenciaService, LectorReferenciaService>();
 builder.Services.AddScoped<IReconocedorReferencia, ReconocedorReferenciaService>();
-
 builder.Services.AddScoped<IControlRetalService, ControlRetalService>();
+builder.Services.AddScoped<IMovimientoRetalService, MovimientoRetalService>();
+builder.Services.AddScoped<IInventarioRetalService, InventarioRetalService>();
 
 // Zona horaria Colombia UTC-5
 builder.Services.AddScoped<ISalidaNoConformeRepository, SalidaNoConformeRepository>();

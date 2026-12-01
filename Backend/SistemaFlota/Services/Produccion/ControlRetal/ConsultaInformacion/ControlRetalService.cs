@@ -1,25 +1,31 @@
 ﻿using MySqlConnector;
 using SistemaFlota.DTOs.Produccion.ControlRetal;
+using SistemaFlota.Services.Referencias;
+using SistemaFlota.Services.Referencias.CodigosReferencias;
 
-namespace SistemaFlota.Services.Produccion.ControlRetal
+namespace SistemaFlota.Services.Produccion.ControlRetal.ConsultaInformacion
 {
     public class ControlRetalService : IControlRetalService
     {
         private readonly string _connectionString;
+        private readonly IReferenciaDecoderService _referenciaDecoder;
 
-        public ControlRetalService(IConfiguration configuration)
+        public ControlRetalService(
+            IConfiguration configuration,
+            IReferenciaDecoderService referenciaDecoder)
         {
             _connectionString = configuration
                 .GetConnectionString("EmpresaConnection")
                 ?? throw new InvalidOperationException(
                     "No está configurada la conexión EmpresaConnection."
                 );
+
+            _referenciaDecoder = referenciaDecoder;
         }
 
         public async Task<ConsultarOrdenControlRetalDto?> ObtenerReferenciaPorOrdenAsync(int numop)
         {
-            await using var conexion =
-                new MySqlConnection(_connectionString);
+            await using var conexion = new MySqlConnection(_connectionString);
 
             await conexion.OpenAsync();
 
@@ -39,10 +45,15 @@ namespace SistemaFlota.Services.Produccion.ControlRetal
             if (!await reader.ReadAsync())
                 return null;
 
+            var referencia = reader["refer"]?.ToString() ?? string.Empty;
+
+            var decodificada = _referenciaDecoder.Decodificar(referencia);
+
             return new ConsultarOrdenControlRetalDto
             {
                 Numop = Convert.ToInt32(reader["numop"]),
-                Refer = reader["refer"]?.ToString() ?? string.Empty
+                Refer = referencia,
+                ReferenciaDecodificada = decodificada.ToDto()
             };
         }
     }

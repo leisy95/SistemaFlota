@@ -1,1 +1,233 @@
-<p>listar-retal works!</p>
+<div class="retal-container">
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div>
+            <h2>Movimientos de retal</h2>
+            <p>Consulta y seguimiento de los movimientos registrados en producción.</p>
+        </div>
+
+        <button class="btn-actualizar" (click)="cargarMovimientos()">
+            <i class="fas fa-sync-alt"></i>
+            Actualizar
+        </button>
+    </div>
+
+    <!-- FILTROS -->
+    <section class="filtros-card">
+
+        <h3>Filtros de búsqueda</h3>
+
+        <div class="filtros-grid">
+
+            <div class="form-group">
+                <label>Orden de producción</label>
+                <input type="number" [(ngModel)]="filtros.numeroOrden" placeholder="Número de OP">
+            </div>
+
+            <div class="form-group">
+                <label>Proceso</label>
+                <select [(ngModel)]="filtros.proceso">
+                    <option value="">Todos</option>
+                    <option value="Extrusión">Extrusión</option>
+                    <option value="Precorte">Precorte</option>
+                    <option value="Doblado">Doblado</option>
+                    <option value="Impresión">Impresión</option>
+                    <option value="Sellado">Sellado</option>
+                    <option value="Otros">Otros</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Referencia</label>
+                <input type="text" [(ngModel)]="filtros.referencia" placeholder="Buscar referencia">
+            </div>
+
+            <div class="form-group">
+                <label>Operario</label>
+                <input type="text" [(ngModel)]="filtros.nombreOperario" placeholder="Nombre del operario">
+            </div>
+
+            <div class="form-group">
+                <label>Turno</label>
+                <input type="text" [(ngModel)]="filtros.turno" placeholder="Turno">
+            </div>
+
+            <div class="form-group">
+                <label>Usuario registro</label>
+                <input type="text" [(ngModel)]="filtros.usuarioRegistro" placeholder="Usuario">
+            </div>
+
+            <div class="form-group">
+                <label>Fecha inicial</label>
+                <input type="date" [(ngModel)]="filtros.fechaInicio">
+            </div>
+
+            <div class="form-group">
+                <label>Fecha final</label>
+                <input type="date" [(ngModel)]="filtros.fechaFin">
+            </div>
+
+        </div>
+
+        <div class="filtros-actions">
+            <button class="btn-buscar" (click)="buscar()">
+                <i class="fas fa-search"></i>
+                Buscar
+            </button>
+
+            <button class="btn-limpiar" (click)="limpiarFiltros()">
+                Limpiar filtros
+            </button>
+        </div>
+
+    </section>
+
+    <!-- TABLA -->
+    <section class="tabla-card">
+
+        <div class="tabla-header">
+            <div>
+                <h3>Historial de movimientos</h3>
+                <span>{{ totalRegistros }} registros encontrados</span>
+            </div>
+
+            <div class="page-size">
+                <label>Mostrar:</label>
+                <select [(ngModel)]="pageSize" (ngModelChange)="cambiarPageSize()">
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+                    <option [ngValue]="50">50</option>
+                    <option [ngValue]="100">100</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- CARGANDO -->
+        <div *ngIf="cargando" class="estado-mensaje">
+            <i class="fas fa-spinner fa-spin"></i>
+            Cargando movimientos...
+        </div>
+
+        <!-- ERROR -->
+        <div *ngIf="error && !cargando" class="estado-error">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ error }}
+        </div>
+
+        <!-- TABLA RESPONSIVE -->
+        <div class="tabla-responsive" *ngIf="!cargando && !error">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>OP</th>
+                        <th>Proceso</th>
+                        <th>Referencia</th>
+                        <th>Tipo</th>
+                        <th>Color</th>
+                        <th>Impreso</th>
+                        <th>Kg</th>
+                        <th>Operario</th>
+                        <th>Turno</th>
+                        <th>Fecha registro</th>
+                        <th>Usuario</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr *ngFor="let movimiento of movimientos">
+
+                        <td data-label="OP" class="numero">
+                            {{ movimiento.numeroOrden }}
+                        </td>
+
+                        <td data-label="Proceso">
+                            {{ movimiento.proceso }}
+                        </td>
+
+                        <td data-label="Referencia" class="referencia">
+                            {{ movimiento.referencia }}
+                        </td>
+
+                        <td data-label="Tipo">
+                            {{ movimiento.tipo || '—' }}
+                        </td>
+
+                        <td data-label="Color">
+                            {{ movimiento.colorNombre || movimiento.colorCodigo || '—' }}
+                        </td>
+
+                        <td data-label="Impreso">
+                            <span class="estado" [class.si]="movimiento.impreso" [class.no]="!movimiento.impreso">
+                                {{ movimiento.impreso ? 'Sí' : 'No' }}
+                            </span>
+                        </td>
+
+                        <td data-label="Kg" class="peso">
+                            {{ movimiento.cantidadKg | number:'1.2-3' }}
+                        </td>
+
+                        <td data-label="Operario">
+                            {{ movimiento.nombreOperario }}
+                        </td>
+
+                        <td data-label="Turno">
+                            {{ movimiento.turno }}
+                        </td>
+
+                        <td data-label="Fecha registro">
+                            <i class="far fa-calendar"></i>
+                            {{ movimiento.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}
+                        </td>
+
+                        <td data-label="Usuario">
+                            {{ movimiento.usuarioRegistro || '—' }}
+                        </td>
+
+                    </tr>
+
+                    <!-- SIN REGISTROS -->
+                    <tr *ngIf="movimientos.length === 0">
+                        <td colspan="11" class="sin-datos">
+                            <i class="fas fa-box-open"></i>
+                            No se encontraron movimientos registrados.
+                        </td>
+                    </tr>
+
+                </tbody>
+            </table>
+
+        </div>
+
+        <!-- PAGINACIÓN -->
+        <div class="paginacion" *ngIf="!cargando && !error">
+
+            <span class="info">
+                {{ obtenerRango() }}
+            </span>
+
+            <div class="paginacion-botones">
+
+                <button (click)="cambiarPagina(pagina - 1)" [disabled]="pagina <= 1">
+                    <i class="fas fa-chevron-left"></i>
+                    Anterior
+                </button>
+
+                <span>
+                    Página {{ pagina }} de {{ totalPaginas || 1 }}
+                </span>
+
+                <button (click)="cambiarPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">
+                    Siguiente
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>

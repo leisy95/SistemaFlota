@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SistemaFlota.Services.Produccion.ControlRetal;
+using SistemaFlota.Services.Produccion.ControlRetal.ConsultaInformacion;
 
-namespace SistemaFlota.Controllers.Produccion.ControlRetal
+namespace SistemaFlota.Controllers.Produccion.ControlRetal.ConsultarInformacion
 {
     [ApiController]
     [Route("api/[controller]")]

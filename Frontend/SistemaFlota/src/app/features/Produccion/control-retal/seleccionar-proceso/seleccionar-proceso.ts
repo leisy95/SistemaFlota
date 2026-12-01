@@ -70,4 +70,12 @@ export class SeleccionarProceso {
       }
     );
   }
+
+  verMovimientos(): void {
+    this.router.navigate(['/produccion/control-retal/listar-retal']);
+  }
+
+  verInventario(): void {
+    this.router.navigate(['/produccion/control-retal/inventario-retal/listar-inventario']);
+  }
 }

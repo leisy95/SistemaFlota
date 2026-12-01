@@ -285,7 +285,6 @@ export class RegistrarMovimientos implements OnInit, OnDestroy {
       !this.turno.trim() ||
       !this.datosEncontrados
     ) {
-
       this.mensajeError =
         'Primero debes completar y procesar la información.';
 
@@ -300,6 +299,15 @@ export class RegistrarMovimientos implements OnInit, OnDestroy {
       return;
     }
 
+    const cantidadKg = Number(
+      this.codigo.replace(',', '.').trim()
+    );
+
+    if (!Number.isFinite(cantidadKg) || cantidadKg <= 0) {
+      this.mensajeError = 'El peso identificado no es válido.';
+      return;
+    }
+
     this.cargandoOrden = true;
     this.mensajeError = '';
     this.mensajeExito = '';
@@ -308,12 +316,39 @@ export class RegistrarMovimientos implements OnInit, OnDestroy {
 
       next: (respuesta) => {
 
-        this.dialog.open(InformacionOrdenProd, {
-          width: '600px',
+        console.log('Respuesta completa de la orden:', respuesta);
+
+        const datosModal = {
+          ...respuesta,
+
+          numop: numop,
+          proceso: this.proceso,
+
+          cantidadKg: cantidadKg,
+          nombreOperario: this.nombreOperario.trim(),
+          turno: this.turno.trim()
+        };
+
+        console.log('Datos enviados al modal:', datosModal);
+
+        const dialogRef = this.dialog.open(InformacionOrdenProd, {
+          width: '750px',
           maxWidth: '95vw',
-          data: {
-            referencia: respuesta.refer
+          maxHeight: '95vh',
+          data: datosModal
+        });
+
+        dialogRef.afterClosed().subscribe(resultado => {
+
+          if (resultado?.guardado) {
+            this.mensajeExito =
+              'Movimiento de retal registrado correctamente.';
+
+            this.imagenCapturada = null;
+            this.limpiarDatos();
           }
+
+          this.cdr.detectChanges();
         });
 
         this.cargandoOrden = false;
