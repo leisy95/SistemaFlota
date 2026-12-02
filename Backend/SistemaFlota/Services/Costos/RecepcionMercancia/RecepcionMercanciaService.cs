@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using SistemaFlota.DTOs.Costos.RecepcionMercancia;
 using SistemaFlota.Migrations;
 using SistemaFlota.Models.Costos.RecepcionMercancias;
@@ -34,6 +35,19 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             _inventarioService = inventarioService;
         }
 
+        // MÉTODO AUXILIAR: IDENTIFICAR UNIDAD DE MEDIDA
+
+        private static string ObtenerUnidad(string? unidadMedida)
+        {
+            return string.Equals(
+                unidadMedida?.Trim(),
+                "UND",
+                StringComparison.OrdinalIgnoreCase)
+                    ? "UND"
+                    : "KG";
+        }
+
+        // OBTENER RECEPCIONES
         public async Task<RecepcionMercanciaPaginadoDto> ObtenerAsync(
             string? search,
             DateTime? fechaInicio,
@@ -45,6 +59,7 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             throw new NotImplementedException();
         }
 
+        // OBTENER RECEPCIÓN POR ID
         public async Task<RecepcionMercanciaDto?> ObtenerPorIdAsync(int id)
         {
             var recepcion = await _context.RecepcionesMercancias
@@ -55,15 +70,14 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                         .ThenInclude(o => o.Material)
                 .FirstOrDefaultAsync(r => r.Id == id);
 
-
             if (recepcion == null)
                 return null;
-
 
             return new RecepcionMercanciaDto
             {
                 Id = recepcion.Id,
                 ConsecutivoEntrada = recepcion.NumeroRecepcion,
+                OrdenCompraId = recepcion.OrdenCompraId,
                 NumeroOrden = recepcion.OrdenCompra!.Numero,
                 Proveedor = recepcion.OrdenCompra.Proveedor!.Nombre,
                 FechaRecepcion = recepcion.FechaRecepcion,
@@ -73,22 +87,26 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
 
                 TotalKg = recepcion.Detalles.Sum(x => x.CantidadRecibida),
                 TotalBultos = recepcion.Detalles.Sum(x => x.BultosRecibidos),
+                TotalUnidades = recepcion.Detalles.Sum(x => x.UnidadesRecibidas),
 
                 Detalles = recepcion.Detalles.Select(x => new RecepcionDetalleConsultaDto
                 {
                     Material = x.OrdenCompraDetalle!.Material!.NombreMaterial,
+                    UnidadMedida = ObtenerUnidad(x.OrdenCompraDetalle.UnidadMedida),
                     CantidadRecibida = x.CantidadRecibida,
+                    UnidadesRecibidas = x.UnidadesRecibidas,
                     BultosRecibidos = x.BultosRecibidos,
                     LoteProveedor = x.LoteProveedor,
                     EstadoMaterial = x.EstadoMaterial,
                     NumeroEntrega = x.NumeroEntrega,
                     FechaEntrega = x.FechaEntrega,
-                    ProcesadoInventario = x.ProcesadoInventario
-
+                    ProcesadoInventario = x.ProcesadoInventario,
+                    Observaciones = x.Observaciones
                 }).ToList()
             };
         }
 
+        // OBTENER FORMULARIO DE RECEPCIÓN
         public async Task<RecepcionFormularioDto?> ObtenerFormularioAsync(int ordenCompraId)
         {
             var orden = await _context.OrdenesCompra
@@ -100,9 +118,13 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             if (orden == null)
                 return null;
 
-            if (orden.Estado?.Equals("Anulada", StringComparison.OrdinalIgnoreCase) == true)
+            if (orden.Estado?.Equals(
+                "Anulada",
+                StringComparison.OrdinalIgnoreCase) == true)
+            {
                 throw new InvalidOperationException(
                     "No se puede registrar una recepción para una orden de compra anulada.");
+            }
 
             var recepcionesAnteriores = await _context.RecepcionesMercancias
                 .Where(r => r.OrdenCompraId == ordenCompraId)
@@ -112,34 +134,63 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             var items = orden.Detalles
                 .Select(d =>
                 {
-                    var cantidadRecibida = recepcionesAnteriores
+                    var unidad = ObtenerUnidad(d.UnidadMedida);
+
+                    var anteriores = recepcionesAnteriores
                         .Where(r => r.OrdenCompraDetalleId == d.Id)
+                        .ToList();
+
+                    var cantidadRecibida = anteriores
                         .Sum(r => r.CantidadRecibida);
 
-                    var bultosRecibidos = recepcionesAnteriores
-                        .Where(r => r.OrdenCompraDetalleId == d.Id)
+                    var unidadesRecibidas = anteriores
+                        .Sum(r => r.UnidadesRecibidas);
+
+                    var bultosRecibidos = anteriores
                         .Sum(r => r.BultosRecibidos);
 
-                    var cantidadPendiente = Math.Max(0, d.CantidadKg - cantidadRecibida);
-                    var bultosPendientes = Math.Max(0, d.Bultos - bultosRecibidos);
+                    var cantidadPendiente = unidad == "KG"
+                        ? Math.Max(0, d.CantidadKg - cantidadRecibida)
+                        : 0;
+
+                    var unidadesPendientes = unidad == "UND"
+                        ? Math.Max(0, d.CantidadUnidades - unidadesRecibidas)
+                        : 0;
+
+                    var bultosPendientes = unidad == "KG"
+                        ? Math.Max(0, d.Bultos - bultosRecibidos)
+                        : 0;
 
                     return new RecepcionMercanciaDetalleFormularioDto
                     {
                         OrdenCompraDetalleId = d.Id,
                         MaterialId = d.MaterialId,
                         Material = d.Material?.NombreMaterial ?? string.Empty,
+
+                        UnidadMedida = unidad,
+
+                        // Pedido original
                         Cantidad = d.CantidadKg,
+                        CantidadUnidades = d.CantidadUnidades,
                         Bultos = d.Bultos,
+
+                        // Acumulado recibido
                         CantidadRecibida = cantidadRecibida,
+                        UnidadesRecibidas = unidadesRecibidas,
                         BultosRecibidos = bultosRecibidos,
+
+                        // Pendientes
                         CantidadPendiente = cantidadPendiente,
+                        UnidadesPendientes = unidadesPendientes,
                         BultosPendientes = bultosPendientes
                     };
                 })
-                .Where(x => x.CantidadPendiente > 0 || x.BultosPendientes > 0)
+                .Where(x =>
+                    x.CantidadPendiente > 0 ||
+                    x.UnidadesPendientes > 0 ||
+                    x.BultosPendientes > 0)
                 .ToList();
 
-            // Consultar el usuario autenticado para obtener su cargo.
             var usuario = await _context.Usuarios
                 .FirstOrDefaultAsync(u => u.Id == _currentUser.IdUsuario);
 
@@ -155,7 +206,9 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             };
         }
 
-        public async Task<RecepcionMercanciaDto> CrearAsync(CrearRecepcionMercanciaDto dto)
+        // CREAR RECEPCIÓN
+        public async Task<RecepcionMercanciaDto> CrearAsync(
+            CrearRecepcionMercanciaDto dto)
         {
             var usuarioId = _currentUser.IdUsuario;
             var nombreUsuario = _currentUser.Nombre;
@@ -194,10 +247,10 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
 
             var estadosNoRecepcionables = new[]
             {
-        "Anulada",
-        "Recepcionada",
-        "Confirmada"
-    };
+                "Anulada",
+                "Recepcionada",
+                "Confirmada"
+            };
 
             if (estadosNoRecepcionables.Contains(
                 orden.Estado ?? string.Empty,
@@ -212,7 +265,6 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 .Include(r => r.Detalles)
                 .FirstOrDefaultAsync(r => r.OrdenCompraId == dto.OrdenCompraId);
 
-            // Crear la recepción si todavía no existe.
             if (recepcion == null)
             {
                 var numeroRecepcion = await _consecutivoService
@@ -237,7 +289,6 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             }
             else
             {
-                // Actualizar información general de la recepción.
                 recepcion.Conductor = dto.Conductor;
                 recepcion.Transportadora = dto.Transportadora;
                 recepcion.TipoDocumento = dto.TipoDocumento;
@@ -247,7 +298,6 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 recepcion.Observaciones = dto.Observaciones;
             }
 
-            // Número y fecha de esta entrega física.
             var numeroEntrega = recepcion.NumeroUltimaEntrega + 1;
             var fechaEntrega = DateTime.Now;
 
@@ -257,12 +307,12 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 .SelectMany(r => r.Detalles)
                 .ToListAsync();
 
-            // IDs de los detalles que pertenecen a esta orden.
             var detallesOrdenIds = orden.Detalles
                 .Select(d => d.Id)
                 .ToHashSet();
 
-            // Validar cada lote individualmente.
+            // VALIDAR CADA LOTE SEGÚN SU UNIDAD
+
             foreach (var item in dto.Detalles)
             {
                 if (!detallesOrdenIds.Contains(item.OrdenCompraDetalleId))
@@ -274,23 +324,53 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 var detalleOrden = orden.Detalles
                     .First(d => d.Id == item.OrdenCompraDetalleId);
 
-                if (item.CantidadRecibida <= 0)
-                {
-                    throw new InvalidOperationException(
-                        $"La cantidad recibida de {detalleOrden.Material?.NombreMaterial} debe ser mayor a cero.");
-                }
+                var unidad = ObtenerUnidad(detalleOrden.UnidadMedida);
 
-                if (item.BultosRecibidos <= 0)
+                if (unidad == "KG")
                 {
-                    throw new InvalidOperationException(
-                        $"Los bultos recibidos de {detalleOrden.Material?.NombreMaterial} deben ser mayores a cero.");
-                }
+                    if (item.CantidadRecibida <= 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"La cantidad recibida de {detalleOrden.Material?.NombreMaterial} debe ser mayor a cero.");
+                    }
 
-                // Los bultos deben ser números enteros.
-                if (item.BultosRecibidos != decimal.Truncate(item.BultosRecibidos))
+                    if (item.BultosRecibidos <= 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"Los bultos recibidos de {detalleOrden.Material?.NombreMaterial} deben ser mayores a cero.");
+                    }
+
+                    if (item.BultosRecibidos != decimal.Truncate(item.BultosRecibidos))
+                    {
+                        throw new InvalidOperationException(
+                            $"Los bultos recibidos de {detalleOrden.Material?.NombreMaterial} deben ser un número entero.");
+                    }
+
+                    if (item.UnidadesRecibidas != 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"El material {detalleOrden.Material?.NombreMaterial} se recibe en KG, no en UND.");
+                    }
+                }
+                else
                 {
-                    throw new InvalidOperationException(
-                        $"Los bultos recibidos de {detalleOrden.Material?.NombreMaterial} deben ser un número entero.");
+                    if (item.UnidadesRecibidas <= 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"Las unidades recibidas de {detalleOrden.Material?.NombreMaterial} deben ser mayores a cero.");
+                    }
+
+                    if (item.UnidadesRecibidas != decimal.Truncate(item.UnidadesRecibidas))
+                    {
+                        throw new InvalidOperationException(
+                            $"Las unidades recibidas de {detalleOrden.Material?.NombreMaterial} deben ser un número entero.");
+                    }
+
+                    if (item.CantidadRecibida != 0 || item.BultosRecibidos != 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"El material {detalleOrden.Material?.NombreMaterial} se recibe en UND, no en KG ni bultos.");
+                    }
                 }
 
                 if (string.IsNullOrWhiteSpace(item.LoteProveedor))
@@ -306,69 +386,79 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 }
             }
 
-            // Agrupar los lotes de esta entrega por detalle de orden.
-            // Así se valida el total de KG y bultos de todos los lotes del material.
-            var cantidadesNuevaEntrega = dto.Detalles
-                .GroupBy(x => x.OrdenCompraDetalleId)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Sum(x => x.CantidadRecibida)
-                );
-
-            var bultosNuevaEntrega = dto.Detalles
-                .GroupBy(x => x.OrdenCompraDetalleId)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Sum(x => x.BultosRecibidos)
-                );
-
-            // Validar los acumulados contra lo pendiente de la orden.
-            foreach (var grupo in cantidadesNuevaEntrega)
+            // VALIDAR ACUMULADOS DE LOS LOTES CONTRA LA ORDEN
+            foreach (var grupo in dto.Detalles.GroupBy(x => x.OrdenCompraDetalleId))
             {
                 var detalleOrden = orden.Detalles
                     .First(d => d.Id == grupo.Key);
 
-                var cantidadRecibidaAnterior = recepcionesAnteriores
+                var unidad = ObtenerUnidad(detalleOrden.UnidadMedida);
+
+                var anteriores = recepcionesAnteriores
                     .Where(r => r.OrdenCompraDetalleId == grupo.Key)
-                    .Sum(r => r.CantidadRecibida);
+                    .ToList();
 
-                var bultosRecibidosAnterior = recepcionesAnteriores
-                    .Where(r => r.OrdenCompraDetalleId == grupo.Key)
-                    .Sum(r => r.BultosRecibidos);
-
-                var cantidadPendiente = Math.Max(
-                    0,
-                    detalleOrden.CantidadKg - cantidadRecibidaAnterior
-                );
-
-                var bultosPendientes = Math.Max(
-                    0,
-                    detalleOrden.Bultos - bultosRecibidosAnterior
-                );
-
-                var cantidadNueva = grupo.Value;
-                var bultosNuevos = bultosNuevaEntrega[grupo.Key];
-
-                if (cantidadNueva > cantidadPendiente)
+                if (unidad == "KG")
                 {
-                    throw new InvalidOperationException(
-                        $"La suma de los lotes de {detalleOrden.Material?.NombreMaterial} " +
-                        $"supera los KG pendientes. Pendiente: {cantidadPendiente:N2} kg. " +
-                        $"Ingresado: {cantidadNueva:N2} kg."
-                    );
+                    var kgAnteriores = anteriores
+                        .Sum(x => x.CantidadRecibida);
+
+                    var bultosAnteriores = anteriores
+                        .Sum(x => x.BultosRecibidos);
+
+                    var kgNuevos = grupo
+                        .Sum(x => x.CantidadRecibida);
+
+                    var bultosNuevos = grupo
+                        .Sum(x => x.BultosRecibidos);
+
+                    var kgPendientes = Math.Max(
+                        0,
+                        detalleOrden.CantidadKg - kgAnteriores);
+
+                    var bultosPendientes = Math.Max(
+                        0,
+                        detalleOrden.Bultos - bultosAnteriores);
+
+                    if (kgNuevos > kgPendientes)
+                    {
+                        throw new InvalidOperationException(
+                            $"La suma de los lotes de {detalleOrden.Material?.NombreMaterial} " +
+                            $"supera los KG pendientes. Pendiente: {kgPendientes:N2} kg. " +
+                            $"Ingresado: {kgNuevos:N2} kg.");
+                    }
+
+                    if (bultosNuevos > bultosPendientes)
+                    {
+                        throw new InvalidOperationException(
+                            $"La suma de los lotes de {detalleOrden.Material?.NombreMaterial} " +
+                            $"supera los bultos pendientes. Pendientes: {bultosPendientes:N0}. " +
+                            $"Ingresados: {bultosNuevos:N0}.");
+                    }
                 }
-
-                if (bultosNuevos > bultosPendientes)
+                else
                 {
-                    throw new InvalidOperationException(
-                        $"La suma de los lotes de {detalleOrden.Material?.NombreMaterial} " +
-                        $"supera los bultos pendientes. Pendientes: {bultosPendientes:N0}. " +
-                        $"Ingresados: {bultosNuevos:N0}."
-                    );
+                    var unidadesAnteriores = anteriores
+                        .Sum(x => x.UnidadesRecibidas);
+
+                    var unidadesNuevas = grupo
+                        .Sum(x => x.UnidadesRecibidas);
+
+                    var unidadesPendientes = Math.Max(
+                        0,
+                        detalleOrden.CantidadUnidades - unidadesAnteriores);
+
+                    if (unidadesNuevas > unidadesPendientes)
+                    {
+                        throw new InvalidOperationException(
+                            $"La suma de los lotes de {detalleOrden.Material?.NombreMaterial} " +
+                            $"supera las unidades pendientes. Pendientes: {unidadesPendientes:N0}. " +
+                            $"Ingresadas: {unidadesNuevas:N0}.");
+                    }
                 }
             }
 
-            // Crear un registro independiente por cada lote.
+            // CREAR UN REGISTRO INDEPENDIENTE POR CADA LOTE
             foreach (var item in dto.Detalles)
             {
                 var detalle = new RecepcionMercanciaDetalle
@@ -376,6 +466,7 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                     OrdenCompraDetalleId = item.OrdenCompraDetalleId,
                     CantidadRecibida = item.CantidadRecibida,
                     BultosRecibidos = item.BultosRecibidos,
+                    UnidadesRecibidas = item.UnidadesRecibidas,
                     LoteProveedor = item.LoteProveedor.Trim(),
                     EstadoMaterial = item.EstadoMaterial.Trim(),
                     Observaciones = item.Observaciones,
@@ -387,33 +478,43 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 recepcion.Detalles.Add(detalle);
             }
 
-            // Cantidad de lotes creados en esta entrega.
             var cantidadDetallesNuevos = dto.Detalles.Count;
 
-            // Guardar el número de esta entrega.
             recepcion.NumeroUltimaEntrega = numeroEntrega;
 
             await _context.SaveChangesAsync();
 
-            // Obtener todos los detalles recibidos de la orden.
+            // CONSULTAR TODOS LOS DETALLES RECIBIDOS
+
             var todosLosDetallesRecibidos = await _context.RecepcionesMercancias
                 .Where(r => r.OrdenCompraId == dto.OrdenCompraId)
                 .SelectMany(r => r.Detalles)
                 .ToListAsync();
 
-            // Determinar si ya llegó toda la orden.
+            // DETERMINAR SI LA ORDEN ESTÁ COMPLETA
+
             var ordenCompleta = orden.Detalles.All(d =>
             {
-                var cantidadRecibida = todosLosDetallesRecibidos
+                var recibidos = todosLosDetallesRecibidos
                     .Where(r => r.OrdenCompraDetalleId == d.Id)
-                    .Sum(r => r.CantidadRecibida);
+                    .ToList();
 
-                var bultosRecibidos = todosLosDetallesRecibidos
-                    .Where(r => r.OrdenCompraDetalleId == d.Id)
-                    .Sum(r => r.BultosRecibidos);
+                var unidad = ObtenerUnidad(d.UnidadMedida);
 
-                return cantidadRecibida >= d.CantidadKg &&
-                       bultosRecibidos >= d.Bultos;
+                if (unidad == "KG")
+                {
+                    var kgRecibidos = recibidos
+                        .Sum(x => x.CantidadRecibida);
+
+                    var bultosRecibidos = recibidos
+                        .Sum(x => x.BultosRecibidos);
+
+                    return kgRecibidos >= d.CantidadKg &&
+                           bultosRecibidos >= d.Bultos;
+                }
+
+                return recibidos.Sum(x => x.UnidadesRecibidas)
+                    >= d.CantidadUnidades;
             });
 
             orden.Estado = ordenCompleta
@@ -421,6 +522,8 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 : "Parcial";
 
             await _context.SaveChangesAsync();
+
+            // AUDITORÍA
 
             await AuditarAsync(
                 "Crear",
@@ -433,12 +536,14 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 $"Estado de la orden: {orden.Estado}.",
                 recepcion.Id);
 
+            // NOTIFICACIONES
+
             await _notificacion.EnviarRecepcionMercanciaAsync(
                 recepcion.Id,
-                dto.Usuarios
-            );
+                dto.Usuarios);
 
-            // Retornar los totales de toda la recepción.
+            // RETORNAR TOTALES DE TODA LA RECEPCIÓN
+
             return new RecepcionMercanciaDto
             {
                 Id = recepcion.Id,
@@ -450,17 +555,26 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 Conductor = recepcion.Conductor,
                 Transportadora = recepcion.Transportadora,
                 EmbalajeAdecuado = recepcion.EmbalajeAdecuado,
-                TotalKg = todosLosDetallesRecibidos.Sum(x => x.CantidadRecibida),
-                TotalBultos = todosLosDetallesRecibidos.Sum(x => x.BultosRecibidos)
+
+                TotalKg = todosLosDetallesRecibidos
+                    .Sum(x => x.CantidadRecibida),
+
+                TotalBultos = todosLosDetallesRecibidos
+                    .Sum(x => x.BultosRecibidos),
+
+                TotalUnidades = todosLosDetallesRecibidos
+                    .Sum(x => x.UnidadesRecibidas)
             };
         }
 
+        // CONFIRMAR RECEPCIÓN E INGRESAR AL INVENTARIO
         public async Task ConfirmarRecepcionAsync(int id)
         {
             var recepcion = await _context.RecepcionesMercancias
                 .Include(r => r.OrdenCompra)
                     .ThenInclude(o => o.Detalles)
                 .Include(r => r.Detalles)
+                    .ThenInclude(d => d.OrdenCompraDetalle)
                 .FirstOrDefaultAsync(r => r.Id == id);
 
             if (recepcion == null)
@@ -469,53 +583,58 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             if (recepcion.OrdenCompra == null)
                 throw new Exception("La orden de compra no existe.");
 
-            // Buscar únicamente los detalles de esta recepción
-            // que todavía no han sido procesados en inventario.
             var detallesPendientes = recepcion.Detalles
                 .Where(d => !d.ProcesadoInventario)
                 .ToList();
 
             if (!detallesPendientes.Any())
+            {
                 throw new Exception(
-                    "No existen materiales pendientes por ingresar al inventario."
-                );
+                    "No existen materiales pendientes por ingresar al inventario.");
+            }
 
-            // Procesar solamente los detalles nuevos de esta entrega.
+            // Se conserva el servicio encargado del ingreso al inventario.
             await _inventarioService.ProcesarRecepcionAsync(id);
 
-            // Consultar nuevamente todos los detalles recibidos de la orden.
             var detallesRecibidos = await _context.RecepcionesMercancias
                 .Where(r => r.OrdenCompraId == recepcion.OrdenCompraId)
                 .SelectMany(r => r.Detalles)
                 .ToListAsync();
 
-            // Verificar si la orden ya quedó completamente recibida.
+            // Comprobar la orden según su unidad de medida.
             var ordenCompleta = recepcion.OrdenCompra.Detalles.All(d =>
             {
-                var kgRecibidos = detallesRecibidos
+                var recibidos = detallesRecibidos
                     .Where(x => x.OrdenCompraDetalleId == d.Id)
-                    .Sum(x => x.CantidadRecibida);
+                    .ToList();
 
-                var bultosRecibidos = detallesRecibidos
-                    .Where(x => x.OrdenCompraDetalleId == d.Id)
-                    .Sum(x => x.BultosRecibidos);
+                var unidad = ObtenerUnidad(d.UnidadMedida);
 
-                return kgRecibidos >= d.CantidadKg &&
-                       bultosRecibidos >= d.Bultos;
+                if (unidad == "KG")
+                {
+                    var kgRecibidos = recibidos
+                        .Sum(x => x.CantidadRecibida);
+
+                    var bultosRecibidos = recibidos
+                        .Sum(x => x.BultosRecibidos);
+
+                    return kgRecibidos >= d.CantidadKg &&
+                           bultosRecibidos >= d.Bultos;
+                }
+
+                return recibidos.Sum(x => x.UnidadesRecibidas)
+                    >= d.CantidadUnidades;
             });
 
             if (ordenCompleta)
             {
-                // Ya llegó toda la mercancía y toda la recepción
-                // pendiente fue procesada en inventario.
                 recepcion.OrdenCompra.Estado = "Confirmada";
                 recepcion.FechaConfirmacion = DateTime.Now;
-                recepcion.UsuarioConfirmacionId = _currentUser.IdUsuario!.Value;
+                recepcion.UsuarioConfirmacionId =
+                    _currentUser.IdUsuario!.Value;
             }
             else
             {
-                // La entrega actual ya entró a inventario,
-                // pero todavía faltan materiales por recibir.
                 recepcion.OrdenCompra.Estado = "Parcial";
             }
 
@@ -527,21 +646,27 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
             var totalBultosProcesados = detallesPendientes
                 .Sum(d => d.BultosRecibidos);
 
+            var totalUnidadesProcesadas = detallesPendientes
+                .Sum(d => d.UnidadesRecibidas);
+
             await AuditarAsync(
                 "Confirmar",
                 "RecepcionMercancia",
                 $"Se confirmó el ingreso al inventario de la recepción " +
                 $"{recepcion.NumeroRecepcion}, correspondiente a la orden " +
                 $"{recepcion.OrdenCompra.Numero}. " +
-                $"Se ingresaron {totalKgProcesados:N2} kg distribuidos en " +
+                $"Se ingresaron {totalKgProcesados:N2} kg, " +
+                $"{totalBultosProcesados:N0} bultos y " +
+                $"{totalUnidadesProcesadas:N0} unidades, distribuidos en " +
                 $"{detallesPendientes.Count} " +
-                $"{(detallesPendientes.Count == 1 ? "detalle" : "detalles")}, " +
-                $"correspondientes a {totalBultosProcesados:N2} bultos. " +
+                $"{(detallesPendientes.Count == 1 ? "detalle" : "detalles")}. " +
                 $"Estado final de la orden: {recepcion.OrdenCompra.Estado}.",
                 recepcion.Id);
         }
 
-        public async Task<bool> ActualizarAsync(int id, ActualizarRecepcionMercanciaDto dto)
+        public async Task<bool> ActualizarAsync(
+            int id,
+            ActualizarRecepcionMercanciaDto dto)
         {
             throw new NotImplementedException();
         }

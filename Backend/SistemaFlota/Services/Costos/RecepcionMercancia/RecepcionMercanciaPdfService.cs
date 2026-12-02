@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using SistemaFlota.Services.Pdf.Components;
@@ -11,7 +12,9 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
     private readonly AppDbContext _context;
     private readonly IWebHostEnvironment _environment;
 
-    public RecepcionMercanciaPdfService(AppDbContext context, IWebHostEnvironment environment)
+    public RecepcionMercanciaPdfService(
+        AppDbContext context,
+        IWebHostEnvironment environment)
     {
         _context = context;
         _environment = environment;
@@ -44,8 +47,12 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
             document.Page(page =>
             {
                 page.Size(QuestPDF.Helpers.PageSizes.A4);
-                page.Margin(25);
+
+                page.MarginHorizontal(30);
+                page.MarginVertical(25);
+
                 page.DefaultTextStyle(x => x.FontSize(9));
+
                 ConstruirDocumento(page, recepcion, empresa);
             });
         });
@@ -58,107 +65,96 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
         Models.Costos.RecepcionMercancias.RecepcionMercancia recepcion,
         ConfiguracionEmpresa empresa)
     {
-        page.Content().PaddingVertical(12).Column(col =>
-        {
-            col.Spacing(10);
+        page.Content()
+            .PaddingVertical(10)
+            .Column(col =>
+            {
+                col.Spacing(14);
 
-            col.Item().Element(x =>
-                HeaderEmpresa.Dibujar(
-                    x,
-                    ObtenerLogo(),
-                    empresa,
-                    "RECEPCIÓN DE MERCANCÍA",
-                    "F-GC-009 V2",
-                    "30/07/2026",
-                    recepcion.NumeroRecepcion));
+                // ENCABEZADO
+                col.Item().Element(x =>
+                    HeaderEmpresa.Dibujar(
+                        x,
+                        ObtenerLogo(),
+                        empresa,
+                        "RECEPCIÓN DE MERCANCÍA",
+                        "F-GC-009 V2",
+                        "30/07/2026",
+                        recepcion.NumeroRecepcion));
 
-            // NOTA INICIAL
-            col.Item()
-                .Background(PdfColors.GrisClaro)
-                .Border(1)
-                .BorderColor(PdfColors.GrisClaro)
-                .CornerRadius(5)
-                .Padding(10)
-                .Column(nota =>
+                // NOTA INICIAL
+                col.Item().Element(x =>
+                    DibujarNotaInicial(x));
+
+                // INFORMACIÓN GENERAL
+                col.Item().Row(row =>
                 {
-                    nota.Item()
-                        .Text("NOTA")
-                        .Bold()
-                        .FontSize(9)
-                        .FontColor(PdfColors.VerdePrincipal);
+                    row.RelativeItem()
+                        .Element(x => DibujarDatosRecepcion(x, recepcion));
 
-                    nota.Item()
-                        .PaddingTop(3)
-                        .Text("Las verificaciones consisten en comprobar la documentacion, condiciones de transporte, caracteristicas físicas de la materia prima, con los criterios de calidad definidos en el procedimiento de recepcion de materias primas.")
-                        .FontSize(8)
-                        .FontColor(PdfColors.AzulOscuro);
+                    row.ConstantItem(12);
+
+                    row.RelativeItem()
+                        .Element(x => DibujarDatosOrden(x, recepcion));
                 });
 
-            // DATOS DE RECEPCIÓN + ORDEN DE COMPRA
-            col.Item().Row(row =>
-            {
-                row.RelativeItem().Element(x => DibujarDatosRecepcion(x, recepcion));
-                row.ConstantItem(10);
-                row.RelativeItem().Element(x => DibujarDatosOrden(x, recepcion));
+                // TRANSPORTE
+                col.Item().Element(x =>
+                    DibujarTransporte(x, recepcion));
+
+                // OBSERVACIONES
+                col.Item().Element(x =>
+                    DibujarObservacionesGenerales(x, recepcion));
+
+                // HISTORIAL COMPLETO
+                DibujarEntregas(col, recepcion);
+
+                // RESUMEN GENERAL
+                DibujarResumen(col, recepcion);
+
+                // NOTA FINAL
+                col.Item().Element(x =>
+                    DibujarNotaFinal(x));
             });
 
-            // TRANSPORTE
-            col.Item().Element(x => DibujarTransporte(x, recepcion));
-
-            // OBSERVACIONES GENERALES
-            col.Item().Element(x =>
-                DibujarObservacionesGenerales(x, recepcion));
-
-            DibujarEntregas(col, recepcion);
-            DibujarResumen(col, recepcion);
-
-            // NOTA FINAL
-            col.Item()
-                .Background(PdfColors.GrisClaro)
-                .Border(1)
-                .BorderColor(PdfColors.GrisClaro)
-                .CornerRadius(5)
-                .Padding(10)
-                .Column(nota =>
-                {
-                    nota.Item()
-                        .Text("NOTA")
-                        .Bold()
-                        .FontSize(9)
-                        .FontColor(PdfColors.VerdePrincipal);
-
-                    nota.Item()
-                        .PaddingTop(3)
-                        .Text(text =>
-                        {
-                            text.Span("Los métodos de verificación de las características y los criterios de cumplimiento a tener en cuenta, están definidos en el ")
-                                .FontSize(8)
-                                .FontColor(PdfColors.AzulOscuro);
-
-                            text.Span("\"procedimiento de Pruebas y Ensayos\"")
-                                .Bold()
-                                .FontSize(8)
-                                .FontColor(PdfColors.AzulOscuro);
-
-                            text.Span(" e ")
-                                .FontSize(8)
-                                .FontColor(PdfColors.AzulOscuro);
-
-                            text.Span("\"Instructivos para Pruebas y Ensayos\"")
-                                .Bold()
-                                .FontSize(8)
-                                .FontColor(PdfColors.AzulOscuro);
-
-                            text.Span(".")
-                                .FontSize(8)
-                                .FontColor(PdfColors.AzulOscuro);
-                        });
-                });
-        });
-
         page.Footer()
-            .Element(container => FooterEmpresa.Dibujar(container));
+            .PaddingTop(10)
+            .Element(container =>
+                FooterEmpresa.Dibujar(container));
     }
+
+    // NOTA INICIAL
+
+    private void DibujarNotaInicial(IContainer container)
+    {
+        container
+            .Background(PdfColors.GrisClaro)
+            .Border(1)
+            .BorderColor(PdfColors.GrisClaro)
+            .CornerRadius(6)
+            .Padding(12)
+            .Column(col =>
+            {
+                col.Spacing(5);
+
+                col.Item()
+                    .Text("NOTA")
+                    .Bold()
+                    .FontSize(9)
+                    .FontColor(PdfColors.VerdePrincipal);
+
+                col.Item()
+                    .Text(
+                        "Las verificaciones consisten en comprobar la documentación, " +
+                        "condiciones de transporte y características físicas de la " +
+                        "materia prima, de acuerdo con los criterios de calidad " +
+                        "definidos en el procedimiento de recepción de materias primas.")
+                    .FontSize(8)
+                    .FontColor(PdfColors.AzulOscuro);
+            });
+    }
+
+    // DATOS DE RECEPCIÓN
 
     private void DibujarDatosRecepcion(
         IContainer container,
@@ -166,37 +162,49 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
     {
         Card.Dibujar(container, "DATOS DE LA RECEPCIÓN", contenido =>
         {
+            contenido.Spacing(10);
+
             contenido.Item().Row(row =>
             {
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Número").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.NumeroRecepcion).Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.NumeroRecepcion ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
 
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Fecha").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.FechaRecepcion.ToString("dd/MM/yyyy HH:mm")).Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.FechaRecepcion.ToString("dd/MM/yyyy HH:mm"))
+                        .Style(PdfStyles.Valor);
                 });
             });
 
-            contenido.Item().PaddingTop(8).Row(row =>
+            contenido.Item().Row(row =>
             {
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Recibe").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.Recibe).Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.Recibe ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
 
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Cargo").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.Cargo).Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.Cargo ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
             });
         });
     }
+
+    // ORDEN DE COMPRA
 
     private void DibujarDatosOrden(
         IContainer container,
@@ -204,12 +212,16 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
     {
         Card.Dibujar(container, "ORDEN DE COMPRA", contenido =>
         {
+            contenido.Spacing(10);
+
             contenido.Item().Row(row =>
             {
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Número").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.OrdenCompra?.Numero ?? "-").Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.OrdenCompra?.Numero ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
 
                 row.RelativeItem().Column(c =>
@@ -222,91 +234,106 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
                 });
             });
 
-            contenido.Item().PaddingTop(8).Row(row =>
+            contenido.Item().Row(row =>
             {
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Fecha").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.OrdenCompra?.FechaOrden.ToString("dd/MM/yyyy") ?? "-").Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.OrdenCompra?.FechaOrden.ToString("dd/MM/yyyy") ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
 
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Entrega").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.OrdenCompra?.FechaEntrega?.ToString("dd/MM/yyyy") ?? "-").Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.OrdenCompra?.FechaEntrega?.ToString("dd/MM/yyyy") ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
             });
 
-            contenido.Item().PaddingTop(8).Column(c =>
+            contenido.Item().Column(c =>
             {
                 c.Item().Text("Estado").Style(PdfStyles.Label);
-                c.Item().Text(recepcion.OrdenCompra?.Estado ?? "-").Style(PdfStyles.Valor);
+                c.Item()
+                    .Text(recepcion.OrdenCompra?.Estado ?? "-")
+                    .Style(PdfStyles.Valor);
             });
         });
     }
 
+    // TRANSPORTE
     private void DibujarTransporte(
         IContainer container,
         Models.Costos.RecepcionMercancias.RecepcionMercancia recepcion)
     {
-        Card.Dibujar(container, "TRANSPORTE", contenido =>
+        Card.Dibujar(container, "INFORMACIÓN DEL TRANSPORTE", contenido =>
         {
+            contenido.Spacing(10);
+
             contenido.Item().Row(row =>
             {
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Conductor").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.Conductor).Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.Conductor ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
 
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Transportadora").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.Transportadora).Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.Transportadora ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
             });
 
-            contenido.Item().PaddingTop(8).Row(row =>
+            contenido.Item().Row(row =>
             {
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Tipo documento").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.TipoDocumento).Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.TipoDocumento ?? "-")
+                        .Style(PdfStyles.Valor);
                 });
 
                 row.RelativeItem().Column(c =>
                 {
                     c.Item().Text("Embalaje adecuado").Style(PdfStyles.Label);
-                    c.Item().Text(recepcion.EmbalajeAdecuado ? "Sí" : "No").Style(PdfStyles.Valor);
+                    c.Item()
+                        .Text(recepcion.EmbalajeAdecuado ? "Sí" : "No")
+                        .Style(PdfStyles.Valor);
                 });
             });
         });
     }
 
     // OBSERVACIONES GENERALES
+
     private void DibujarObservacionesGenerales(
         IContainer container,
         Models.Costos.RecepcionMercancias.RecepcionMercancia recepcion)
     {
-        Card.Dibujar(
-            container,
-            "OBSERVACIONES GENERALES",
-            contenido =>
-            {
-                var observaciones = string.IsNullOrWhiteSpace(
-                    recepcion.Observaciones)
-                    ? "Sin observaciones generales."
-                    : recepcion.Observaciones.Trim();
+        Card.Dibujar(container, "OBSERVACIONES GENERALES", contenido =>
+        {
+            var observaciones = string.IsNullOrWhiteSpace(recepcion.Observaciones)
+                ? "Sin observaciones generales."
+                : recepcion.Observaciones.Trim();
 
-                contenido.Item()
-                    .Text(observaciones)
-                    .Style(PdfStyles.Valor);
-            });
+            contenido.Item()
+                .Text(observaciones)
+                .Style(PdfStyles.Valor);
+        });
     }
 
+    // HISTORIAL DE ENTREGAS
     private void DibujarEntregas(
-    ColumnDescriptor col,
-    Models.Costos.RecepcionMercancias.RecepcionMercancia recepcion)
+        ColumnDescriptor col,
+        Models.Costos.RecepcionMercancias.RecepcionMercancia recepcion)
     {
         var entregas = recepcion.Detalles
             .GroupBy(d => d.NumeroEntrega)
@@ -314,6 +341,7 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
             .ToList();
 
         col.Item()
+            .PaddingTop(5)
             .Text("HISTORIAL DE ENTREGAS")
             .Style(PdfStyles.Subtitulo);
 
@@ -323,161 +351,338 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
                 .OrderBy(x => x.Id)
                 .ToList();
 
+            if (!detallesEntrega.Any())
+                continue;
+
             var fecha = detallesEntrega.Min(x => x.FechaEntrega);
-            var totalKg = detallesEntrega.Sum(x => x.CantidadRecibida);
-            var totalBultos = detallesEntrega.Sum(x => x.BultosRecibidos);
+
+            var detallesKg = detallesEntrega
+                .Where(EsKg)
+                .ToList();
+
+            var detallesUnd = detallesEntrega
+                .Where(EsUnd)
+                .ToList();
+
+            var totalKg = detallesKg.Sum(x => x.CantidadRecibida);
+            var totalBultos = detallesKg.Sum(x => x.BultosRecibidos);
+            var totalUnidades = detallesUnd.Sum(x => x.UnidadesRecibidas);
+
             var procesada = detallesEntrega.All(x => x.ProcesadoInventario);
 
-            col.Item().Element(x =>
-            {
-                Card.Dibujar(x, $"ENTREGA #{entrega.Key}", contenido =>
+            col.Item()
+                .PaddingTop(8)
+                .Element(x =>
                 {
-                    contenido.Item().Row(row =>
+                    Card.Dibujar(x, $"ENTREGA #{entrega.Key}", contenido =>
                     {
-                        row.RelativeItem().Column(c =>
-                        {
-                            c.Item()
-                                .Text("Fecha de entrega")
-                                .Style(PdfStyles.Label);
+                        contenido.Spacing(10);
 
-                            c.Item()
-                                .Text(fecha.ToString("dd/MM/yyyy HH:mm"))
-                                .Style(PdfStyles.Valor);
+                        // FECHA Y ESTADO
+                        contenido.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item()
+                                    .Text("Fecha de entrega")
+                                    .Style(PdfStyles.Label);
+
+                                c.Item()
+                                    .Text(fecha.ToString("dd/MM/yyyy HH:mm"))
+                                    .Style(PdfStyles.Valor);
+                            });
+
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item()
+                                    .Text("Estado de inventario")
+                                    .Style(PdfStyles.Label);
+
+                                c.Item()
+                                    .Text(procesada
+                                        ? "Ingresada a inventario"
+                                        : "Pendiente de inventario")
+                                    .Style(PdfStyles.Valor);
+                            });
                         });
 
-                        row.RelativeItem().Column(c =>
-                        {
-                            c.Item()
-                                .Text("Estado de inventario")
-                                .Style(PdfStyles.Label);
+                        // TABLA COMPLETA DE MATERIALES
+                        contenido.Item()
+                            .PaddingTop(5)
+                            .Element(tabla =>
+                                TablaRecepcionMercancia.Dibujar(
+                                    tabla,
+                                    detallesEntrega));
 
-                            c.Item()
-                                .Text(procesada
-                                    ? "Ingresada a inventario"
-                                    : "Pendiente de inventario")
-                                .Style(PdfStyles.Valor);
-                        });
+                        // RESUMEN DE LA ENTREGA
+                        contenido.Item()
+                            .PaddingTop(8)
+                            .Background(PdfColors.GrisClaro)
+                            .CornerRadius(5)
+                            .Padding(10)
+                            .Row(row =>
+                            {
+                                row.RelativeItem().Column(c =>
+                                {
+                                    c.Item()
+                                        .Text("TOTAL KG")
+                                        .Style(PdfStyles.Label);
+
+                                    c.Item()
+                                        .Text(totalKg.ToString("N2"))
+                                        .Style(PdfStyles.Total);
+                                });
+
+                                row.RelativeItem().Column(c =>
+                                {
+                                    c.Item()
+                                        .Text("BULTOS")
+                                        .Style(PdfStyles.Label);
+
+                                    c.Item()
+                                        .Text(totalBultos.ToString("N0"))
+                                        .Style(PdfStyles.Total);
+                                });
+
+                                row.RelativeItem().Column(c =>
+                                {
+                                    c.Item()
+                                        .Text("TOTAL UND")
+                                        .Style(PdfStyles.Label);
+
+                                    c.Item()
+                                        .Text(totalUnidades.ToString("N0"))
+                                        .Style(PdfStyles.Total);
+                                });
+                            });
+
+                        contenido.Item()
+                            .Text($"Total de lotes registrados: {detallesEntrega.Count}")
+                            .FontSize(8)
+                            .FontColor(PdfColors.AzulOscuro);
                     });
-
-                    contenido.Item()
-                        .PaddingTop(10)
-                        .Element(tabla =>
-                            TablaRecepcionMercancia.Dibujar(
-                                tabla,
-                                detallesEntrega));
-
-                    contenido.Item()
-                        .PaddingTop(8)
-                        .Row(row =>
-                        {
-                            row.RelativeItem()
-                                .Text($"Total KG: {totalKg:N2}")
-                                .Style(PdfStyles.Valor);
-
-                            row.RelativeItem()
-                                .Text($"Total Bultos: {totalBultos:N0}")
-                                .Style(PdfStyles.Valor);
-
-                            row.RelativeItem()
-                                .Text($"Lotes: {detallesEntrega.Count}")
-                                .Style(PdfStyles.Valor);
-                        });
                 });
-            });
         }
     }
+
+    // RESUMEN GENERAL
 
     private void DibujarResumen(
         ColumnDescriptor col,
         Models.Costos.RecepcionMercancias.RecepcionMercancia recepcion)
     {
-        var totalKg = recepcion.Detalles.Sum(x => x.CantidadRecibida);
-        var totalBultos = recepcion.Detalles.Sum(x => x.BultosRecibidos);
+        var detallesKg = recepcion.Detalles
+            .Where(EsKg)
+            .ToList();
+
+        var detallesUnd = recepcion.Detalles
+            .Where(EsUnd)
+            .ToList();
+
+        var totalKg = detallesKg.Sum(x => x.CantidadRecibida);
+        var totalBultos = detallesKg.Sum(x => x.BultosRecibidos);
+        var totalUnidades = detallesUnd.Sum(x => x.UnidadesRecibidas);
+
         var totalEntregas = recepcion.Detalles
             .Select(x => x.NumeroEntrega)
             .Distinct()
             .Count();
 
-        col.Item().Element(x =>
-        {
-            Card.Dibujar(x, "RESUMEN DE LA RECEPCIÓN", contenido =>
+        col.Item()
+            .PaddingTop(10)
+            .Element(x =>
             {
-                contenido.Item().Row(row =>
+                Card.Dibujar(x, "RESUMEN GENERAL DE LA RECEPCIÓN", contenido =>
                 {
-                    row.RelativeItem().Column(c =>
+                    contenido.Spacing(12);
+
+                    // CANTIDADES GENERALES
+                    contenido.Item()
+                        .Background(PdfColors.GrisClaro)
+                        .CornerRadius(5)
+                        .Padding(12)
+                        .Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item()
+                                    .Text("ENTREGAS")
+                                    .Style(PdfStyles.Label);
+
+                                c.Item()
+                                    .Text(totalEntregas.ToString())
+                                    .Style(PdfStyles.Total);
+                            });
+
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item()
+                                    .Text("TOTAL KG")
+                                    .Style(PdfStyles.Label);
+
+                                c.Item()
+                                    .Text(totalKg.ToString("N2"))
+                                    .Style(PdfStyles.Total);
+                            });
+
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item()
+                                    .Text("BULTOS")
+                                    .Style(PdfStyles.Label);
+
+                                c.Item()
+                                    .Text(totalBultos.ToString("N0"))
+                                    .Style(PdfStyles.Total);
+                            });
+
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item()
+                                    .Text("TOTAL UND")
+                                    .Style(PdfStyles.Label);
+
+                                c.Item()
+                                    .Text(totalUnidades.ToString("N0"))
+                                    .Style(PdfStyles.Total);
+                            });
+                        });
+
+                    // SEPARADOR
+                    contenido.Item()
+                        .LineHorizontal(1)
+                        .LineColor(PdfColors.GrisClaro);
+
+                    // VALORES ECONÓMICOS
+                    contenido.Item().Text("VALORES DE LA ORDEN")
+                        .Bold()
+                        .FontSize(9)
+                        .FontColor(PdfColors.AzulOscuro);
+
+                    contenido.Item().Row(row =>
                     {
-                        c.Item().Text("Entregas").Style(PdfStyles.Label);
-                        c.Item().Text(totalEntregas.ToString()).Style(PdfStyles.Total);
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text("Subtotal").Style(PdfStyles.Label);
+                            c.Item()
+                                .Text($"${recepcion.OrdenCompra?.Subtotal:N2}")
+                                .Style(PdfStyles.Valor);
+                        });
+
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text("Impuesto").Style(PdfStyles.Label);
+                            c.Item()
+                                .Text($"${recepcion.OrdenCompra?.ValorImpuesto:N2}")
+                                .Style(PdfStyles.Valor);
+                        });
+
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text("Total").Style(PdfStyles.Label);
+                            c.Item()
+                                .Text($"${recepcion.OrdenCompra?.TotalPagar:N2}")
+                                .Style(PdfStyles.Total);
+                        });
                     });
 
-                    row.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text("Total KG").Style(PdfStyles.Label);
-                        c.Item().Text(totalKg.ToString("N2")).Style(PdfStyles.Total);
-                    });
+                    // CONFIRMACIÓN
+                    contenido.Item()
+                        .LineHorizontal(1)
+                        .LineColor(PdfColors.GrisClaro);
 
-                    row.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text("Total Bultos").Style(PdfStyles.Label);
-                        c.Item().Text(totalBultos.ToString("N2")).Style(PdfStyles.Total);
-                    });
-                });
+                    contenido.Item()
+                        .Text("CONFIRMACIÓN DE LA RECEPCIÓN")
+                        .Bold()
+                        .FontSize(9)
+                        .FontColor(PdfColors.AzulOscuro);
 
-                contenido.Item()
-                    .PaddingTop(10)
-                    .LineHorizontal(1)
-                    .LineColor(PdfColors.GrisClaro);
-
-                contenido.Item().PaddingTop(10).Row(row =>
-                {
-                    row.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text("Subtotal").Style(PdfStyles.Label);
-                        c.Item().Text($"${recepcion.OrdenCompra?.Subtotal:N2}").Style(PdfStyles.Valor);
-                    });
-
-                    row.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text("Impuesto").Style(PdfStyles.Label);
-                        c.Item().Text($"${recepcion.OrdenCompra?.ValorImpuesto:N2}").Style(PdfStyles.Valor);
-                    });
-
-                    row.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text("Total").Style(PdfStyles.Label);
-                        c.Item().Text($"${recepcion.OrdenCompra?.TotalPagar:N2}").Style(PdfStyles.Total);
-                    });
-                });
-
-                contenido.Item()
-                    .PaddingTop(15)
-                    .Text("RECEPCIÓN CONFIRMADA")
-                    .Bold()
-                    .FontSize(11);
-
-                contenido.Item()
-                    .PaddingTop(5)
-                    .PaddingLeft(15)
-                    .Column(c =>
+                    contenido.Item().Column(c =>
                     {
                         bool confirmada = recepcion.FechaConfirmacion.HasValue;
 
-                        c.Item().Text(
-                            $"Estado: {(confirmada ? "Confirmada" : "Pendiente")}"
-                        );
+                        c.Spacing(5);
 
                         c.Item().Text(
-                            $"Usuario: {recepcion.UsuarioConfirmacion?.Username ?? "---"}"
-                        );
+                            $"Estado: {(confirmada ? "Confirmada" : "Pendiente")}");
+
+                        c.Item().Text(
+                            $"Usuario: {recepcion.UsuarioConfirmacion?.Username ?? "---"}");
 
                         c.Item().Text(
                             $"Fecha: {(recepcion.FechaConfirmacion.HasValue
                                 ? recepcion.FechaConfirmacion.Value.ToString("dd/MM/yyyy HH:mm")
-                                : "---")}"
-                        );
+                                : "---")}");
                     });
+                });
             });
-        });
+    }
+
+    private void DibujarNotaFinal(IContainer container)
+    {
+        container
+            .PaddingTop(8)
+            .Background(PdfColors.GrisClaro)
+            .Border(1)
+            .BorderColor(PdfColors.GrisClaro)
+            .CornerRadius(6)
+            .Padding(12)
+            .Column(col =>
+            {
+                col.Spacing(5);
+
+                col.Item()
+                    .Text("NOTA")
+                    .Bold()
+                    .FontSize(9)
+                    .FontColor(PdfColors.VerdePrincipal);
+
+                col.Item().Text(text =>
+                {
+                    text.Span(
+                        "Los métodos de verificación de las características y los criterios " +
+                        "de cumplimiento a tener en cuenta están definidos en el ")
+                        .FontSize(8)
+                        .FontColor(PdfColors.AzulOscuro);
+
+                    text.Span("\"procedimiento de Pruebas y Ensayos\"")
+                        .Bold()
+                        .FontSize(8)
+                        .FontColor(PdfColors.AzulOscuro);
+
+                    text.Span(" e ")
+                        .FontSize(8)
+                        .FontColor(PdfColors.AzulOscuro);
+
+                    text.Span("\"Instructivos para Pruebas y Ensayos\"")
+                        .Bold()
+                        .FontSize(8)
+                        .FontColor(PdfColors.AzulOscuro);
+
+                    text.Span(".")
+                        .FontSize(8)
+                        .FontColor(PdfColors.AzulOscuro);
+                });
+            });
+    }
+
+    //UNIDADES DE MEDIDA
+    private static bool EsKg(
+        Models.Costos.RecepcionMercancias.RecepcionMercanciaDetalle detalle)
+    {
+        return string.Equals(
+            detalle.OrdenCompraDetalle?.UnidadMedida?.Trim(),
+            "KG",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsUnd(
+        Models.Costos.RecepcionMercancias.RecepcionMercanciaDetalle detalle)
+    {
+        return string.Equals(
+            detalle.OrdenCompraDetalle?.UnidadMedida?.Trim(),
+            "UND",
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private string ObtenerLogo()

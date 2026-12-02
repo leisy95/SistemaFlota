@@ -32,6 +32,7 @@ export class IniciarRepmercancia implements OnInit {
   totalItems = 0;
   totalKg = 0;
   totalBultos = 0;
+  totalUnidades = 0;
 
   guardando = false;
 
@@ -81,17 +82,19 @@ export class IniciarRepmercancia implements OnInit {
 
   private crearLote(
     cantidadRecibida: number = 0,
-    bultosRecibidos: number = 0
+    bultosRecibidos: number = 0,
+    unidadesRecibidas: number = 0
   ): FormGroup {
 
     return this.fb.group({
+
       loteProveedor: ['', Validators.required],
 
       cantidadRecibida: [
         cantidadRecibida,
         [
           Validators.required,
-          Validators.min(0.01)
+          Validators.min(0)
         ]
       ],
 
@@ -99,7 +102,16 @@ export class IniciarRepmercancia implements OnInit {
         bultosRecibidos,
         [
           Validators.required,
-          Validators.min(1),
+          Validators.min(0),
+          Validators.pattern(/^[0-9]+$/)
+        ]
+      ],
+
+      unidadesRecibidas: [
+        unidadesRecibidas,
+        [
+          Validators.required,
+          Validators.min(0),
           Validators.pattern(/^[0-9]+$/)
         ]
       ],
@@ -107,6 +119,7 @@ export class IniciarRepmercancia implements OnInit {
       estadoMaterial: ['Conforme', Validators.required],
 
       observaciones: ['']
+
     });
   }
 
@@ -154,11 +167,14 @@ export class IniciarRepmercancia implements OnInit {
 
         data.items.forEach((x: any) => {
 
+          const unidad = x.unidadMedida === 'UND' ? 'UND' : 'KG';
+
           const lotes = this.fb.array(
             [
               this.crearLote(
-                Number(x.cantidadPendiente),
-                Number(x.bultosPendientes)
+                unidad === 'KG' ? Number(x.cantidadPendiente) : 0,
+                unidad === 'KG' ? Number(x.bultosPendientes) : 0,
+                unidad === 'UND' ? Number(x.unidadesPendientes) : 0
               )
             ],
             {
@@ -172,17 +188,20 @@ export class IniciarRepmercancia implements OnInit {
 
             material: [x.material],
 
-            cantidadOrdenada: [x.cantidad],
+            unidadMedida: [unidad],
 
-            bultosOrdenados: [x.bultos],
+            cantidadOrdenada: [Number(x.cantidad)],
+            bultosOrdenados: [Number(x.bultos)],
 
-            cantidadRecibidaAnterior: [x.cantidadRecibida],
+            unidadesOrdenadas: [Number(x.cantidadUnidades || 0)],
 
-            bultosRecibidosAnterior: [x.bultosRecibidos],
+            cantidadRecibidaAnterior: [Number(x.cantidadRecibida || 0)],
+            bultosRecibidosAnterior: [Number(x.bultosRecibidos || 0)],
+            unidadesRecibidasAnterior: [Number(x.unidadesRecibidas || 0)],
 
-            cantidadPendiente: [x.cantidadPendiente],
-
-            bultosPendientes: [x.bultosPendientes],
+            cantidadPendiente: [Number(x.cantidadPendiente || 0)],
+            bultosPendientes: [Number(x.bultosPendientes || 0)],
+            unidadesPendientes: [Number(x.unidadesPendientes || 0)],
 
             seleccionado: [true],
 
@@ -201,7 +220,6 @@ export class IniciarRepmercancia implements OnInit {
 
           this.detalles.push(detalle);
 
-          // Inicializar validaciones.
           this.actualizarValidadoresDetalle(detalle, true);
 
         });
@@ -235,41 +253,68 @@ export class IniciarRepmercancia implements OnInit {
   ): void {
 
     const lotes = this.getLotes(detalle);
+    const unidad = detalle.get('unidadMedida')?.value;
 
-    lotes.controls.forEach((control) => {
+    lotes.controls.forEach(control => {
 
       const lote = control as FormGroup;
 
       const cantidad = lote.get('cantidadRecibida');
       const bultos = lote.get('bultosRecibidos');
+      const unidades = lote.get('unidadesRecibidas');
+
       const loteProveedor = lote.get('loteProveedor');
       const estado = lote.get('estadoMaterial');
 
       if (seleccionado) {
 
-        cantidad?.setValidators([
-          Validators.required,
-          Validators.min(0.01)
-        ]);
+        loteProveedor?.setValidators([Validators.required]);
+        estado?.setValidators([Validators.required]);
 
-        bultos?.setValidators([
-          Validators.required,
-          Validators.min(1),
-          Validators.pattern(/^[0-9]+$/)
-        ]);
+        if (unidad === 'KG') {
 
-        loteProveedor?.setValidators([
-          Validators.required
-        ]);
+          cantidad?.setValidators([
+            Validators.required,
+            Validators.min(0.01)
+          ]);
 
-        estado?.setValidators([
-          Validators.required
-        ]);
+          bultos?.setValidators([
+            Validators.required,
+            Validators.min(1),
+            Validators.pattern(/^[0-9]+$/)
+          ]);
+
+          unidades?.setValidators([
+            Validators.required,
+            Validators.min(0)
+          ]);
+
+        } else {
+
+          cantidad?.setValidators([
+            Validators.required,
+            Validators.min(0)
+          ]);
+
+          bultos?.setValidators([
+            Validators.required,
+            Validators.min(0)
+          ]);
+
+          unidades?.setValidators([
+            Validators.required,
+            Validators.min(1),
+            Validators.pattern(/^[0-9]+$/)
+          ]);
+
+        }
 
       } else {
 
         cantidad?.clearValidators();
         bultos?.clearValidators();
+        unidades?.clearValidators();
+
         loteProveedor?.clearValidators();
         estado?.clearValidators();
 
@@ -277,6 +322,8 @@ export class IniciarRepmercancia implements OnInit {
 
       cantidad?.updateValueAndValidity({ emitEvent: false });
       bultos?.updateValueAndValidity({ emitEvent: false });
+      unidades?.updateValueAndValidity({ emitEvent: false });
+
       loteProveedor?.updateValueAndValidity({ emitEvent: false });
       estado?.updateValueAndValidity({ emitEvent: false });
 
@@ -301,8 +348,6 @@ export class IniciarRepmercancia implements OnInit {
 
       const detalle = control.parent;
 
-      // El FormArray todavía puede no tener un padre
-      // durante su construcción.
       if (!detalle || detalle.get('seleccionado')?.value !== true) {
         return null;
       }
@@ -313,52 +358,66 @@ export class IniciarRepmercancia implements OnInit {
         return { sinLotes: true };
       }
 
-      const totalKg = lotes.controls.reduce(
-        (total, lote) =>
-          total + Number(lote.get('cantidadRecibida')?.value || 0),
-        0
-      );
-
-      const totalBultos = lotes.controls.reduce(
-        (total, lote) =>
-          total + Number(lote.get('bultosRecibidos')?.value || 0),
-        0
-      );
-
-      const kgPendientes = Number(
-        detalle.get('cantidadPendiente')?.value || 0
-      );
-
-      const bultosPendientes = Number(
-        detalle.get('bultosPendientes')?.value || 0
-      );
+      const unidad = detalle.get('unidadMedida')?.value;
 
       const errores: ValidationErrors = {};
 
-      if (totalKg > kgPendientes + 0.000001) {
-        errores['excesoKg'] = {
-          recibido: totalKg,
-          pendiente: kgPendientes
-        };
-      }
+      if (unidad === 'KG') {
 
-      if (totalBultos > bultosPendientes + 0.000001) {
-        errores['excesoBultos'] = {
-          recibido: totalBultos,
-          pendiente: bultosPendientes
-        };
+        const totalKg = this.calcularTotalLotes(
+          detalle,
+          'cantidadRecibida'
+        );
+
+        const totalBultos = this.calcularTotalLotes(
+          detalle,
+          'bultosRecibidos'
+        );
+
+        const kgPendientes = Number(
+          detalle.get('cantidadPendiente')?.value || 0
+        );
+
+        const bultosPendientes = Number(
+          detalle.get('bultosPendientes')?.value || 0
+        );
+
+        if (totalKg > kgPendientes + 0.000001) {
+          errores['excesoKg'] = true;
+        }
+
+        if (totalBultos > bultosPendientes + 0.000001) {
+          errores['excesoBultos'] = true;
+        }
+
+      } else {
+
+        const totalUnidades = this.calcularTotalLotes(
+          detalle,
+          'unidadesRecibidas'
+        );
+
+        const unidadesPendientes = Number(
+          detalle.get('unidadesPendientes')?.value || 0
+        );
+
+        if (totalUnidades > unidadesPendientes) {
+          errores['excesoUnidades'] = true;
+        }
+
       }
 
       return Object.keys(errores).length ? errores : null;
 
     };
+
   }
 
   // TOTALES POR MATERIAL
 
   calcularTotalLotes(
     item: AbstractControl,
-    campo: 'cantidadRecibida' | 'bultosRecibidos'
+    campo: 'cantidadRecibida' | 'bultosRecibidos' | 'unidadesRecibidas'
   ): number {
 
     const lotes = this.getLotes(item);
@@ -390,6 +449,12 @@ export class IniciarRepmercancia implements OnInit {
     this.totalBultos = itemsSeleccionados.reduce(
       (total, item) =>
         total + this.calcularTotalLotes(item, 'bultosRecibidos'),
+      0
+    );
+
+    this.totalUnidades = itemsSeleccionados.reduce(
+      (total, item) =>
+        total + this.calcularTotalLotes(item, 'unidadesRecibidas'),
       0
     );
 
@@ -435,13 +500,6 @@ export class IniciarRepmercancia implements OnInit {
 
     const datos = this.form.getRawValue();
 
-    /*
-     * IMPORTANTE:
-     * Se convierte cada lote en un detalle independiente.
-     *
-     * Seconservamos el formato que actualmente espera
-     * el backend: un registro por lote.
-     */
     const detallesRecepcion = datos.detalles
       .filter((item: any) => item.seleccionado)
       .flatMap((item: any) =>
@@ -449,9 +507,23 @@ export class IniciarRepmercancia implements OnInit {
 
           ordenCompraDetalleId: Number(item.ordenCompraDetalleId),
 
-          cantidadRecibida: Number(lote.cantidadRecibida),
+          cantidadRecibida: Number(
+            item.unidadMedida === 'KG'
+              ? lote.cantidadRecibida
+              : 0
+          ),
 
-          bultosRecibidos: Number(lote.bultosRecibidos),
+          bultosRecibidos: Number(
+            item.unidadMedida === 'KG'
+              ? lote.bultosRecibidos
+              : 0
+          ),
+
+          unidadesRecibidas: Number(
+            item.unidadMedida === 'UND'
+              ? lote.unidadesRecibidas
+              : 0
+          ),
 
           loteProveedor: lote.loteProveedor.trim(),
 

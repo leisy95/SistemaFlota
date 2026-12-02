@@ -13,9 +13,13 @@ import { DialogConfirmacion } from '../../../../shared/dialog-confirmacion/dialo
   styleUrl: './detalle-repmercancia.scss',
 })
 export class DetalleRepmercancia implements OnInit {
+
   recepcion: any;
+
   entregas: any[] = [];
+
   hayEntregasPendientes = false;
+
   confirmando = false;
 
   constructor(
@@ -30,43 +34,89 @@ export class DetalleRepmercancia implements OnInit {
     this.obtenerRecepcion();
   }
 
+  // OBTENER RECEPCIÓN
+
   obtenerRecepcion(): void {
+
     this.recepcionService.obtenerPorId(this.data.id).subscribe({
+
       next: resp => {
+
         this.recepcion = resp;
+
         this.agruparEntregas();
+
       },
+
       error: () => {
-        this.toastr.error('No fue posible cargar la recepción.');
+
+        this.toastr.error(
+          'No fue posible cargar la recepción.'
+        );
+
         this.dialogRef.close();
+
       }
+
     });
+
   }
 
   agruparEntregas(): void {
+
     const grupos = new Map<number, any>();
 
     for (const detalle of this.recepcion.detalles ?? []) {
+
       if (!grupos.has(detalle.numeroEntrega)) {
+
         grupos.set(detalle.numeroEntrega, {
+
           numeroEntrega: detalle.numeroEntrega,
+
           fechaEntrega: detalle.fechaEntrega,
+
           procesadoInventario: true,
+
           detalles: [],
+
           totalKg: 0,
-          totalBultos: 0
+
+          totalBultos: 0,
+
+          totalUnidades: 0
+
         });
+
       }
 
       const entrega = grupos.get(detalle.numeroEntrega);
 
+      // Normalizar unidad para compatibilidad con registros antiguos.
+      const unidad = detalle.unidadMedida === 'UND' ? 'UND' : 'KG';
+
+      detalle.unidadMedida = unidad;
+
       entrega.detalles.push(detalle);
-      entrega.totalKg += detalle.cantidadRecibida;
-      entrega.totalBultos += detalle.bultosRecibidos;
+
+      if (unidad === 'KG') {
+
+        entrega.totalKg += Number(detalle.cantidadRecibida || 0);
+
+        entrega.totalBultos += Number(detalle.bultosRecibidos || 0);
+
+      } else {
+
+        entrega.totalUnidades += Number(detalle.unidadesRecibidas || 0);
+
+      }
 
       if (!detalle.procesadoInventario) {
+
         entrega.procesadoInventario = false;
+
       }
+
     }
 
     this.entregas = Array.from(grupos.values())
@@ -75,49 +125,92 @@ export class DetalleRepmercancia implements OnInit {
     this.hayEntregasPendientes = this.entregas.some(
       entrega => !entrega.procesadoInventario
     );
+
   }
 
   confirmarRecepcion(): void {
-    if (this.confirmando || !this.hayEntregasPendientes) return;
+
+    if (this.confirmando || !this.hayEntregasPendientes) {
+      return;
+    }
 
     const dialogRef = this.dialog.open(DialogConfirmacion, {
+
       width: '450px',
+
       maxWidth: '90vw',
+
       disableClose: true,
+
       data: {
+
         titulo: '¿Confirmar recepción?',
+
         mensaje: 'Las entregas pendientes serán ingresadas al inventario. Las entregas que ya fueron procesadas no se volverán a ingresar.',
+
         textoConfirmar: 'Sí, ingresar a inventario',
+
         textoCancelar: 'Cancelar',
+
         tipo: 'warning'
+
       }
+
     });
 
     dialogRef.afterClosed().subscribe(confirmada => {
-      if (!confirmada) return;
+
+      if (!confirmada) {
+        return;
+      }
 
       this.confirmando = true;
 
       this.recepcionService.confirmarRecepcion(this.recepcion.id).subscribe({
+
         next: () => {
+
           this.toastr.success(
+
             'Las entregas pendientes fueron ingresadas al inventario.',
+
             'Recepción'
+
           );
+
           this.dialogRef.close(true);
+
         },
+
         error: error => {
+
           this.confirmando = false;
+
           this.toastr.error(
-            error.error?.mensaje ?? 'No fue posible ingresar la recepción al inventario.',
+
+            error.error?.mensaje ??
+            'No fue posible ingresar la recepción al inventario.',
+
             'Recepción'
+
           );
+
         }
+
       });
+
     });
+
   }
 
   cerrar(): void {
+
+    if (this.confirmando) {
+      return;
+    }
+
     this.dialogRef.close();
+
   }
+
 }
