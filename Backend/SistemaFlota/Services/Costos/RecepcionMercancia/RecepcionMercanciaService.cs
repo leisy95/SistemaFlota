@@ -6,7 +6,7 @@ using SistemaFlota.Models.Costos.RecepcionMercancias;
 using SistemaFlota.Services.Auditorias.Base;
 using SistemaFlota.Services.Auth;
 using SistemaFlota.Services.Consecutivos;
-using SistemaFlota.Services.Costos.Inventario;
+using SistemaFlota.Services.Costos.Inventario.InventarioKg;
 using SistemaFlota.Services.Notificaciones;
 
 namespace SistemaFlota.Services.Costos.RecepcionMercancia

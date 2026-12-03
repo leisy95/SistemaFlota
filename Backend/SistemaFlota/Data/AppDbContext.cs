@@ -12,8 +12,9 @@ using SistemaFlota.Models.ComprasNoFormalizadas.OrdenesTraslado;
 using SistemaFlota.Models.ComprasNoFormalizadas.Proveedores;
 using SistemaFlota.Models.ComprasNoFormalizadas.RecepcionMercancias;
 using SistemaFlota.Models.Consecutivo;
-using SistemaFlota.Models.Costos.Inventario;
-using SistemaFlota.Models.Costos.Inventario.CortesInventario;
+using SistemaFlota.Models.Costos.Inventario.InventarioBultos;
+using SistemaFlota.Models.Costos.Inventario.InventarioBultos.CortesInventario;
+using SistemaFlota.Models.Costos.Inventario.InventarioUnidad;
 using SistemaFlota.Models.Costos.OrdenesCompras;
 using SistemaFlota.Models.Costos.OrdenesTraslado;
 using SistemaFlota.Models.Costos.RecepcionMercancias;
@@ -82,7 +83,7 @@ namespace SistemaFlota
         // Idempotencia
         public DbSet<IdempotencyLog> IdempotencyLogs { get; set; }
 
-        //  --Costos--
+        //  Costos
         public DbSet<Proveedor> Proveedores { get; set; }
         public DbSet<Material> Materiales { get; set; }
         public DbSet<OrdenCompra> OrdenesCompra { get; set; }
@@ -91,6 +92,10 @@ namespace SistemaFlota
         public DbSet<RecepcionMercanciaDetalle> RecepcionesMercanciaDetalle { get; set; }
         public DbSet<Inventario> Inventarios { get; set; }
         public DbSet<AjusteInventario> AjustesInventario { get; set; }
+
+        // Inventario Unidad
+        public DbSet<InventarioMaterialesUnidad> InventariosUnidades { get; set; }
+        public DbSet<AjusteInventarioUnidad> AjustesInventarioUnidades { get; set; }
         public DbSet<CorteInventario> CortesInventario { get; set; }
         public DbSet<OrdenTraslado> OrdenesTraslado { get; set; }
         public DbSet<OrdenTrasladoDetalle> OrdenesTrasladoDetalle { get; set; }
@@ -100,7 +105,7 @@ namespace SistemaFlota
         public DbSet<SalidaNoConforme> SalidasNoConforme { get; set; }
         public DbSet<SalidaNoConformeEvidencia> SalidasNoConformeEvidencias { get; set; }
 
-        // -- Compras No Formalizadas --
+        // Compras No Formalizadas
         public DbSet<ProveedorNoFormalizado> ProveedoresNoFormalizados { get; set; }
         public DbSet<MaterialNoFormalizado> MaterialesNoFormalizados { get; set; }
         public DbSet<OrdenCompraNoFormalizada> OrdenesCompraNoFormalizadas { get; set; }
@@ -216,6 +221,29 @@ namespace SistemaFlota
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<AjusteInventario>()
+                .HasOne(a => a.Usuario)
+                .WithMany()
+                .HasForeignKey(a => a.UsuarioId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Inventario de unidades (UND)
+            modelBuilder.Entity<InventarioMaterialesUnidad>()
+                .HasOne(i => i.Material)
+                .WithMany()
+                .HasForeignKey(i => i.MaterialId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventarioMaterialesUnidad>()
+                .HasIndex(i => new { i.MaterialId, i.Color })
+                .IsUnique();
+
+            modelBuilder.Entity<AjusteInventarioUnidad>()
+                .HasOne(a => a.InventarioUnidad)
+                .WithMany(i => i.AjustesInventarioUnidad)
+                .HasForeignKey(a => a.InventarioUnidadId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AjusteInventarioUnidad>()
                 .HasOne(a => a.Usuario)
                 .WithMany()
                 .HasForeignKey(a => a.UsuarioId)

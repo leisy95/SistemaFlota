@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SistemaFlota.Authorization;
-using SistemaFlota.DTOs.Costos.Inventario.CortesInventario;
-using SistemaFlota.Services.Costos.Inventario.CortesInventario;
+using SistemaFlota.DTOs.Costos.Inventario.InventarioKg.CortesInventario;
+using SistemaFlota.Services.Costos.Inventario.InventarioKg.CortesInventario;
 
 namespace SistemaFlota.Controllers.Costos.Inventario.CortesInventario
 {

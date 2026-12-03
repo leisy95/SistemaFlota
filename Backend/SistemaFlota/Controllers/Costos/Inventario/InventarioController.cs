@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SistemaFlota.Authorization;
-using SistemaFlota.Services.Costos.Inventario;
+using SistemaFlota.Services.Costos.Inventario.InventarioKg;
 
 namespace SistemaFlota.Controllers.Costos.Inventario
 {

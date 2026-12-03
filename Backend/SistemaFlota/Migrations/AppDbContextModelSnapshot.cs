@@ -2148,7 +2148,7 @@ namespace SistemaFlota.Migrations
                     b.ToTable("ConversacionesFlotaChat");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.AjusteInventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.AjusteInventario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2202,7 +2202,7 @@ namespace SistemaFlota.Migrations
                     b.ToTable("AjustesInventario");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.CortesInventario.CorteInventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.CortesInventario.CorteInventario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2223,7 +2223,7 @@ namespace SistemaFlota.Migrations
                     b.ToTable("CortesInventario");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.CortesInventario.DetalleCorteInventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.CortesInventario.DetalleCorteInventario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2253,7 +2253,7 @@ namespace SistemaFlota.Migrations
                     b.ToTable("DetalleCorteInventario");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.Inventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.Inventario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2278,11 +2278,6 @@ namespace SistemaFlota.Migrations
                     b.Property<decimal>("StockActual")
                         .HasColumnType("decimal(65,30)");
 
-                    b.Property<string>("UnidadMedida")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("varchar(3)");
-
                     b.Property<decimal>("ValorInventario")
                         .HasColumnType("decimal(65,30)");
 
@@ -2292,6 +2287,97 @@ namespace SistemaFlota.Migrations
                         .IsUnique();
 
                     b.ToTable("Inventarios");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.AjusteInventarioUnidad", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Cantidad")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CostoPromedio")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("InventarioUnidadId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("NumeroAjuste")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Observaciones")
+                        .HasColumnType("longtext");
+
+                    b.Property<decimal>("StockAnterior")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("StockNuevo")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventarioUnidadId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("AjustesInventarioUnidades");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.InventarioMaterialesUnidad", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<decimal>("CostoPromedio")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("StockActual")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ValorInventario")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaterialId", "Color")
+                        .IsUnique();
+
+                    b.ToTable("InventariosUnidades");
                 });
 
             modelBuilder.Entity("SistemaFlota.Models.Costos.OrdenesCompras.OrdenCompra", b =>
@@ -4482,9 +4568,9 @@ namespace SistemaFlota.Migrations
                     b.Navigation("UsuarioConfirmacion");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.AjusteInventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.AjusteInventario", b =>
                 {
-                    b.HasOne("SistemaFlota.Models.Costos.Inventario.Inventario", "Inventario")
+                    b.HasOne("SistemaFlota.Models.Costos.Inventario.InventarioBultos.Inventario", "Inventario")
                         .WithMany("AjustesInventario")
                         .HasForeignKey("InventarioId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4501,9 +4587,9 @@ namespace SistemaFlota.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.CortesInventario.DetalleCorteInventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.CortesInventario.DetalleCorteInventario", b =>
                 {
-                    b.HasOne("SistemaFlota.Models.Costos.Inventario.CortesInventario.CorteInventario", "CorteInventario")
+                    b.HasOne("SistemaFlota.Models.Costos.Inventario.InventarioBultos.CortesInventario.CorteInventario", "CorteInventario")
                         .WithMany("Detalles")
                         .HasForeignKey("CorteInventarioId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4520,7 +4606,37 @@ namespace SistemaFlota.Migrations
                     b.Navigation("Material");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.Inventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.Inventario", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Prov_Materiales.Materiales.Material", "Material")
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Material");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.AjusteInventarioUnidad", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.InventarioMaterialesUnidad", "InventarioUnidad")
+                        .WithMany("AjustesInventarioUnidad")
+                        .HasForeignKey("InventarioUnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaFlota.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventarioUnidad");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.InventarioMaterialesUnidad", b =>
                 {
                     b.HasOne("SistemaFlota.Models.Prov_Materiales.Materiales.Material", "Material")
                         .WithMany()
@@ -4918,14 +5034,19 @@ namespace SistemaFlota.Migrations
                     b.Navigation("Detalles");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.CortesInventario.CorteInventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.CortesInventario.CorteInventario", b =>
                 {
                     b.Navigation("Detalles");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.Inventario", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioBultos.Inventario", b =>
                 {
                     b.Navigation("AjustesInventario");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.InventarioMaterialesUnidad", b =>
+                {
+                    b.Navigation("AjustesInventarioUnidad");
                 });
 
             modelBuilder.Entity("SistemaFlota.Models.Costos.OrdenesCompras.OrdenCompra", b =>

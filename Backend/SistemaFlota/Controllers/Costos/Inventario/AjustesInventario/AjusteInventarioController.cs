@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SistemaFlota.Authorization;
-using SistemaFlota.DTOs.Costos.Inventario;
-using SistemaFlota.Services.Costos.Inventario;
+using SistemaFlota.DTOs.Costos.Inventario.InventarioKg;
+using SistemaFlota.Services.Costos.Inventario.InventarioKg.AjustesInventarios;
 
 namespace SistemaFlota.Controllers.Costos.Inventario.AjustesInventario
 {

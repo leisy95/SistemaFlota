@@ -581,12 +581,31 @@ export class IniciarRepmercancia implements OnInit {
 
         next: respuesta => {
 
+          // Verificar si entre los materiales recibidos hay alguno en KG.
+          const tieneMaterialKg = datos.detalles.some(
+            (item: any) =>
+              item.seleccionado === true &&
+              item.unidadMedida === 'KG'
+          );
+
+          // Si la recepción es exclusivamente UND, no generar etiquetas.
+          if (!tieneMaterialKg) {
+
+            this.toastr.success(
+              `${respuesta.totalUnidades} unidades recibidas correctamente.`,
+              'Recepción Finalizada'
+            );
+
+            this.dialogRef.close(respuesta);
+            return;
+          }
+
+          // Si hay materiales KG, conservar la impresión actual.
           this.recepcionService.obtenerEtiquetas(respuesta.id).subscribe({
 
             next: pdf => {
 
               const url = URL.createObjectURL(pdf);
-
               window.open(url, '_blank');
 
               this.toastr.success(

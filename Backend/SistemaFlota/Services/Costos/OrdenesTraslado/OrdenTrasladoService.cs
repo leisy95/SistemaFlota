@@ -4,7 +4,7 @@ using SistemaFlota.Models.Costos.OrdenesTraslado;
 using SistemaFlota.Services.Auditorias.Base;
 using SistemaFlota.Services.Auth;
 using SistemaFlota.Services.Consecutivos;
-using SistemaFlota.Services.Costos.Inventario;
+using SistemaFlota.Services.Costos.Inventario.InventarioKg;
 
 namespace SistemaFlota.Services.Costos.OrdenesTraslado
 {
