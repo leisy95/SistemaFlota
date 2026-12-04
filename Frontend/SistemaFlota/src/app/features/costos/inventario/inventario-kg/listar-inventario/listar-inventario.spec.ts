@@ -10,7 +10,7 @@ describe('ListarInventario', () => {
     await TestBed.configureTestingModule({
       imports: [ListarInventario]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(ListarInventario);
     component = fixture.componentInstance;

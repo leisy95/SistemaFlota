@@ -4,7 +4,7 @@ using SistemaFlota.Authorization;
 using SistemaFlota.DTOs.Costos.Inventario.InventarioKg;
 using SistemaFlota.Services.Costos.Inventario.InventarioKg.AjustesInventarios;
 
-namespace SistemaFlota.Controllers.Costos.Inventario.AjustesInventario
+namespace SistemaFlota.Controllers.Costos.Inventario.InventarioKg.AjustesInventario
 {
     [ApiController]
     [Route("api/[controller]")]

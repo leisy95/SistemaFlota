@@ -2,16 +2,16 @@ import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
-import { Inventario_Costos } from '../../../../core/models/costos/inventario/inventario-costos.models';
-import { InventarioService } from '../../../../core/services/costos/inventario/inventario.service';
-import { ProveedorFiltro } from '../../../../core/models/costos/inventario/proveedorfiltro.models';
-import { EstadoListadoService } from '../../../../core/services/serviciogeneralcarga/EstadoListadoService';
+import { Inventario_Costos } from '../../../../../core/models/costos/inventario/inventario-costos.models';
+import { InventarioService } from '../../../../../core/services/costos/inventario/inventario.service';
+import { ProveedorFiltro } from '../../../../../core/models/costos/inventario/proveedorfiltro.models';
+import { EstadoListadoService } from '../../../../../core/services/serviciogeneralcarga/EstadoListadoService';
 import { MatDialog } from '@angular/material/dialog';
 import { CorteInventario } from '../corte-inventario/corte-inventario';
 import { AjusteInventario } from '../ajuste-inventario/ajuste-inventario';
 import { HistorialInventario } from '../historial-inventario/historial-inventario';
 import { HistorialCorteInventario } from '../historial-corte-inventario/historial-corte-inventario';
-import { PermisosService } from '../../../../core/services/permisos.service';
+import { PermisosService } from '../../../../../core/services/permisos.service';
 import { DialogRef } from '@angular/cdk/dialog';
 
 @Component({

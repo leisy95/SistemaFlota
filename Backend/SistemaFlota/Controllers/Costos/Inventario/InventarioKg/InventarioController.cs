@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SistemaFlota.Authorization;
 using SistemaFlota.Services.Costos.Inventario.InventarioKg;
 
-namespace SistemaFlota.Controllers.Costos.Inventario
+namespace SistemaFlota.Controllers.Costos.Inventario.InventarioKg
 {
     [ApiController]
     [Route("api/[controller]")]

@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { CorteInventarioService } from '../../../../core/services/costos/inventario/cortesinventario/corteinventario.service';
+import { CorteInventarioService } from '../../../../../core/services/costos/inventario/cortesinventario/corteinventario.service';
 import { ToastrService } from 'ngx-toastr';
 import { MatDialog } from '@angular/material/dialog';
-import { CorteInventarioHistorial } from '../../../../core/models/costos/inventario/historialcorteinventario/historialcorteInventario.models';
+import { CorteInventarioHistorial } from '../../../../../core/models/costos/inventario/historialcorteinventario/historialcorteInventario.models';
 import { DetalleCorteInventario } from '../detalle-corte-inventario/detalle-corte-inventario';
 
 @Component({

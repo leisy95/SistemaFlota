@@ -4,8 +4,10 @@ using SistemaFlota.DTOs.Costos.Inventario.InventarioKg;
 using SistemaFlota.Models.Costos.RecepcionMercancias;
 using SistemaFlota.Services.Auditorias.Base;
 using SistemaFlota.Services.Auth;
-using InventarioKg = SistemaFlota.Models.Costos.Inventario.InventarioBultos.Inventario;
-using InventarioUnd =
+using InventarioKgModel =
+    SistemaFlota.Models.Costos.Inventario.InventarioBultos.Inventario;
+
+using InventarioUndModel =
     SistemaFlota.Models.Costos.Inventario.InventarioUnidad.InventarioMaterialesUnidad;
 
 namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
@@ -163,7 +165,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
 
             if (inventario == null)
             {
-                inventario = new InventarioKg
+                inventario = new InventarioKgModel
                 {
                     MaterialId = materialId,
                     Color = color,
@@ -363,7 +365,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
 
             if (inventario == null)
             {
-                inventario = new InventarioUnd
+                inventario = new InventarioUndModel
                 {
                     MaterialId = materialId,
                     Color = color,

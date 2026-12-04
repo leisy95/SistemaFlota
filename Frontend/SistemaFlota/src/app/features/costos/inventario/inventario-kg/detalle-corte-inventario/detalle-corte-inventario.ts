@@ -1,7 +1,7 @@
 import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { HistorialCorteDetalle } from '../../../../core/models/costos/inventario/historialcorteinventario/historialcorteInventario.models';
 import { CommonModule } from '@angular/common';
+import { HistorialCorteDetalle } from '../../../../../core/models/costos/inventario/historialcorteinventario/historialcorteInventario.models';
 
 @Component({
   selector: 'app-detalle-corte-inventario',

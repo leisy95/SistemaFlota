@@ -43,11 +43,11 @@ export const COSTOS_ROUTES: Routes = [
     },
 
     {
-        path: 'inventario',
+        path: 'inventario-general',
         loadComponent: () =>
-            import('./invenatrio/listar-inventario/listar-inventario')
-                .then(c => c.ListarInventario),
-        data: { animation: 'proveedores' }
+            import('./inventario/inventario')
+                .then(c => c.Inventario),
+        data: { animation: 'inventario' }
     },
 
     {

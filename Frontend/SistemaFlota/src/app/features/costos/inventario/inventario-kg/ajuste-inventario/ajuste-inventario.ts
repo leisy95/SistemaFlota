@@ -1,5 +1,5 @@
 import { Component, Inject } from '@angular/core';
-import { AjusteInventarioService } from '../../../../core/services/costos/inventario/ajusteinventario.service';
+import { AjusteInventarioService } from '../../../../../core/services/costos/inventario/ajusteinventario.service';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';

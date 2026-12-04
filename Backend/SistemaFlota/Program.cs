@@ -39,6 +39,7 @@ using SistemaFlota.Services.Costos.HistorialMovimientos;
 using SistemaFlota.Services.Costos.Inventario.InventarioKg;
 using SistemaFlota.Services.Costos.Inventario.InventarioKg.AjustesInventarios;
 using SistemaFlota.Services.Costos.Inventario.InventarioKg.CortesInventario;
+using SistemaFlota.Services.Costos.Inventario.InventarioUnidades;
 using SistemaFlota.Services.Costos.Materiales;
 using SistemaFlota.Services.Costos.OrdenCompra;
 using SistemaFlota.Services.Costos.OrdenesTraslado;
@@ -187,6 +188,7 @@ builder.Services.AddScoped<IRecepcionMercanciaService, RecepcionMercanciaService
 builder.Services.AddScoped<IEtiquetasPdfService, EtiquetasPdfService>();
 builder.Services.AddScoped<IRecepcionMercanciaPdfService, RecepcionMercanciaPdfService>();
 builder.Services.AddScoped<IInventarioService, InventarioService>();
+builder.Services.AddScoped<IInventarioUnidadService, InventarioUnidadService>();
 builder.Services.AddScoped<IAjusteInventarioService, AjusteInventarioService>();
 builder.Services.AddScoped<ICorteInventarioService, CorteInventarioService>();
 builder.Services.AddScoped<ICorteInventarioPdfService, CorteInventarioPdfService>();

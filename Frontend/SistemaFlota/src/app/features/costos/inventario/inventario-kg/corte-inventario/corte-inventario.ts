@@ -3,11 +3,11 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { CorteInventarioService } from '../../../../core/services/costos/inventario/cortesinventario/corteinventario.service';
+import { CorteInventarioService } from '../../../../../core/services/costos/inventario/cortesinventario/corteinventario.service';
 import {
   FiltrosCorteInventario,
   InventarioCorte
-} from '../../../../core/models/costos/inventario/cortesinventario/corteinventario.models';
+} from '../../../../../core/models/costos/inventario/cortesinventario/corteinventario.models';
 
 @Component({
   selector: 'app-corte-inventario',
