@@ -1,8 +1,17 @@
 
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { MatDialogRef } from '@angular/material/dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  switchMap,
+  catchError,
+  finalize,
+  of
+} from 'rxjs';
 import * as XLSX from 'xlsx';
 
 import { InventarioBodega } from '../../../../core/models/inventario-bodega/inventario-bodega.models';
@@ -23,6 +32,8 @@ export class BuscarReferencia implements OnInit {
   referenciaControl = new FormControl('');
 
   referencias: string[] = [];
+  mostrarReferencias = false;
+  buscandoReferencias = false;
 
   inventarioGeneral: InventarioBodega | null = null;
 
@@ -30,33 +41,59 @@ export class BuscarReferencia implements OnInit {
   itemsFiltrados: any[] = [];
 
   filtro = '';
-  todasLasReferencias: string[] = [];
-  mostrarReferencias = false;
 
   pagina = 1;
   pageSize = 5;
 
   constructor(
     private inventarioService: InventarioBodegaService,
-    private dialogRef: MatDialogRef<BuscarReferencia>
+    private dialogRef: MatDialogRef<BuscarReferencia>,
+    private destroyRef: DestroyRef
   ) { }
 
   ngOnInit(): void {
-    this.cargarReferencias();
+    this.configurarBusquedaReferencias();
   }
 
-  // CARGAR REFERENCIAS
-  cargarReferencias(): void {
-    this.inventarioService.obtenerSugerencias().subscribe({
-      next: (res) => {
-        this.todasLasReferencias = res;
-        this.referencias = [...res];
-      },
-      error: (error) => {
-        console.error('Error al cargar referencias:', error);
+  // BUSQUEDA DINAMICA DE REFERENCIAS
+  private configurarBusquedaReferencias(): void {
+
+    this.referenciaControl.valueChanges.pipe(
+
+      debounceTime(300),
+      distinctUntilChanged(),
+
+      switchMap(valor => {
+
+        const texto = (valor || '').trim();
+
+        this.mostrarReferencias = true;
         this.referencias = [];
-        this.todasLasReferencias = [];
-      }
+
+        if (texto.length < 1) {
+          this.buscandoReferencias = false;
+          return of([]);
+        }
+
+        this.buscandoReferencias = true;
+
+        return this.inventarioService.obtenerSugerencias(texto).pipe(
+
+          catchError(error => {
+            console.error('Error al buscar referencias:', error);
+            return of([]);
+          }),
+
+          finalize(() => {
+            this.buscandoReferencias = false;
+          })
+        );
+      }),
+
+      takeUntilDestroyed(this.destroyRef)
+
+    ).subscribe(referencias => {
+      this.referencias = referencias;
     });
   }
 
@@ -67,6 +104,7 @@ export class BuscarReferencia implements OnInit {
 
     if (!referencia) return;
 
+    this.mostrarReferencias = false;
     this.buscarReferencia(referencia);
   }
 
@@ -122,21 +160,11 @@ export class BuscarReferencia implements OnInit {
       });
   }
 
-  filtrarReferencias(): void {
-    const texto = (this.referenciaControl.value || '')
-      .trim()
-      .toLowerCase();
-
-    this.referencias = this.todasLasReferencias.filter(ref =>
-      ref.toLowerCase().startsWith(texto)
-    );
-
-    this.mostrarReferencias = true;
-  }
-
+  // SELECCIONAR REFERENCIA DE LA LISTA
   seleccionarReferenciaLista(ref: string): void {
-    this.referenciaControl.setValue(ref);
+    this.referenciaControl.setValue(ref, { emitEvent: false });
     this.mostrarReferencias = false;
+    this.referencias = [];
   }
 
   // FILTRAR RESULTADOS

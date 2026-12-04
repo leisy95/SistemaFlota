@@ -38,23 +38,27 @@ namespace SistemaFlota.Services.InventarioBodega.InventarioBodegaInfo
         // OBTENER SUGERENCIAS DE REFERENCIAS
         public async Task<List<string>> ObtenerSugerenciasAsync(string? buscar)
         {
-            var consulta = _context.InventariosBodega
+            if (string.IsNullOrWhiteSpace(buscar))
+                return new List<string>();
+
+            var texto = buscar.Trim();
+
+            // Evita consultas demasiado amplias o entradas excesivas.
+            if (texto.Length < 2)
+                return new List<string>();
+
+            if (texto.Length > 50)
+                texto = texto[..50];
+
+            return await _context.InventariosBodega
                 .AsNoTracking()
-                .Where(i => i.Referencia != null && i.Referencia != "");
-
-            if (!string.IsNullOrWhiteSpace(buscar))
-            {
-                var texto = buscar.Trim();
-
-                consulta = consulta.Where(i =>
-                    i.Referencia.StartsWith(texto));
-            }
-
-            return await consulta
-                .OrderBy(i => i.Referencia.StartsWith("4") ? 0 : 1)
-                .ThenBy(i => i.Referencia)
-                .Select(i => i.Referencia)
-                .Take(100)
+                .Where(i =>
+                    i.Referencia != null &&
+                    i.Referencia.StartsWith(texto))
+                .Select(i => i.Referencia!)
+                .Distinct()
+                .OrderBy(referencia => referencia)
+                .Take(20)
                 .ToListAsync();
         }
 

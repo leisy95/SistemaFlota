@@ -229,15 +229,28 @@ namespace SistemaFlota.Services.InventarioBodega.SalidasBodega
                 );
             }
 
-            // BUSCAR EL ITEM POR SU REFERENCIA PESO
+            // BUSCAR EL ITEM DISPONIBLE EN ALMACÉN
             var item = await _context.InventariosBodegaItems
-                .FirstOrDefaultAsync(i =>
-                    i.ReferenciaPeso == referencia
-                );
+                .Where(i =>
+                    i.ReferenciaPeso == referencia &&
+                    i.Estado == "EN_ALMACEN"
+                )
+                .OrderByDescending(i => i.Id)
+                .FirstOrDefaultAsync();
 
             if (item == null)
             {
-                return Error("No existe un item con esa referencia peso.");
+                var reservado = await _context.InventariosBodegaItems
+                    .AnyAsync(i =>
+                        i.ReferenciaPeso == referencia &&
+                        i.Estado == "RESERVADO"
+                    );
+
+                return Error(
+                    reservado
+                        ? "Este producto ya está reservado en una salida."
+                        : "Este producto no está disponible en almacén."
+                );
             }
 
             // VALIDAR DISPONIBILIDAD

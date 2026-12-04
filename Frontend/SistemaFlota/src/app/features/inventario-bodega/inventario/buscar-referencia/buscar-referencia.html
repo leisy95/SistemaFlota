@@ -17,21 +17,33 @@
                 <div class="buscador-referencias">
 
                     <input id="referencia" type="text" [formControl]="referenciaControl"
-                        placeholder="Ej. 1R0BL9009.0*000.0*4.00" autocomplete="off" (input)="filtrarReferencias()"
+                        placeholder="Ej. 1R0BL9009.0*000.0*4.00" autocomplete="off"
                         (focus)="mostrarReferencias = true" />
 
                     <div class="lista-referencias" *ngIf="mostrarReferencias">
 
+                        <!-- MENSAJE DE BÚSQUEDA -->
+                        <div class="sin-referencias" *ngIf="buscandoReferencias">
+                            Buscando referencias...
+                        </div>
+
+                        <!-- REFERENCIAS ENCONTRADAS -->
                         <button type="button" *ngFor="let ref of referencias" (click)="seleccionarReferenciaLista(ref)">
-
                             {{ ref }}
-
                         </button>
 
-                        <div class="sin-referencias" *ngIf="referencias.length === 0">
+                        <!-- MENSAJE PARA MENOS DE 2 CARACTERES -->
+                        <div class="sin-referencias" *ngIf="(referenciaControl.value?.trim()?.length ?? 0) < 1">
+                            Escribe al menos 1 caracter para buscar.
+                        </div>
 
+                        <!-- SIN RESULTADOS -->
+                        <div class="sin-referencias" *ngIf="
+                            !buscandoReferencias &&
+                            (referenciaControl.value?.trim()?.length ?? 0) >= 1 &&
+                            referencias.length === 0
+            ">
                             No se encontraron referencias.
-
                         </div>
 
                     </div>

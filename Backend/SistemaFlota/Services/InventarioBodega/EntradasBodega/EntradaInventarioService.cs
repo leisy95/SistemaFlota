@@ -153,6 +153,7 @@ namespace SistemaFlota.Services.InventarioBodega.EntradasBodega
             };
         }
 
+
         // REGISTRAR ENTRADA DE PESO
         public async Task<IngresarPesoResponseDto> IngresarPesoAsync(
             IngresarPesoDto request,
@@ -167,15 +168,8 @@ namespace SistemaFlota.Services.InventarioBodega.EntradasBodega
             var referenciaNormalizada =
                 ReferenciaHelper.Normalize(request.Referencia);
 
-            // GENERAR REFERENCIA INDIVIDUAL
             var caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-            var random2 = new string(
-                Enumerable.Range(0, 2)
-                    .Select(_ => caracteres[Random.Shared.Next(caracteres.Length)])
-                    .ToArray());
-
-            // UTILIZAR LA ESTRATEGIA DE EJECUCIÓN DE MYSQL
             var estrategia = _context.Database.CreateExecutionStrategy();
 
             return await estrategia.ExecuteAsync(async () =>
@@ -188,104 +182,182 @@ namespace SistemaFlota.Services.InventarioBodega.EntradasBodega
                 if (producto == null)
                     throw new KeyNotFoundException("Referencia no encontrada.");
 
-                // GENERAR REFERENCIA CON PESO
-                var ref4 = producto.ReferenciaNormalizada.Length >= 4
-                    ? producto.ReferenciaNormalizada.Substring(0, 4)
-                    : producto.ReferenciaNormalizada;
+                // ABRIR CONEXIÓN PARA ADQUIRIR EL BLOQUEO
+                await _context.Database.OpenConnectionAsync();
 
-                var pesoFormateado = request.Peso
-                    .ToString("0.##", CultureInfo.InvariantCulture)
-                    .Replace(".", "")
-                    .Replace(",", "");
-
-                var letraImpresa =
-                    string.IsNullOrWhiteSpace(producto.ReferenciaImpresa)
-                        ? "X"
-                        : producto.ReferenciaImpresa[0]
-                            .ToString()
-                            .ToUpperInvariant();
-
-                var referenciaConPeso =
-                    $"{ref4}{pesoFormateado}{random2}{letraImpresa}";
-
-                // INICIAR TRANSACCIÓN DENTRO DE LA ESTRATEGIA
-                await using var transaction =
-                    await _context.Database.BeginTransactionAsync();
+                var conexion = _context.Database.GetDbConnection();
+                bool bloqueoAdquirido = false;
 
                 try
                 {
-
-                    // CREAR ITEM
-                    var nuevoItem = new InventarioBodegaItem
+                    // SOLICITAR BLOQUEO EN MYSQL
+                    await using (var comando = conexion.CreateCommand())
                     {
-                        IdInventarioBodega = producto.Id,
-                        PesoActual = request.Peso,
-                        FechaRegistroItem = DateTime.UtcNow,
-                        Estado = "EN_ALMACEN",
-                        ReferenciaPeso = referenciaConPeso
-                    };
+                        comando.CommandText =
+                            "SELECT GET_LOCK('inventarios_bodega_referencia_peso', 15)";
 
-                    _context.InventariosBodegaItems.Add(nuevoItem);
+                        var resultado = await comando.ExecuteScalarAsync();
 
-                    // ACTUALIZAR INVENTARIO
-                    producto.Peso += request.Peso;
-                    producto.Cantidad += 1;
+                        bloqueoAdquirido =
+                            resultado != null &&
+                            resultado != DBNull.Value &&
+                            Convert.ToInt32(resultado) == 1;
+                    }
 
-                    await _context.SaveChangesAsync();
-
-                    // REGISTRAR MOVIMIENTO
-                    var nuevoMovimiento = new MovimientoInventarioBodega
+                    if (!bloqueoAdquirido)
                     {
-                        Referencia = producto.ReferenciaNormalizada,
-                        ReferenciaPeso = nuevoItem.ReferenciaPeso,
-                        Peso = request.Peso,
-                        Fecha = DateTime.UtcNow,
-                        Tipo = "Entrada",
-                        Usuario = usuario,
-                        IdInventarioBodega = producto.Id,
-                        IdInventarioBodegaItem = nuevoItem.Id
-                    };
+                        throw new InvalidOperationException(
+                            "No fue posible obtener el bloqueo para registrar la entrada. Intente nuevamente."
+                        );
+                    }
 
-                    _context.MovimientosInventarioBodega.Add(nuevoMovimiento);
+                    // GENERAR REFERENCIA CON PESO
+                    var ref4 = producto.ReferenciaNormalizada.Length >= 4
+                        ? producto.ReferenciaNormalizada.Substring(0, 4)
+                        : producto.ReferenciaNormalizada;
 
-                    await _context.SaveChangesAsync();
+                    var pesoFormateado = request.Peso
+                        .ToString("0.##", CultureInfo.InvariantCulture)
+                        .Replace(".", "")
+                        .Replace(",", "");
 
-                    // AUDITORÍA
-                    await AuditarAsync(
-                        "Crear",
-                        "InventarioBodega",
-                        $"Se registró una entrada de {request.Peso} kg. " +
-                        $"Referencia: {producto.Referencia}. " +
-                        $"Referencia individual: {nuevoItem.ReferenciaPeso}.",
-                        nuevoItem.Id);
+                    var letraImpresa =
+                        string.IsNullOrWhiteSpace(producto.ReferenciaImpresa)
+                            ? "X"
+                            : producto.ReferenciaImpresa[0]
+                                .ToString()
+                                .ToUpperInvariant();
 
-                    await transaction.CommitAsync();
+                    string referenciaConPeso = string.Empty;
+                    bool referenciaDisponible = false;
 
-                    return new IngresarPesoResponseDto
+                    // GENERAR Y VALIDAR REFERENCIA ÚNICA
+                    for (int intento = 0; intento < 30; intento++)
                     {
-                        Referencia = producto.Referencia,
-                        ReferenciaPeso = nuevoItem.ReferenciaPeso,
-                        Peso = producto.Peso,
-                        Cantidad = producto.Cantidad,
-                        Descripcion = producto.Descripcion,
-                        Ancho = producto.Ancho,
-                        Alto = producto.Alto,
-                        Calibre = producto.Calibre,
-                        Color = producto.Color,
-                        Material = producto.TipoMaterial,
-                        FuelleLateral = producto.FuelleLateral,
-                        FuelleFondo = producto.FuelleFondo,
-                        FuelleSuperior = producto.FuelleSuperior,
-                        Troquel = producto.Troquel,
-                        ReferenciaImpresa = producto.ReferenciaImpresa,
-                        PaqueteNumero = producto.PaqueteNumero,
-                        PaqueteCantidad = producto.PaqueteCantidad
-                    };
+                        var aleatorio = new string(
+                            Enumerable.Range(0, 4)
+                                .Select(_ => caracteres[
+                                    Random.Shared.Next(caracteres.Length)])
+                                .ToArray()
+                        );
+
+                        referenciaConPeso =
+                            $"{ref4}{pesoFormateado}{aleatorio}{letraImpresa}";
+
+                        referenciaDisponible =
+                            !await _context.InventariosBodegaItems
+                                .AnyAsync(i =>
+                                    i.ReferenciaPeso == referenciaConPeso);
+
+                        if (referenciaDisponible)
+                            break;
+                    }
+
+                    if (!referenciaDisponible)
+                    {
+                        throw new InvalidOperationException(
+                            "No fue posible generar una referencia única. Intente nuevamente."
+                        );
+                    }
+
+                    // INICIAR TRANSACCIÓN
+                    await using var transaction =
+                        await _context.Database.BeginTransactionAsync();
+
+                    try
+                    {
+                        // CREAR ITEM
+                        var nuevoItem = new InventarioBodegaItem
+                        {
+                            IdInventarioBodega = producto.Id,
+                            PesoActual = request.Peso,
+                            FechaRegistroItem = DateTime.UtcNow,
+                            Estado = "EN_ALMACEN",
+                            ReferenciaPeso = referenciaConPeso
+                        };
+
+                        _context.InventariosBodegaItems.Add(nuevoItem);
+
+                        // ACTUALIZAR INVENTARIO
+                        producto.Peso += request.Peso;
+                        producto.Cantidad += 1;
+
+                        await _context.SaveChangesAsync();
+
+                        // REGISTRAR MOVIMIENTO
+                        var nuevoMovimiento = new MovimientoInventarioBodega
+                        {
+                            Referencia = producto.ReferenciaNormalizada,
+                            ReferenciaPeso = nuevoItem.ReferenciaPeso,
+                            Peso = request.Peso,
+                            Fecha = DateTime.UtcNow,
+                            Tipo = "Entrada",
+                            Usuario = usuario,
+                            IdInventarioBodega = producto.Id,
+                            IdInventarioBodegaItem = nuevoItem.Id
+                        };
+
+                        _context.MovimientosInventarioBodega.Add(nuevoMovimiento);
+
+                        await _context.SaveChangesAsync();
+
+                        // AUDITORÍA
+                        await AuditarAsync(
+                            "Crear",
+                            "InventarioBodega",
+                            $"Se registró una entrada de {request.Peso} kg. " +
+                            $"Referencia: {producto.Referencia}. " +
+                            $"Referencia individual: {nuevoItem.ReferenciaPeso}.",
+                            nuevoItem.Id);
+
+                        await transaction.CommitAsync();
+
+                        return new IngresarPesoResponseDto
+                        {
+                            Referencia = producto.Referencia,
+                            ReferenciaPeso = nuevoItem.ReferenciaPeso,
+                            Peso = producto.Peso,
+                            Cantidad = producto.Cantidad,
+                            Descripcion = producto.Descripcion,
+                            Ancho = producto.Ancho,
+                            Alto = producto.Alto,
+                            Calibre = producto.Calibre,
+                            Color = producto.Color,
+                            Material = producto.TipoMaterial,
+                            FuelleLateral = producto.FuelleLateral,
+                            FuelleFondo = producto.FuelleFondo,
+                            FuelleSuperior = producto.FuelleSuperior,
+                            Troquel = producto.Troquel,
+                            ReferenciaImpresa = producto.ReferenciaImpresa,
+                            PaqueteNumero = producto.PaqueteNumero,
+                            PaqueteCantidad = producto.PaqueteCantidad
+                        };
+                    }
+                    catch
+                    {
+                        await transaction.RollbackAsync();
+                        throw;
+                    }
                 }
-                catch
+                finally
                 {
-                    await transaction.RollbackAsync();
-                    throw;
+                    // LIBERAR BLOQUEO DE MYSQL
+                    try
+                    {
+                        if (bloqueoAdquirido)
+                        {
+                            await using var comando = conexion.CreateCommand();
+
+                            comando.CommandText =
+                                "SELECT RELEASE_LOCK('inventarios_bodega_referencia_peso')";
+
+                            await comando.ExecuteScalarAsync();
+                        }
+                    }
+                    finally
+                    {
+                        await _context.Database.CloseConnectionAsync();
+                    }
                 }
             });
         }
