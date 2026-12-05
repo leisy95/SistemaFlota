@@ -1,6 +1,10 @@
-﻿using ClosedXML.Excel;
+﻿
+using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using SistemaFlota.DTOs.Costos.Inventario.InventarioUnidades;
+using SistemaFlota.DTOs.Costos.TrasladoUnidades;
+using SistemaFlota.Models.Costos.Inventario.InventarioUnidad;
+using SistemaFlota.Models.Costos.TrasladoUnidades;
 using SistemaFlota.Services.Auditorias.Base;
 using SistemaFlota.Services.Auth;
 
@@ -123,7 +127,6 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioUnidades
                     MaterialId = i.MaterialId,
                     Material = i.Material!.NombreMaterial ?? "",
                     Color = i.Color,
-
                     StockActual = i.StockActual,
 
                     CostoPromedio = puedeVerDatosNumericos
@@ -248,9 +251,12 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioUnidades
             var empresa = await _context.ConfiguracionEmpresa
                 .FirstOrDefaultAsync();
 
-            var usuario = await _context.Usuarios
-                .FirstOrDefaultAsync(u =>
-                    u.Id == _currentUser.IdUsuario);
+            var usuarioId = _currentUser.IdUsuario;
+
+            var usuario = usuarioId.HasValue
+                ? await _context.Usuarios
+                    .FirstOrDefaultAsync(u => u.Id == usuarioId.Value)
+                : null;
 
             using var workbook = new XLWorkbook();
 
@@ -271,7 +277,8 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioUnidades
 
             // TÍTULO
             ws.Range($"A2:{ultimaColumna}2").Merge();
-            ws.Cell("A2").Value = "REPORTE DE INVENTARIO POR UNIDADES";
+            ws.Cell("A2").Value =
+                "REPORTE DE INVENTARIO POR UNIDADES";
 
             ws.Cell("A2").Style.Font.Bold = true;
             ws.Cell("A2").Style.Font.FontSize = 14;
@@ -416,6 +423,190 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioUnidades
             );
 
             return archivo;
+        }
+
+        // REGISTRAR SALIDA DE INVENTARIO UND
+
+        public async Task RegistrarSalidaAsync(RegistrarSalidaUnidadDto dto)
+        {
+            if (dto.Cantidad <= 0)
+                throw new InvalidOperationException(
+                    "La cantidad debe ser mayor que cero.");
+
+            if (string.IsNullOrWhiteSpace(dto.Motivo))
+                throw new InvalidOperationException(
+                    "Debe especificar el motivo de la salida.");
+
+            var usuarioId = _currentUser.IdUsuario
+                ?? throw new InvalidOperationException(
+                    "No se pudo identificar al usuario autenticado.");
+
+            var estrategia = _context.Database.CreateExecutionStrategy();
+
+            await estrategia.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _context.Database
+                    .BeginTransactionAsync(
+                        System.Data.IsolationLevel.Serializable);
+
+                var inventario = await _context.InventariosUnidades
+                    .FirstOrDefaultAsync(i =>
+                        i.Id == dto.InventarioUnidadId);
+
+                if (inventario == null)
+                    throw new InvalidOperationException(
+                        "No se encontró el inventario seleccionado.");
+
+                if (inventario.StockActual < dto.Cantidad)
+                    throw new InvalidOperationException(
+                        $"Stock insuficiente. Disponible: {inventario.StockActual} UND.");
+
+                var stockAnterior = inventario.StockActual;
+
+                inventario.StockActual -= dto.Cantidad;
+
+                inventario.ValorInventario =
+                    inventario.StockActual * inventario.CostoPromedio;
+
+                inventario.FechaActualizacion = DateTime.Now;
+
+                var movimiento = new MovimientoInventarioUnidad
+                {
+                    InventarioUnidadId = inventario.Id,
+                    TipoMovimiento = "SALIDA",
+                    Cantidad = dto.Cantidad,
+                    StockAnterior = stockAnterior,
+                    StockNuevo = inventario.StockActual,
+                    Motivo = dto.Motivo.Trim(),
+                    Observaciones = dto.Observaciones?.Trim(),
+                    UsuarioId = usuarioId,
+                    FechaMovimiento = DateTime.Now
+                };
+
+                _context.MovimientosInventarioUnidades.Add(movimiento);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+            });
+
+            await AuditarAsync(
+                "RegistrarSalida",
+                "InventarioUnidad",
+                $"Salida de {dto.Cantidad} UND. Motivo: {dto.Motivo}"
+            );
+        }
+
+        // CONSULTAR HISTORIAL DE MOVIMIENTOS CON FILTROS Y PAGINACIÓN
+
+        public async Task<ResultadoMovimientosInventarioUnidadDto>
+            ObtenerMovimientosAsync(FiltroMovimientosInventarioUnidadDto filtros)
+        {
+            filtros.Pagina = filtros.Pagina < 1 ? 1 : filtros.Pagina;
+
+            filtros.PageSize = filtros.PageSize switch
+            {
+                10 or 20 or 50 or 100 => filtros.PageSize,
+                _ => 10
+            };
+
+            var query = _context.MovimientosInventarioUnidades
+                .AsNoTracking()
+                .AsQueryable();
+
+            // FILTRO INVENTARIO (MATERIAL Y COLOR)
+            if (filtros.InventarioUnidadId.HasValue)
+            {
+                query = query.Where(m =>
+                    m.InventarioUnidadId == filtros.InventarioUnidadId.Value);
+            }
+
+            // FILTRO TIPO DE MOVIMIENTO
+            if (!string.IsNullOrWhiteSpace(filtros.TipoMovimiento))
+            {
+                var tipo = filtros.TipoMovimiento.Trim().ToUpper();
+
+                query = query.Where(m =>
+                    m.TipoMovimiento.ToUpper() == tipo);
+            }
+
+            // FILTRO MOTIVO
+            if (!string.IsNullOrWhiteSpace(filtros.Motivo))
+            {
+                var motivo = filtros.Motivo.Trim();
+
+                query = query.Where(m =>
+                    m.Motivo.Contains(motivo));
+            }
+
+            // FILTRO USUARIO
+            if (!string.IsNullOrWhiteSpace(filtros.Usuario))
+            {
+                var usuario = filtros.Usuario.Trim();
+
+                query = query.Where(m =>
+                    m.Usuario.Username.Contains(usuario));
+            }
+
+            // FECHA INICIAL
+            if (filtros.FechaInicio.HasValue)
+            {
+                var fechaInicio = filtros.FechaInicio.Value.Date;
+
+                query = query.Where(m =>
+                    m.FechaMovimiento >= fechaInicio);
+            }
+
+            // FECHA FINAL (INCLUYE TODO EL DÍA)
+            if (filtros.FechaFin.HasValue)
+            {
+                var fechaFin = filtros.FechaFin.Value.Date.AddDays(1);
+
+                query = query.Where(m =>
+                    m.FechaMovimiento < fechaFin);
+            }
+
+            // TOTAL DE REGISTROS
+            var totalRegistros = await query.CountAsync();
+
+            // PAGINACIÓN
+            var datos = await query
+                .OrderByDescending(m => m.FechaMovimiento)
+                .ThenByDescending(m => m.Id)
+                .Skip((filtros.Pagina - 1) * filtros.PageSize)
+                .Take(filtros.PageSize)
+                .Select(m => new MovimientoInventarioUnidadDto
+                {
+                    Id = m.Id,
+                    InventarioUnidadId = m.InventarioUnidadId,
+
+                    Material = m.InventarioUnidad.Material!.NombreMaterial,
+                    Color = m.InventarioUnidad.Color,
+
+                    TipoMovimiento = m.TipoMovimiento,
+                    Cantidad = m.Cantidad,
+                    StockAnterior = m.StockAnterior,
+                    StockNuevo = m.StockNuevo,
+
+                    Motivo = m.Motivo,
+                    Observaciones = m.Observaciones,
+
+                    UsuarioId = m.UsuarioId,
+                    Usuario = m.Usuario.Username,
+
+                    FechaMovimiento = m.FechaMovimiento
+                })
+                .ToListAsync();
+
+            return new ResultadoMovimientosInventarioUnidadDto
+            {
+                Datos = datos,
+                TotalRegistros = totalRegistros,
+                Pagina = filtros.Pagina,
+                PageSize = filtros.PageSize,
+                TotalPaginas = (int)Math.Ceiling(
+                    totalRegistros / (double)filtros.PageSize)
+            };
         }
     }
 }

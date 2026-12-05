@@ -1,8 +1,9 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
+﻿
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SistemaFlota.Authorization;
+using SistemaFlota.DTOs.Costos.TrasladoUnidades;
 using SistemaFlota.Services.Costos.Inventario.InventarioUnidades;
 
 namespace SistemaFlota.Controllers.Costos.Inventario.InventarioUnidad
@@ -129,6 +130,44 @@ namespace SistemaFlota.Controllers.Costos.Inventario.InventarioUnidad
                 archivo,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 $"Inventario_UND_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
+        }
+
+        // REGISTRAR SALIDA DE INVENTARIO UND
+
+        [HttpPost("registrar-salida")]
+        [Permiso("inventario", "editar")]
+        public async Task<IActionResult> RegistrarSalida(
+            [FromBody] RegistrarSalidaUnidadDto dto)
+        {
+            try
+            {
+                await _inventarioUnidadService.RegistrarSalidaAsync(dto);
+
+                return Ok(new
+                {
+                    mensaje = "Salida de inventario registrada correctamente."
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
+                {
+                    mensaje = ex.Message
+                });
+            }
+        }
+
+        // CONSULTAR MOVIMIENTOS DE INVENTARIO UND
+
+        [HttpGet("movimientos")]
+        [Permiso("inventario", "ver")]
+        public async Task<IActionResult> ObtenerMovimientos(
+            [FromQuery] FiltroMovimientosInventarioUnidadDto filtros)
+        {
+            var movimientos = await _inventarioUnidadService
+                .ObtenerMovimientosAsync(filtros);
+
+            return Ok(movimientos);
         }
     }
 }

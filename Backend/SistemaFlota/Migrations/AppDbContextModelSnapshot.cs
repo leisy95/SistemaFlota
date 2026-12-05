@@ -2750,6 +2750,58 @@ namespace SistemaFlota.Migrations
                     b.ToTable("RecepcionesMercanciaDetalle");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Costos.TrasladoUnidades.MovimientoInventarioUnidad", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("FechaMovimiento")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("InventarioUnidadId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<decimal>("StockAnterior")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("StockNuevo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TipoMovimiento")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FechaMovimiento");
+
+                    b.HasIndex("InventarioUnidadId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("MovimientosInventarioUnidades");
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.CyreleFoto", b =>
                 {
                     b.Property<int>("Id")
@@ -4776,6 +4828,25 @@ namespace SistemaFlota.Migrations
                     b.Navigation("RecepcionMercancia");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Costos.TrasladoUnidades.MovimientoInventarioUnidad", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.InventarioMaterialesUnidad", "InventarioUnidad")
+                        .WithMany("Movimientos")
+                        .HasForeignKey("InventarioUnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaFlota.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventarioUnidad");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.CyreleFoto", b =>
                 {
                     b.HasOne("SistemaFlota.Models.CyreleRegistro", "Registro")
@@ -5047,6 +5118,8 @@ namespace SistemaFlota.Migrations
             modelBuilder.Entity("SistemaFlota.Models.Costos.Inventario.InventarioUnidad.InventarioMaterialesUnidad", b =>
                 {
                     b.Navigation("AjustesInventarioUnidad");
+
+                    b.Navigation("Movimientos");
                 });
 
             modelBuilder.Entity("SistemaFlota.Models.Costos.OrdenesCompras.OrdenCompra", b =>

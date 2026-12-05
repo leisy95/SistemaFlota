@@ -1,0 +1,187 @@
+<div class="modal-overlay">
+
+    <div class="modal">
+
+        <!-- HEADER -->
+        <div class="modal-header">
+            <div>
+                <h2>Registrar salida de inventario UND</h2>
+                <p>Registre la salida de unidades del inventario</p>
+            </div>
+
+            <button class="btn-cerrar" (click)="cerrar()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- BODY -->
+        <div class="modal-body">
+
+            <!-- INFORMACIÓN -->
+            <section class="seccion">
+
+                <h3>Información de la salida</h3>
+                <div class="separador"></div>
+
+                <div class="form-grid">
+
+                    <div class="campo">
+                        <label>Fecha *</label>
+                        <div class="input-icon">
+                            <input type="text" [(ngModel)]="fecha" readonly />
+                            <i class="fa-regular fa-calendar"></i>
+                        </div>
+                    </div>
+
+                    <div class="campo">
+                        <label>Usuario *</label>
+                        <input type="text" [(ngModel)]="usuario" readonly />
+                    </div>
+
+                    <div class="campo">
+                        <label>Tipo de movimiento</label>
+                        <input type="text" value="SALIDA" readonly />
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- SELECCIONAR MATERIAL -->
+            <section class="seccion">
+
+                <h3>Seleccionar material</h3>
+                <div class="separador"></div>
+
+                <div class="material-selector">
+
+                    <div class="material-grid">
+
+                        <div class="select-wrapper">
+                            <select [(ngModel)]="inventarioUnidadId" (ngModelChange)="seleccionarMaterial()">
+
+                                <option [ngValue]="null">Seleccione material</option>
+
+                                <option *ngFor="let material of inventarios" [ngValue]="material.id">
+
+                                    {{ material.material }} - {{ material.color }}
+
+                                </option>
+
+                            </select>
+
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+
+                        <div class="campo-automatico">
+                            <input class="input-material" type="text" [value]="materialSeleccionado?.color || ''"
+                                placeholder="Color" readonly />
+                        </div>
+
+                        <div class="campo-automatico">
+                            <input class="input-material" type="number" [value]="stockActual"
+                                placeholder="Stock disponible" readonly />
+                        </div>
+
+                        <input class="input-material" [class.input-error]="cantidadSuperaStock" type="number"
+                            [(ngModel)]="cantidad" placeholder="Cantidad (UND)" min="0.01" step="0.01" />
+
+                    </div>
+
+                    <div class="cantidad-container">
+
+                        <small *ngIf="materialSeleccionado" class="stock-info">
+                            Stock disponible:
+                            <strong>{{ stockActual | number:'1.0-2' }} UND</strong>
+                        </small>
+
+                        <small *ngIf="cantidadSuperaStock" class="stock-error">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            Stock insuficiente. Disponible:
+                            {{ stockActual | number:'1.0-2' }} UND
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- MOTIVO -->
+            <section class="seccion">
+
+                <h3>Detalle de la salida</h3>
+                <div class="separador"></div>
+
+                <div class="form-grid">
+
+                    <div class="campo campo-completo">
+                        <label>Motivo de la salida *</label>
+
+                        <input type="text" [(ngModel)]="motivo" placeholder="Ej. Consumo en producción" />
+                    </div>
+
+                    <div class="campo campo-completo">
+                        <label>Observaciones</label>
+
+                        <textarea [(ngModel)]="observaciones" rows="3" placeholder="Observaciones adicionales...">
+                        </textarea>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- RESUMEN -->
+            <section class="seccion resumen-salida" *ngIf="materialSeleccionado && cantidad > 0">
+
+                <div class="total-card">
+
+                    <div class="total-info">
+                        <strong>Resumen de salida</strong>
+                        <span>
+                            Esta cantidad será descontada del inventario
+                        </span>
+                    </div>
+
+                    <div class="total-valores">
+                        <strong>
+                            {{ cantidad | number:'1.0-2' }} UND
+                        </strong>
+                        <span>
+                            Stock restante:
+                            {{ (stockActual - cantidad) | number:'1.0-2' }} UND
+                        </span>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="modal-footer">
+
+            <button class="btn-cancelar" [disabled]="cargando" (click)="cerrar()">
+
+                Cancelar
+            </button>
+
+            <button class="btn-agregar" [disabled]="cargando || !inventarioUnidadId ||
+                    !cantidad || cantidad <= 0 ||
+                    cantidadSuperaStock || !motivo.trim()" (click)="registrarSalida()">
+
+                <i *ngIf="cargando" class="fa-solid fa-spinner fa-spin"></i>
+
+                <i *ngIf="!cargando" class="fa-solid fa-arrow-up-from-bracket"></i>
+
+                {{ cargando ? 'Registrando...' : 'Registrar salida' }}
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>

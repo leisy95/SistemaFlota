@@ -1,4 +1,5 @@
-﻿using SistemaFlota.Models.Prov_Materiales.Materiales;
+﻿using SistemaFlota.Models.Costos.TrasladoUnidades;
+using SistemaFlota.Models.Prov_Materiales.Materiales;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -37,5 +38,8 @@ namespace SistemaFlota.Models.Costos.Inventario.InventarioUnidad
 
         public ICollection<AjusteInventarioUnidad> AjustesInventarioUnidad { get; set; }
             = new List<AjusteInventarioUnidad>();
+
+        public ICollection<MovimientoInventarioUnidad> Movimientos { get; set; }
+            = new List<MovimientoInventarioUnidad>();
     }
 }

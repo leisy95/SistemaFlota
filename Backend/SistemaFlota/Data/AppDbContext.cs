@@ -18,6 +18,7 @@ using SistemaFlota.Models.Costos.Inventario.InventarioUnidad;
 using SistemaFlota.Models.Costos.OrdenesCompras;
 using SistemaFlota.Models.Costos.OrdenesTraslado;
 using SistemaFlota.Models.Costos.RecepcionMercancias;
+using SistemaFlota.Models.Costos.TrasladoUnidades;
 using SistemaFlota.Models.HistorialVersionOdo;
 using SistemaFlota.Models.Idempotencia;
 using SistemaFlota.Models.InventariosBodega.Clientes;
@@ -96,6 +97,7 @@ namespace SistemaFlota
         // Inventario Unidad
         public DbSet<InventarioMaterialesUnidad> InventariosUnidades { get; set; }
         public DbSet<AjusteInventarioUnidad> AjustesInventarioUnidades { get; set; }
+        public DbSet<MovimientoInventarioUnidad> MovimientosInventarioUnidades { get; set; }
         public DbSet<CorteInventario> CortesInventario { get; set; }
         public DbSet<OrdenTraslado> OrdenesTraslado { get; set; }
         public DbSet<OrdenTrasladoDetalle> OrdenesTrasladoDetalle { get; set; }
@@ -248,6 +250,43 @@ namespace SistemaFlota
                 .WithMany()
                 .HasForeignKey(a => a.UsuarioId)
                 .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<MovimientoInventarioUnidad>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Cantidad)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.StockAnterior)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.StockNuevo)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.TipoMovimiento)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(x => x.Motivo)
+                    .HasMaxLength(200)
+                    .IsRequired();
+
+                entity.Property(x => x.Observaciones)
+                    .HasMaxLength(500);
+
+                entity.HasOne(x => x.InventarioUnidad)
+                    .WithMany(x => x.Movimientos)
+                    .HasForeignKey(x => x.InventarioUnidadId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Usuario)
+                    .WithMany()
+                    .HasForeignKey(x => x.UsuarioId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => x.InventarioUnidadId);
+                entity.HasIndex(x => x.FechaMovimiento);
+            });
 
             modelBuilder.Entity<CorteInventario>()
                 .HasMany(c => c.Detalles)

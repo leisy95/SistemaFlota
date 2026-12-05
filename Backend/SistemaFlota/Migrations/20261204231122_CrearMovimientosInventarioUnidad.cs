@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SistemaFlota.Migrations
 {
     /// <inheritdoc />
-    public partial class SepararInventariosKgYUnd : Migration
+    public partial class CrearMovimientosInventarioUnidad : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -87,6 +87,43 @@ namespace SistemaFlota.Migrations
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
+            migrationBuilder.CreateTable(
+                name: "MovimientosInventarioUnidades",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                    InventarioUnidadId = table.Column<int>(type: "int", nullable: false),
+                    TipoMovimiento = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Cantidad = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    StockAnterior = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    StockNuevo = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    Motivo = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    Observaciones = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    UsuarioId = table.Column<int>(type: "int", nullable: false),
+                    FechaMovimiento = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MovimientosInventarioUnidades", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_MovimientosInventarioUnidades_InventariosUnidades_Inventario~",
+                        column: x => x.InventarioUnidadId,
+                        principalTable: "InventariosUnidades",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MovimientosInventarioUnidades_Usuarios_UsuarioId",
+                        column: x => x.UsuarioId,
+                        principalTable: "Usuarios",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
             migrationBuilder.CreateIndex(
                 name: "IX_AjustesInventarioUnidades_InventarioUnidadId",
                 table: "AjustesInventarioUnidades",
@@ -102,6 +139,21 @@ namespace SistemaFlota.Migrations
                 table: "InventariosUnidades",
                 columns: new[] { "MaterialId", "Color" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MovimientosInventarioUnidades_FechaMovimiento",
+                table: "MovimientosInventarioUnidades",
+                column: "FechaMovimiento");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MovimientosInventarioUnidades_InventarioUnidadId",
+                table: "MovimientosInventarioUnidades",
+                column: "InventarioUnidadId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MovimientosInventarioUnidades_UsuarioId",
+                table: "MovimientosInventarioUnidades",
+                column: "UsuarioId");
         }
 
         /// <inheritdoc />
@@ -109,6 +161,9 @@ namespace SistemaFlota.Migrations
         {
             migrationBuilder.DropTable(
                 name: "AjustesInventarioUnidades");
+
+            migrationBuilder.DropTable(
+                name: "MovimientosInventarioUnidades");
 
             migrationBuilder.DropTable(
                 name: "InventariosUnidades");
