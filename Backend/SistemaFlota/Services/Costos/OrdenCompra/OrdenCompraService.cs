@@ -105,9 +105,11 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
             }
         }
 
+
         private (
             decimal totalKg,
             decimal totalBultos,
+            decimal totalUnidades,
             decimal subtotal,
             decimal valorImpuesto,
             decimal totalPagar)
@@ -117,33 +119,64 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
         {
             decimal totalKg = 0;
             decimal totalBultos = 0;
+            decimal totalUnidades = 0;
             decimal subtotal = 0;
 
             foreach (var item in detalles)
             {
-                var bultos = item.KgPorBulto > 0
-                    ? item.CantidadKg / item.KgPorBulto
-                    : 0;
+                var unidad = string.IsNullOrWhiteSpace(item.UnidadMedida)
+                    ? "KG"
+                    : item.UnidadMedida.Trim().ToUpperInvariant();
 
-                var subtotalItem = item.CantidadKg * item.CostoKg;
+                if (unidad == "KG")
+                {
+                    if (item.CantidadKg <= 0 ||
+                        item.KgPorBulto <= 0 ||
+                        item.CostoKg <= 0)
+                    {
+                        throw new Exception(
+                            "La cantidad en KG, los KG por bulto y el costo por KG deben ser mayores a cero.");
+                    }
 
-                totalKg += item.CantidadKg;
-                totalBultos += bultos;
-                subtotal += subtotalItem;
+                    var bultos = Math.Ceiling(
+                        item.CantidadKg / item.KgPorBulto);
+
+                    totalKg += item.CantidadKg;
+                    totalBultos += bultos;
+                    subtotal += item.CantidadKg * item.CostoKg;
+                }
+                else if (unidad == "UND")
+                {
+                    if (item.CantidadUnidades <= 0 ||
+                        item.CostoUnidad <= 0)
+                    {
+                        throw new Exception(
+                            "La cantidad de unidades y el costo por unidad deben ser mayores a cero.");
+                    }
+
+                    totalUnidades += item.CantidadUnidades;
+                    subtotal += item.CantidadUnidades * item.CostoUnidad;
+                }
+                else
+                {
+                    throw new Exception(
+                        "La unidad de medida debe ser KG o UND.");
+                }
             }
 
             var valorImpuesto = subtotal * (porcentajeImpuesto / 100m);
-
             var totalPagar = subtotal + valorImpuesto;
 
             return (
                 totalKg,
                 totalBultos,
+                totalUnidades,
                 subtotal,
                 valorImpuesto,
                 totalPagar
             );
         }
+
         public async Task<OrdenCompraPaginadoDto> ObtenerAsync(
              string? search,
              string? estado,
@@ -208,6 +241,7 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                     TotalItems = x.TotalItems,
                     TotalKg = x.TotalKg,
                     TotalBultos = x.TotalBultos,
+                    TotalUnidades = x.TotalUnidades,
                     TotalPagar = x.TotalPagar,
                     Estado = x.Estado,
                     RecepcionId = x.RecepcionesMercancia
@@ -278,6 +312,7 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
             };
         }
 
+
         public async Task<OrdenCompraDto?> ObtenerPorIdAsync(int id)
         {
             return await _context.OrdenesCompra
@@ -296,16 +331,18 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                     FechaEntrega = x.FechaEntrega,
                     FormaPago = x.FormaPago,
                     LugarEntrega = x.LugarEntrega,
+
                     TotalItems = x.TotalItems,
                     TotalKg = x.TotalKg,
+                    TotalBultos = x.TotalBultos,
+                    TotalUnidades = x.TotalUnidades,
 
                     Subtotal = x.Subtotal,
                     TipoImpuesto = x.TipoImpuesto,
                     PorcentajeImpuesto = x.PorcentajeImpuesto,
                     ValorImpuesto = x.ValorImpuesto,
-
-                    TotalBultos = x.TotalBultos,
                     TotalPagar = x.TotalPagar,
+
                     Estado = x.Estado,
                     Observaciones = x.Observaciones,
 
@@ -313,12 +350,21 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                     {
                         Id = d.Id,
                         MaterialId = d.MaterialId,
-                        Material = d.Material != null ? d.Material.DescripcionCompra ?? "" : "",
+                        Material = d.Material != null
+                            ? d.Material.DescripcionCompra ?? ""
+                            : "",
                         Color = d.Color,
+
+                        UnidadMedida = d.UnidadMedida,
+
                         CantidadKg = d.CantidadKg,
                         KgPorBulto = d.KgPorBulto,
                         Bultos = d.Bultos,
                         CostoKg = d.CostoKg,
+
+                        CantidadUnidades = d.CantidadUnidades,
+                        CostoUnidad = d.CostoUnidad,
+
                         Subtotal = d.Subtotal
                     }).ToList()
                 })
@@ -326,7 +372,7 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
         }
 
 
-        // Crear Una orden de compra
+        // Crear una orden de compra
         public async Task<OrdenCompraDto> CrearAsync(CrearOrdenCompraDto dto)
         {
             await ValidarProveedorAsync(dto.ProveedorId);
@@ -334,32 +380,31 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
             await ValidarMaterialesAsync(
                 dto.ProveedorId,
                 dto.Detalles
-                );
+            );
 
             ValidarFechas(dto.FechaOrden, dto.FechaEntrega);
 
             var (
-                 totalKg,
-                 totalBultos,
-                 subtotal,
-                 valorImpuesto,
-                 totalPagar
-             ) = CalcularTotales(
-                 dto.Detalles,
-                 dto.PorcentajeImpuesto);
+                totalKg,
+                totalBultos,
+                totalUnidades,
+                subtotal,
+                valorImpuesto,
+                totalPagar
+            ) = CalcularTotales(
+                dto.Detalles,
+                dto.PorcentajeImpuesto
+            );
 
             var strategy = _context.Database.CreateExecutionStrategy();
 
             return await strategy.ExecuteAsync(async () =>
             {
-
                 await using var transaction =
                     await _context.Database.BeginTransactionAsync();
 
-
                 try
                 {
-
                     var numero = await _consecutivoService
                         .GenerarAsync("OrdenCompra");
 
@@ -367,9 +412,9 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
 
                     if (idUsuario == null)
                     {
-                        throw new UnauthorizedAccessException("No se pudo identificar el usuario.");
+                        throw new UnauthorizedAccessException(
+                            "No se pudo identificar el usuario.");
                     }
-
 
                     var orden = new Models.Costos.OrdenesCompras.OrdenCompra
                     {
@@ -380,14 +425,16 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                         FormaPago = dto.FormaPago,
                         LugarEntrega = dto.LugarEntrega,
                         Observaciones = dto.Observaciones,
+
                         Estado = "Pendiente",
                         Activo = true,
                         FechaCreacion = DateTime.Now,
-                        UsuarioCreacionId = _currentUser.IdUsuario!.Value,
+                        UsuarioCreacionId = idUsuario.Value,
 
                         TotalItems = dto.Detalles.Count,
                         TotalKg = totalKg,
                         TotalBultos = totalBultos,
+                        TotalUnidades = totalUnidades,
 
                         Subtotal = subtotal,
 
@@ -395,24 +442,64 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                         PorcentajeImpuesto = dto.PorcentajeImpuesto,
                         ValorImpuesto = valorImpuesto,
 
-                        TotalPagar = totalPagar,
+                        TotalPagar = totalPagar
                     };
-
 
                     foreach (var item in dto.Detalles)
                     {
+                        var unidad = string.IsNullOrWhiteSpace(item.UnidadMedida)
+                            ? "KG"
+                            : item.UnidadMedida.Trim().ToUpperInvariant();
+
+                        decimal cantidadKg = 0;
+                        decimal kgPorBulto = 0;
+                        decimal bultos = 0;
+                        decimal costoKg = 0;
+
+                        decimal cantidadUnidades = 0;
+                        decimal costoUnidad = 0;
+
+                        decimal subtotalItem = 0;
+
+                        if (unidad == "KG")
+                        {
+                            cantidadKg = item.CantidadKg;
+                            kgPorBulto = item.KgPorBulto;
+                            costoKg = item.CostoKg;
+
+                            bultos = Math.Ceiling(
+                                cantidadKg / kgPorBulto
+                            );
+
+                            subtotalItem = cantidadKg * costoKg;
+                        }
+                        else if (unidad == "UND")
+                        {
+                            cantidadUnidades = item.CantidadUnidades;
+                            costoUnidad = item.CostoUnidad;
+
+                            subtotalItem =
+                                cantidadUnidades * costoUnidad;
+                        }
+
                         orden.Detalles.Add(new OrdenCompraDetalle
                         {
                             MaterialId = item.MaterialId,
                             Color = item.Color,
-                            CantidadKg = item.CantidadKg,
-                            KgPorBulto = item.KgPorBulto,
-                            Bultos = item.CantidadKg / item.KgPorBulto,
-                            CostoKg = item.CostoKg,
-                            Subtotal = item.CantidadKg * item.CostoKg
+
+                            UnidadMedida = unidad,
+
+                            CantidadKg = cantidadKg,
+                            KgPorBulto = kgPorBulto,
+                            Bultos = bultos,
+                            CostoKg = costoKg,
+
+                            CantidadUnidades = cantidadUnidades,
+                            CostoUnidad = costoUnidad,
+
+                            Subtotal = subtotalItem
                         });
                     }
-
 
                     _context.OrdenesCompra.Add(orden);
 
@@ -425,20 +512,22 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                         "Crear",
                         "OrdenCompra",
                         detalleAuditoria,
-                        orden.Id);
+                        orden.Id
+                    );
 
                     await _context.SaveChangesAsync();
 
                     await transaction.CommitAsync();
-
 
                     return new OrdenCompraDto
                     {
                         Id = orden.Id,
                         Numero = orden.Numero,
                         ProveedorId = orden.ProveedorId,
+
                         TotalKg = orden.TotalKg,
                         TotalBultos = orden.TotalBultos,
+                        TotalUnidades = orden.TotalUnidades,
 
                         FormaPago = orden.FormaPago,
                         LugarEntrega = orden.LugarEntrega,
@@ -452,16 +541,16 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                         TotalPagar = orden.TotalPagar,
                         Estado = orden.Estado
                     };
-
                 }
                 catch
                 {
                     await transaction.RollbackAsync();
                     throw;
                 }
-
             });
         }
+
+
         public async Task<bool> ActualizarAsync(int id, ActualizarOrdenCompraDto dto)
         {
             await ValidarProveedorAsync(dto.ProveedorId);
@@ -469,7 +558,7 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
             await ValidarMaterialesAsync(
                 dto.ProveedorId,
                 dto.Detalles
-                );
+            );
 
             ValidarFechas(dto.FechaOrden, dto.FechaEntrega);
 
@@ -484,31 +573,36 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
 
             if (idUsuario == null)
             {
-                throw new UnauthorizedAccessException("No se pudo identificar el usuario.");
+                throw new UnauthorizedAccessException(
+                    "No se pudo identificar el usuario."
+                );
             }
 
             var (
                 totalKg,
                 totalBultos,
+                totalUnidades,
                 subtotal,
                 valorImpuesto,
                 totalPagar
             ) = CalcularTotales(
                 dto.Detalles,
-                dto.PorcentajeImpuesto);
+                dto.PorcentajeImpuesto
+            );
 
+            // Actualizar información general
             orden.ProveedorId = dto.ProveedorId;
             orden.FechaOrden = dto.FechaOrden;
             orden.FechaEntrega = dto.FechaEntrega;
             orden.FormaPago = dto.FormaPago;
             orden.LugarEntrega = dto.LugarEntrega;
             orden.Observaciones = dto.Observaciones;
+
+            // Actualizar totales
             orden.TotalItems = dto.Detalles.Count;
             orden.TotalKg = totalKg;
             orden.TotalBultos = totalBultos;
-
-            orden.UsuarioActualizacionId = idUsuario.Value;
-            orden.FechaActualizacion = DateTime.Now;
+            orden.TotalUnidades = totalUnidades;
 
             orden.Subtotal = subtotal;
             orden.TipoImpuesto = dto.TipoImpuesto;
@@ -516,21 +610,71 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
             orden.ValorImpuesto = valorImpuesto;
             orden.TotalPagar = totalPagar;
 
+            // Auditoría de actualización
+            orden.UsuarioActualizacionId = idUsuario.Value;
+            orden.FechaActualizacion = DateTime.Now;
+
+            // Reemplazar detalles anteriores
             _context.OrdenesCompraDetalle.RemoveRange(orden.Detalles);
 
             foreach (var item in dto.Detalles)
             {
+                var unidad = string.IsNullOrWhiteSpace(item.UnidadMedida)
+                    ? "KG"
+                    : item.UnidadMedida.Trim().ToUpperInvariant();
+
+                decimal cantidadKg = 0;
+                decimal kgPorBulto = 0;
+                decimal bultos = 0;
+                decimal costoKg = 0;
+
+                decimal cantidadUnidades = 0;
+                decimal costoUnidad = 0;
+
+                decimal subtotalItem = 0;
+
+                if (unidad == "KG")
+                {
+                    cantidadKg = item.CantidadKg;
+                    kgPorBulto = item.KgPorBulto;
+                    costoKg = item.CostoKg;
+
+                    bultos = Math.Ceiling(
+                        cantidadKg / kgPorBulto
+                    );
+
+                    subtotalItem = cantidadKg * costoKg;
+                }
+                else if (unidad == "UND")
+                {
+                    cantidadUnidades = item.CantidadUnidades;
+                    costoUnidad = item.CostoUnidad;
+
+                    subtotalItem = cantidadUnidades * costoUnidad;
+                }
+                else
+                {
+                    throw new Exception(
+                        "La unidad de medida debe ser KG o UND."
+                    );
+                }
+
                 orden.Detalles.Add(new OrdenCompraDetalle
                 {
                     MaterialId = item.MaterialId,
                     Color = item.Color,
-                    CantidadKg = item.CantidadKg,
-                    KgPorBulto = item.KgPorBulto,
-                    Bultos = item.KgPorBulto > 0
-                        ? item.CantidadKg / item.KgPorBulto
-                        : 0,
-                    CostoKg = item.CostoKg,
-                    Subtotal = item.CantidadKg * item.CostoKg
+
+                    UnidadMedida = unidad,
+
+                    CantidadKg = cantidadKg,
+                    KgPorBulto = kgPorBulto,
+                    Bultos = bultos,
+                    CostoKg = costoKg,
+
+                    CantidadUnidades = cantidadUnidades,
+                    CostoUnidad = costoUnidad,
+
+                    Subtotal = subtotalItem
                 });
             }
 
@@ -540,7 +684,8 @@ namespace SistemaFlota.Services.Costos.OrdenCompra
                 "Actualizar",
                 "OrdenCompra",
                 $"Se actualizó la orden de compra {orden.Numero}.",
-                orden.Id);
+                orden.Id
+            );
 
             return true;
         }

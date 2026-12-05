@@ -31,6 +31,8 @@ namespace SistemaFlota.Models.Costos.OrdenesCompras
 
         public decimal TotalBultos { get; set; }
 
+        public decimal TotalUnidades { get; set; } = 0;
+
         public decimal Subtotal { get; set; }
 
         public string TipoImpuesto { get; set; } = "IVA";

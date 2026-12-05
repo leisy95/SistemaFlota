@@ -49,6 +49,7 @@
 
     </div>
 
+
     <div class="card">
 
         <h3>Materiales</h3>
@@ -60,10 +61,11 @@
                     <tr>
                         <th>Material</th>
                         <th>Color</th>
-                        <th>Kg</th>
-                        <th>Kg/Bulto</th>
+                        <th>Unidad</th>
+                        <th>Cantidad</th>
+                        <th>KG/Bulto</th>
                         <th>Bultos</th>
-                        <th>Costo Kg</th>
+                        <th>Costo Unitario</th>
                         <th>Subtotal</th>
                     </tr>
                 </thead>
@@ -72,21 +74,62 @@
 
                     <tr *ngFor="let item of orden.detalles">
 
-                        <td data-label="Material">{{ item.material }}</td>
-
-                        <td data-label="Color">{{ item.color }}</td>
-
-                        <td data-label="Kg">{{ item.cantidadKg }}</td>
-
-                        <td data-label="Kg/Bulto">{{ item.kgPorBulto }}</td>
-
-                        <td data-label="Bultos">{{ item.bultos }}</td>
-
-                        <td data-label="Costo Kg">
-                            {{ item.costoKg | currency:'COP':'symbol':'1.0-0':'es-CO' }}
+                        <td data-label="Material">
+                            {{ item.material }}
                         </td>
 
-                        <td data-label="Subtotal">
+                        <td data-label="Color">
+                            {{ item.color || '—' }}
+                        </td>
+
+                        <!-- UNIDAD -->
+                        <td data-label="Unidad">
+                            <span class="unidad-badge" [class.unidad-kg]="(item.unidadMedida || 'KG') === 'KG'"
+                                [class.unidad-und]="item.unidadMedida === 'UND'">
+                                {{ item.unidadMedida || 'KG' }}
+                            </span>
+                        </td>
+
+                        <!-- CANTIDAD -->
+                        <td data-label="Cantidad">
+                            <ng-container *ngIf="(item.unidadMedida || 'KG') === 'KG'; else cantidadUnd">
+                                {{ item.cantidadKg | number:'1.0-2' }} KG
+                            </ng-container>
+
+                            <ng-template #cantidadUnd>
+                                {{ item.cantidadUnidades | number:'1.0-0' }} UND
+                            </ng-template>
+                        </td>
+
+                        <!-- KG POR BULTO -->
+                        <td data-label="KG/Bulto">
+                            {{ (item.unidadMedida || 'KG') === 'KG'
+                            ? (item.kgPorBulto | number:'1.0-2')
+                            : '—' }}
+                        </td>
+
+                        <!-- BULTOS -->
+                        <td data-label="Bultos">
+                            {{ (item.unidadMedida || 'KG') === 'KG'
+                            ? item.bultos
+                            : '—' }}
+                        </td>
+
+                        <!-- COSTO -->
+                        <td data-label="Costo Unitario">
+                            <ng-container *ngIf="(item.unidadMedida || 'KG') === 'KG'; else costoUnd">
+                                {{ item.costoKg | currency:'COP':'symbol':'1.0-0':'es-CO' }}
+                                <small>/ KG</small>
+                            </ng-container>
+
+                            <ng-template #costoUnd>
+                                {{ item.costoUnidad | currency:'COP':'symbol':'1.0-0':'es-CO' }}
+                                <small>/ UND</small>
+                            </ng-template>
+                        </td>
+
+                        <!-- SUBTOTAL -->
+                        <td data-label="Subtotal" class="subtotal">
                             {{ item.subtotal | currency:'COP':'symbol':'1.0-0':'es-CO' }}
                         </td>
 
@@ -98,6 +141,7 @@
         </div>
 
     </div>
+
 
     <div class="card">
 

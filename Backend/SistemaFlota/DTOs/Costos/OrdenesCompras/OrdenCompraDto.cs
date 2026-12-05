@@ -13,6 +13,7 @@ public class OrdenCompraDto
     public int TotalItems { get; set; }
     public decimal TotalKg { get; set; }
     public decimal TotalBultos { get; set; }
+    public decimal TotalUnidades { get; set; }
     public decimal KgRecibidos { get; set; }
     public decimal BultosRecibidos { get; set; }
     public decimal KgPendientes { get; set; }

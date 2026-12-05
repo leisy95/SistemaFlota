@@ -320,10 +320,10 @@ export const MENU_MODULOS: MenuItem[] = [
     },
 
     {
-        key: 'inventario',
-        label: 'Inventario',
+        key: 'inventario-general',
+        label: 'Inventario General',
         icon: 'fa-solid fa-warehouse',
-        ruta: '/costos/inventario',
+        ruta: '/costos/inventario-general',
         modulo: 'costos'
     },
 

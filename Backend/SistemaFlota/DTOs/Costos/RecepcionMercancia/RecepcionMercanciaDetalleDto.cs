@@ -8,6 +8,8 @@
 
         public decimal BultosRecibidos { get; set; }
 
+        public decimal UnidadesRecibidas { get; set; }
+
         public string LoteProveedor { get; set; } = string.Empty;
 
         public string EstadoMaterial { get; set; } = string.Empty;

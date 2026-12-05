@@ -12,11 +12,13 @@ using SistemaFlota.Models.ComprasNoFormalizadas.OrdenesTraslado;
 using SistemaFlota.Models.ComprasNoFormalizadas.Proveedores;
 using SistemaFlota.Models.ComprasNoFormalizadas.RecepcionMercancias;
 using SistemaFlota.Models.Consecutivo;
-using SistemaFlota.Models.Costos.Inventario;
-using SistemaFlota.Models.Costos.Inventario.CortesInventario;
+using SistemaFlota.Models.Costos.Inventario.InventarioBultos;
+using SistemaFlota.Models.Costos.Inventario.InventarioBultos.CortesInventario;
+using SistemaFlota.Models.Costos.Inventario.InventarioUnidad;
 using SistemaFlota.Models.Costos.OrdenesCompras;
 using SistemaFlota.Models.Costos.OrdenesTraslado;
 using SistemaFlota.Models.Costos.RecepcionMercancias;
+using SistemaFlota.Models.Costos.TrasladoUnidades;
 using SistemaFlota.Models.HistorialVersionOdo;
 using SistemaFlota.Models.Idempotencia;
 using SistemaFlota.Models.InventariosBodega.Clientes;
@@ -82,7 +84,7 @@ namespace SistemaFlota
         // Idempotencia
         public DbSet<IdempotencyLog> IdempotencyLogs { get; set; }
 
-        //  --Costos--
+        //  Costos
         public DbSet<Proveedor> Proveedores { get; set; }
         public DbSet<Material> Materiales { get; set; }
         public DbSet<OrdenCompra> OrdenesCompra { get; set; }
@@ -91,6 +93,11 @@ namespace SistemaFlota
         public DbSet<RecepcionMercanciaDetalle> RecepcionesMercanciaDetalle { get; set; }
         public DbSet<Inventario> Inventarios { get; set; }
         public DbSet<AjusteInventario> AjustesInventario { get; set; }
+
+        // Inventario Unidad
+        public DbSet<InventarioMaterialesUnidad> InventariosUnidades { get; set; }
+        public DbSet<AjusteInventarioUnidad> AjustesInventarioUnidades { get; set; }
+        public DbSet<MovimientoInventarioUnidad> MovimientosInventarioUnidades { get; set; }
         public DbSet<CorteInventario> CortesInventario { get; set; }
         public DbSet<OrdenTraslado> OrdenesTraslado { get; set; }
         public DbSet<OrdenTrasladoDetalle> OrdenesTrasladoDetalle { get; set; }
@@ -100,7 +107,7 @@ namespace SistemaFlota
         public DbSet<SalidaNoConforme> SalidasNoConforme { get; set; }
         public DbSet<SalidaNoConformeEvidencia> SalidasNoConformeEvidencias { get; set; }
 
-        // -- Compras No Formalizadas --
+        // Compras No Formalizadas
         public DbSet<ProveedorNoFormalizado> ProveedoresNoFormalizados { get; set; }
         public DbSet<MaterialNoFormalizado> MaterialesNoFormalizados { get; set; }
         public DbSet<OrdenCompraNoFormalizada> OrdenesCompraNoFormalizadas { get; set; }
@@ -220,6 +227,66 @@ namespace SistemaFlota
                 .WithMany()
                 .HasForeignKey(a => a.UsuarioId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Inventario de unidades (UND)
+            modelBuilder.Entity<InventarioMaterialesUnidad>()
+                .HasOne(i => i.Material)
+                .WithMany()
+                .HasForeignKey(i => i.MaterialId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventarioMaterialesUnidad>()
+                .HasIndex(i => new { i.MaterialId, i.Color })
+                .IsUnique();
+
+            modelBuilder.Entity<AjusteInventarioUnidad>()
+                .HasOne(a => a.InventarioUnidad)
+                .WithMany(i => i.AjustesInventarioUnidad)
+                .HasForeignKey(a => a.InventarioUnidadId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AjusteInventarioUnidad>()
+                .HasOne(a => a.Usuario)
+                .WithMany()
+                .HasForeignKey(a => a.UsuarioId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<MovimientoInventarioUnidad>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Cantidad)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.StockAnterior)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.StockNuevo)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.TipoMovimiento)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(x => x.Motivo)
+                    .HasMaxLength(200)
+                    .IsRequired();
+
+                entity.Property(x => x.Observaciones)
+                    .HasMaxLength(500);
+
+                entity.HasOne(x => x.InventarioUnidad)
+                    .WithMany(x => x.Movimientos)
+                    .HasForeignKey(x => x.InventarioUnidadId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Usuario)
+                    .WithMany()
+                    .HasForeignKey(x => x.UsuarioId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => x.InventarioUnidadId);
+                entity.HasIndex(x => x.FechaMovimiento);
+            });
 
             modelBuilder.Entity<CorteInventario>()
                 .HasMany(c => c.Detalles)

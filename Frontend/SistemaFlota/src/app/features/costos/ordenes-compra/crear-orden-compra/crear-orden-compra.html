@@ -202,10 +202,11 @@
                             <tr>
                                 <th>Tipo Material</th>
                                 <th>Color</th>
-                                <th>Cantidad (KG)</th>
+                                <th>Unidad</th>
+                                <th>Cantidad</th>
                                 <th>KG/Bulto</th>
                                 <th>Bultos (Auto)</th>
-                                <th>Costo/KG</th>
+                                <th>Costo</th>
                                 <th>Subtotal</th>
                                 <th>Acción</th>
                             </tr>
@@ -215,7 +216,6 @@
 
                             <tr *ngFor="let item of items; let i = index">
 
-                                <!-- MATERIAL -->
                                 <!-- MATERIAL -->
                                 <td data-label="Tipo Material">
 
@@ -263,14 +263,35 @@
 
                                 </td>
 
-                                <!-- CANTIDAD KG -->
-                                <td data-label="Cantidad (KG)">
+                                <!-- UNIDAD DE MEDIDA -->
+                                <td data-label="Unidad">
 
-                                    <input type="number" min="0" [(ngModel)]="item.kilos" (input)="calcular(i)"
+                                    <select [(ngModel)]="item.unidadMedida" (ngModelChange)="cambiarUnidad(i, $event)">
+
+                                        <option value="KG">KG</option>
+                                        <option value="UND">UND</option>
+
+                                    </select>
+
+                                </td>
+
+                                <!-- CANTIDAD -->
+                                <td data-label="Cantidad">
+
+                                    <input *ngIf="item.unidadMedida === 'KG'" type="number" min="0"
+                                        [(ngModel)]="item.kilos" (input)="calcular(i)"
                                         [class.input-error]="mostrarErrores && item.kilos <= 0"
                                         (wheel)="$any($event.target).blur()">
 
-                                    <div class="error-message" *ngIf="mostrarErrores && item.kilos <= 0">
+                                    <input *ngIf="item.unidadMedida === 'UND'" type="number" min="0" step="1"
+                                        [(ngModel)]="item.cantidadUnidades" (input)="calcular(i)"
+                                        [class.input-error]="mostrarErrores && item.cantidadUnidades <= 0"
+                                        (wheel)="$any($event.target).blur()">
+
+                                    <div class="error-message" *ngIf="mostrarErrores &&
+                                        (item.unidadMedida === 'KG'
+                                            ? item.kilos <= 0
+                                            : item.cantidadUnidades <= 0)">
 
                                         La cantidad debe ser mayor a 0.
 
@@ -278,38 +299,58 @@
 
                                 </td>
 
-                                <!-- KG BULTO -->
+                                <!-- KG/BULTO -->
                                 <td data-label="KG/Bulto">
 
-                                    <input type="number" min="0" [(ngModel)]="item.kgBulto" (input)="calcular(i)"
-                                        [class.input-error]="mostrarErrores && item.kgBulto <= 0"
-                                        (wheel)="$any($event.target).blur()">
+                                    <ng-container *ngIf="item.unidadMedida === 'KG'; else sinBulto">
 
-                                    <div class="error-message" *ngIf="mostrarErrores && item.kgBulto <= 0">
+                                        <input type="number" min="1" step="0.01" [(ngModel)]="item.kgBulto"
+                                            (ngModelChange)="calcular(i)"
+                                            [class.input-error]="mostrarErrores && item.kgBulto <= 0"
+                                            (wheel)="$any($event.target).blur()">
 
-                                        Los KG por bulto deben ser mayores a 0.
+                                        <div class="error-message" *ngIf="mostrarErrores && item.kgBulto <= 0">
+                                            Los KG por bulto deben ser mayores a 0.
+                                        </div>
 
-                                    </div>
+                                    </ng-container>
+
+                                    <ng-template #sinBulto>
+                                        <span>—</span>
+                                    </ng-template>
 
                                 </td>
 
                                 <!-- BULTOS -->
                                 <td data-label="Bultos">
 
-                                    <span class="valor">
+                                    <span *ngIf="item.unidadMedida === 'KG'" class="valor">
                                         {{ item.bultos }}
+                                    </span>
+
+                                    <span *ngIf="item.unidadMedida === 'UND'">
+                                        —
                                     </span>
 
                                 </td>
 
                                 <!-- COSTO -->
-                                <td data-label="Costo/KG">
+                                <td data-label="Costo">
 
-                                    <input type="number" min="0" [(ngModel)]="item.costo" (input)="calcular(i)"
+                                    <input *ngIf="item.unidadMedida === 'KG'" type="number" min="0"
+                                        [(ngModel)]="item.costo" (input)="calcular(i)"
                                         [class.input-error]="mostrarErrores && item.costo <= 0"
                                         (wheel)="$any($event.target).blur()">
 
-                                    <div class="error-message" *ngIf="mostrarErrores && item.costo <= 0">
+                                    <input *ngIf="item.unidadMedida === 'UND'" type="number" min="0"
+                                        [(ngModel)]="item.costoUnidad" (input)="calcular(i)"
+                                        [class.input-error]="mostrarErrores && item.costoUnidad <= 0"
+                                        (wheel)="$any($event.target).blur()">
+
+                                    <div class="error-message" *ngIf="mostrarErrores &&
+                                        (item.unidadMedida === 'KG'
+                                            ? item.costo <= 0
+                                            : item.costoUnidad <= 0)">
 
                                         El costo debe ser mayor a 0.
 
@@ -381,6 +422,19 @@
 
                         <h2>
                             {{ totalBultos }}
+                        </h2>
+
+                    </div>
+
+                    <!-- TOTAL UNIDADES -->
+                    <div class="card-resumen">
+
+                        <i class="fa-solid fa-box icono"></i>
+
+                        <small>Total Unidades</small>
+
+                        <h2>
+                            {{ totalUnidades }}
                         </h2>
 
                     </div>

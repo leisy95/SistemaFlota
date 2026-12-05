@@ -1,0 +1,166 @@
+<div class="movimientos-container">
+
+    <div class="modal-header">
+        <div>
+            <h2>Historial de movimientos UND</h2>
+            <p>Consulta y seguimiento de los movimientos del inventario.</p>
+        </div>
+
+        <button type="button" class="btn-cerrar" (click)="cerrar()">✕</button>
+    </div>
+
+    <div class="filtros-card">
+
+        <div class="filtros-grid">
+
+            <div class="campo">
+                <label>Material / Color</label>
+                <select [(ngModel)]="inventarioUnidadId">
+                    <option [ngValue]="null">Todos los materiales</option>
+                    <option *ngFor="let item of inventarios" [ngValue]="item.id">
+                        {{ item.material }} - {{ item.color }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="campo">
+                <label>Tipo de movimiento</label>
+                <select [(ngModel)]="tipoMovimiento">
+                    <option value="">Todos</option>
+                    <option value="ENTRADA">Entrada</option>
+                    <option value="SALIDA">Salida</option>
+                    <option value="AJUSTE">Ajuste</option>
+                </select>
+            </div>
+
+            <div class="campo">
+                <label>Motivo</label>
+                <input type="text" [(ngModel)]="motivo" placeholder="Buscar por motivo">
+            </div>
+
+            <div class="campo">
+                <label>Usuario</label>
+                <input type="text" [(ngModel)]="usuario" placeholder="Buscar usuario">
+            </div>
+
+            <div class="campo">
+                <label>Fecha inicial</label>
+                <input type="date" [(ngModel)]="fechaInicio">
+            </div>
+
+            <div class="campo">
+                <label>Fecha final</label>
+                <input type="date" [(ngModel)]="fechaFin">
+            </div>
+
+        </div>
+
+        <div class="acciones-filtros">
+            <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">
+                Limpiar filtros
+            </button>
+
+            <button type="button" class="btn-filtrar" (click)="filtrar()">
+                Buscar movimientos
+            </button>
+        </div>
+
+    </div>
+
+    <div class="tabla-card">
+
+        <div class="tabla-header">
+            <h3>Movimientos registrados</h3>
+            <span>{{ totalRegistros }} registros</span>
+        </div>
+
+        <div *ngIf="cargando" class="estado-mensaje">
+            Cargando movimientos...
+        </div>
+
+        <div *ngIf="error && !cargando" class="estado-mensaje error">
+            {{ error }}
+        </div>
+
+        <div class="tabla-responsive" *ngIf="!cargando && !error">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Material</th>
+                        <th>Color</th>
+                        <th>Movimiento</th>
+                        <th>Cantidad</th>
+                        <th>Stock anterior</th>
+                        <th>Stock nuevo</th>
+                        <th>Motivo</th>
+                        <th>Observaciones</th>
+                        <th>Usuario</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr *ngFor="let item of movimientos">
+                        <td>{{ item.fechaMovimiento | date:'dd/MM/yyyy HH:mm' }}</td>
+                        <td>{{ item.material }}</td>
+                        <td>{{ item.color }}</td>
+
+                        <td>
+                            <span class="tipo-movimiento" [ngClass]="item.tipoMovimiento.toLowerCase()">
+                                {{ item.tipoMovimiento }}
+                            </span>
+                        </td>
+
+                        <td>{{ item.cantidad | number:'1.2-2' }}</td>
+                        <td>{{ item.stockAnterior | number:'1.2-2' }}</td>
+                        <td>{{ item.stockNuevo | number:'1.2-2' }}</td>
+                        <td>{{ item.motivo }}</td>
+                        <td>{{ item.observaciones || '—' }}</td>
+                        <td>{{ item.usuario }}</td>
+                    </tr>
+
+                    <tr *ngIf="movimientos.length === 0">
+                        <td colspan="10" class="sin-registros">
+                            No se encontraron movimientos.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <div class="paginacion" *ngIf="!cargando && !error">
+
+            <div class="registros-pagina">
+                <label>Mostrar:</label>
+
+                <select [(ngModel)]="pageSize" (ngModelChange)="cambiarPageSize()">
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+                    <option [ngValue]="50">50</option>
+                    <option [ngValue]="100">100</option>
+                </select>
+
+                <span>por página</span>
+            </div>
+
+            <div class="controles-pagina">
+                <span>
+                    Página {{ pagina }} de {{ totalPaginas || 1 }}
+                </span>
+
+                <button type="button" (click)="paginaAnterior()" [disabled]="pagina <= 1">
+                    Anterior
+                </button>
+
+                <button type="button" (click)="paginaSiguiente()" [disabled]="pagina >= totalPaginas">
+                    Siguiente
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

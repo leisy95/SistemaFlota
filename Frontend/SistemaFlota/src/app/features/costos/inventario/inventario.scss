@@ -1,0 +1,101 @@
+.contenedor {
+    width: 100%;
+    padding-top: 87px;
+    padding-left: 10px;
+}
+
+.header-card {
+    background: #f4f7fb;
+    padding: 18px 32px 28px;
+    margin: 0 0 35px;
+    border-radius: 20px;
+    border: 1px solid #cbd2d8;
+    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.28);
+
+    h1 {
+        margin: 0 0 18px;
+    }
+}
+
+/* PESTAÑAS */
+
+.tabs {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--gris-medio);
+}
+
+.tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 10px 22px 15px;
+    min-width: 190px;
+
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+
+    color: var(--azul-oscuro);
+    font-size: 20px;
+    font-weight: 400;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    i {
+        color: var(--verde-oscuro);
+        font-size: 18px;
+    }
+
+    &:hover {
+        color: var(--verde-oscuro);
+    }
+
+    &.active {
+        color: var(--verde-principal);
+        border-bottom-color: var(--verde-principal);
+
+        i {
+            color: var(--verde-oscuro);
+        }
+    }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .header-card {
+        padding: 18px 16px 22px;
+        margin-bottom: 25px;
+
+        h1 {
+            font-size: 27px;
+        }
+    }
+
+    .tabs {
+        gap: 4px;
+        overflow-x: auto;
+    }
+
+    .tab {
+        min-width: max-content;
+        padding: 10px 14px 13px;
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-card h1 {
+        font-size: 23px;
+    }
+
+    .tab {
+        font-size: 14px;
+        gap: 7px;
+    }
+}

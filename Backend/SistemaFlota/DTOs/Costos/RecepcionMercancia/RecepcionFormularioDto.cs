@@ -1,4 +1,5 @@
-﻿namespace SistemaFlota.DTOs.Costos.RecepcionMercancia
+﻿
+namespace SistemaFlota.DTOs.Costos.RecepcionMercancia
 {
     public class RecepcionFormularioDto
     {
@@ -19,16 +20,22 @@
         public int MaterialId { get; set; }
         public string Material { get; set; } = string.Empty;
 
+        // Unidad de compra
+        public string UnidadMedida { get; set; } = "KG";
+
         // Pedido original
         public decimal Cantidad { get; set; }
+        public decimal CantidadUnidades { get; set; }
         public decimal Bultos { get; set; }
 
         // Acumulado recibido
         public decimal CantidadRecibida { get; set; }
+        public decimal UnidadesRecibidas { get; set; }
         public decimal BultosRecibidos { get; set; }
 
         // Pendiente por recibir
         public decimal CantidadPendiente { get; set; }
+        public decimal UnidadesPendientes { get; set; }
         public decimal BultosPendientes { get; set; }
     }
 }

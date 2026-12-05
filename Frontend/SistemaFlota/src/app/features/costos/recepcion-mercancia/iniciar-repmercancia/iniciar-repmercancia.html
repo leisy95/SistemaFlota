@@ -112,25 +112,53 @@
                             <div class="item-resumen">
 
                                 <span>
-                                    <strong>Pedido:</strong>
-                                    {{ item.get('cantidadOrdenada')?.value | number:'1.0-2' }} KG
-                                    /
-                                    {{ item.get('bultosOrdenados')?.value | number:'1.0-2' }} bultos
+                                    <strong>Unidad:</strong>
+                                    {{ item.get('unidadMedida')?.value }}
                                 </span>
 
-                                <span>
-                                    <strong>Recibido:</strong>
-                                    {{ item.get('cantidadRecibidaAnterior')?.value | number:'1.0-2' }} KG
-                                    /
-                                    {{ item.get('bultosRecibidosAnterior')?.value | number:'1.0-2' }} bultos
-                                </span>
+                                <ng-container *ngIf="item.get('unidadMedida')?.value === 'KG'; else resumenUnidades">
 
-                                <span class="pendiente">
-                                    <strong>Pendiente:</strong>
-                                    {{ item.get('cantidadPendiente')?.value | number:'1.0-2' }} KG
-                                    /
-                                    {{ item.get('bultosPendientes')?.value | number:'1.0-2' }} bultos
-                                </span>
+                                    <span>
+                                        <strong>Pedido:</strong>
+                                        {{ item.get('cantidadOrdenada')?.value | number:'1.0-2' }} KG
+                                        /
+                                        {{ item.get('bultosOrdenados')?.value | number:'1.0-2' }} bultos
+                                    </span>
+
+                                    <span>
+                                        <strong>Recibido:</strong>
+                                        {{ item.get('cantidadRecibidaAnterior')?.value | number:'1.0-2' }} KG
+                                        /
+                                        {{ item.get('bultosRecibidosAnterior')?.value | number:'1.0-2' }} bultos
+                                    </span>
+
+                                    <span class="pendiente">
+                                        <strong>Pendiente:</strong>
+                                        {{ item.get('cantidadPendiente')?.value | number:'1.0-2' }} KG
+                                        /
+                                        {{ item.get('bultosPendientes')?.value | number:'1.0-2' }} bultos
+                                    </span>
+
+                                </ng-container>
+
+                                <ng-template #resumenUnidades>
+
+                                    <span>
+                                        <strong>Pedido:</strong>
+                                        {{ item.get('unidadesOrdenadas')?.value | number:'1.0-0' }} UND
+                                    </span>
+
+                                    <span>
+                                        <strong>Recibido:</strong>
+                                        {{ item.get('unidadesRecibidasAnterior')?.value | number:'1.0-0' }} UND
+                                    </span>
+
+                                    <span class="pendiente">
+                                        <strong>Pendiente:</strong>
+                                        {{ item.get('unidadesPendientes')?.value | number:'1.0-0' }} UND
+                                    </span>
+
+                                </ng-template>
 
                             </div>
                         </div>
@@ -169,33 +197,51 @@
                                         </small>
                                     </div>
 
-                                    <!-- Cantidad -->
-                                    <div class="field">
-                                        <label>Cantidad Recibida (KG)</label>
+                                    <!-- Cantidades para KG -->
+                                    <ng-container *ngIf="item.get('unidadMedida')?.value === 'KG'">
 
-                                        <input type="number" class="input" formControlName="cantidadRecibida" min="0"
-                                            step="0.01" (wheel)="$any($event.target).blur()"
-                                            [class.is-invalid]="lote.get('cantidadRecibida')?.invalid && lote.get('cantidadRecibida')?.touched">
+                                        <div class="field">
+                                            <label>Cantidad Recibida (KG)</label>
 
-                                        <small class="error"
-                                            *ngIf="lote.get('cantidadRecibida')?.invalid && lote.get('cantidadRecibida')?.touched">
-                                            Cantidad requerida
-                                        </small>
-                                    </div>
+                                            <input type="number" class="input" formControlName="cantidadRecibida"
+                                                min="0" step="0.01" (wheel)="$any($event.target).blur()">
 
-                                    <!-- Bultos -->
-                                    <div class="field">
-                                        <label>Bultos Recibidos</label>
+                                            <small class="error"
+                                                *ngIf="lote.get('cantidadRecibida')?.invalid && lote.get('cantidadRecibida')?.touched">
+                                                Cantidad requerida
+                                            </small>
+                                        </div>
 
-                                        <input type="number" class="input" formControlName="bultosRecibidos" min="0"
-                                            step="1" (wheel)="$any($event.target).blur()"
-                                            [class.is-invalid]="lote.get('bultosRecibidos')?.invalid && lote.get('bultosRecibidos')?.touched">
+                                        <div class="field">
+                                            <label>Bultos Recibidos</label>
 
-                                        <small class="error"
-                                            *ngIf="lote.get('bultosRecibidos')?.invalid && lote.get('bultosRecibidos')?.touched">
-                                            Bultos requeridos
-                                        </small>
-                                    </div>
+                                            <input type="number" class="input" formControlName="bultosRecibidos" min="0"
+                                                step="1" (wheel)="$any($event.target).blur()">
+
+                                            <small class="error"
+                                                *ngIf="lote.get('bultosRecibidos')?.invalid && lote.get('bultosRecibidos')?.touched">
+                                                Bultos requeridos
+                                            </small>
+                                        </div>
+
+                                    </ng-container>
+
+                                    <!-- Cantidades para UND -->
+                                    <ng-container *ngIf="item.get('unidadMedida')?.value === 'UND'">
+
+                                        <div class="field">
+                                            <label>Unidades Recibidas (UND)</label>
+
+                                            <input type="number" class="input" formControlName="unidadesRecibidas"
+                                                min="0" step="1" (wheel)="$any($event.target).blur()">
+
+                                            <small class="error"
+                                                *ngIf="lote.get('unidadesRecibidas')?.invalid && lote.get('unidadesRecibidas')?.touched">
+                                                Ingrese las unidades recibidas
+                                            </small>
+                                        </div>
+
+                                    </ng-container>
 
                                     <!-- Estado -->
                                     <div class="field">
@@ -234,37 +280,54 @@
                             <!-- Resumen del material -->
                             <div class="resumen-lotes">
 
-                                <span>
-                                    KG distribuidos:
-                                    <strong>
-                                        {{ calcularTotalLotes(item, 'cantidadRecibida') | number:'1.0-2' }}
-                                    </strong>
-                                    /
-                                    {{ item.get('cantidadPendiente')?.value | number:'1.0-2' }} KG
-                                </span>
+                                <ng-container *ngIf="item.get('unidadMedida')?.value === 'KG'">
 
-                                <span>
-                                    Bultos distribuidos:
-                                    <strong>
-                                        {{ calcularTotalLotes(item, 'bultosRecibidos') }}
-                                    </strong>
-                                    /
-                                    {{ item.get('bultosPendientes')?.value | number:'1.0-2' }}
-                                </span>
+                                    <span>
+                                        KG distribuidos:
+                                        <strong>
+                                            {{ calcularTotalLotes(item, 'cantidadRecibida') | number:'1.0-2' }}
+                                        </strong>
+                                        /
+                                        {{ item.get('cantidadPendiente')?.value | number:'1.0-2' }} KG
+                                    </span>
 
-                                <!-- Mensajes de validación -->
-                                <small class="error" *ngIf="getLotes(item).hasError('excesoKg')">
-                                    <i class="fa-solid fa-triangle-exclamation"></i>
-                                    La suma de los lotes supera los KG pendientes.
-                                </small>
+                                    <span>
+                                        Bultos distribuidos:
+                                        <strong>
+                                            {{ calcularTotalLotes(item, 'bultosRecibidos') }}
+                                        </strong>
+                                        /
+                                        {{ item.get('bultosPendientes')?.value }}
+                                    </span>
 
-                                <small class="error" *ngIf="getLotes(item).hasError('excesoBultos')">
-                                    <i class="fa-solid fa-triangle-exclamation"></i>
-                                    La suma de los lotes supera los bultos pendientes.
-                                </small>
+                                    <small class="error" *ngIf="getLotes(item).hasError('excesoKg')">
+                                        La suma de los lotes supera los KG pendientes.
+                                    </small>
+
+                                    <small class="error" *ngIf="getLotes(item).hasError('excesoBultos')">
+                                        La suma de los lotes supera los bultos pendientes.
+                                    </small>
+
+                                </ng-container>
+
+                                <ng-container *ngIf="item.get('unidadMedida')?.value === 'UND'">
+
+                                    <span>
+                                        Unidades distribuidas:
+                                        <strong>
+                                            {{ calcularTotalLotes(item, 'unidadesRecibidas') }}
+                                        </strong>
+                                        /
+                                        {{ item.get('unidadesPendientes')?.value }} UND
+                                    </span>
+
+                                    <small class="error" *ngIf="getLotes(item).hasError('excesoUnidades')">
+                                        La suma de los lotes supera las unidades pendientes.
+                                    </small>
+
+                                </ng-container>
 
                                 <small class="error" *ngIf="getLotes(item).hasError('sinLotes')">
-                                    <i class="fa-solid fa-triangle-exclamation"></i>
                                     Debe agregar al menos un lote.
                                 </small>
 
@@ -301,31 +364,47 @@
                 </div>
 
             </section>
+
             <!-- Resumen -->
             <section class="resumen-card">
+
                 <h3>Resumen de Recepción</h3>
+
                 <div class="resumen-grid">
+
                     <div>
                         <span>Items Seleccionados</span>
-                        <strong>{{totalItems}}</strong>
+                        <strong>{{ totalItems }}</strong>
                     </div>
+
                     <div>
                         <span>Total KG</span>
-                        <strong>{{totalKg}}</strong>
+                        <strong>{{ totalKg | number:'1.0-2' }}</strong>
                     </div>
+
                     <div>
                         <span>Total Bultos</span>
-                        <strong>{{totalBultos}}</strong>
+                        <strong>{{ totalBultos }}</strong>
                     </div>
+
+                    <div>
+                        <span>Total Unidades</span>
+                        <strong>{{ totalUnidades }}</strong>
+                    </div>
+
                 </div>
+
                 <div class="mensaje">
                     <i class="fa-solid fa-file-lines"></i>
+
                     Se generarán
-                    <strong>{{totalBultos}}</strong>
-                    etiquetas QR (una por bulto)
+                    <strong>{{ totalBultos }}</strong>
+                    etiquetas QR correspondientes a los bultos recibidos en KG.
                 </div>
+
             </section>
         </div>
+
         <!-- Footer -->
         <div class="modal-footer">
             <button class="btn-cancelar" (click)="cerrar()">

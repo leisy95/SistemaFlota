@@ -1,0 +1,292 @@
+<div class="container">
+
+    <div class="header-actions">
+
+        <button class="btn-agregar" *ngIf="permisos.puedeVer('inventario')" (click)="abrirRegistrarSalida()">
+
+            <i class="fa-solid fa-arrow-up-from-bracket"></i>
+            Registrar salida
+        </button>
+
+        <button class="btn-movimientos" *ngIf="permisos.puedeVer('inventario')" (click)="abrirMovimientos()">
+
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            Movimientos
+        </button>
+
+        <button *ngIf="permisos.puedeVer('inventario')" class="btn-excel" (click)="exportarExcel()">
+
+            <i class="fa-solid fa-file-excel"></i>
+            Exportar Excel
+        </button>
+
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="cards-resumen" *ngIf="puedeVerDatosNumericos">
+
+        <div class="card-resumen">
+
+            <div class="icon azul">
+                <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+
+            <div class="contenido">
+                <span>Total Items</span>
+                <h2>{{ totalItems }}</h2>
+            </div>
+
+        </div>
+
+        <div class="card-resumen">
+
+            <div class="icon verde">
+                <i class="fa-solid fa-cubes"></i>
+            </div>
+
+            <div class="contenido">
+                <span>Total Unidades</span>
+                <h2>{{ totalUnidades | number:'1.0-2' }}</h2>
+            </div>
+
+        </div>
+
+        <div class="card-resumen">
+
+            <div class="icon naranja">
+                <i class="fa-solid fa-dollar-sign"></i>
+            </div>
+
+            <div class="contenido">
+                <span>Valor Total</span>
+                <h2>{{ valorInventario | currency:'COP':'symbol':'1.0-0' }}</h2>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- FILTROS -->
+    <div class="general">
+
+        <div class="filtros-card">
+
+            <div class="filtros-header">
+
+                <div>
+                    <h2>Inventario de Materiales por Unidad</h2>
+                    <span>Consulte y administre el inventario disponible en unidades.</span>
+                </div>
+
+                <button class="btn-outline" (click)="limpiarFiltros()">
+                    <i class="fa-solid fa-filter-circle-xmark"></i>
+                    Limpiar filtros
+                </button>
+
+            </div>
+
+            <div class="filtros">
+
+                <div class="form-group">
+
+                    <label>Buscar</label>
+
+                    <div class="input-icon">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+
+                        <input type="text" [(ngModel)]="buscar" (ngModelChange)="buscarInventario()"
+                            placeholder="Código o nombre del material">
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Proveedor</label>
+
+                    <select [(ngModel)]="proveedorId" (ngModelChange)="filtrar()">
+
+                        <option [ngValue]="null">Todos</option>
+
+                        <option *ngFor="let p of proveedores" [ngValue]="p.id">
+                            {{ p.nombre }}
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Tipo Material</label>
+
+                    <select [(ngModel)]="categoria" (ngModelChange)="filtrar()">
+
+                        <option [ngValue]="null">Todos</option>
+
+                        <option *ngFor="let c of categorias" [ngValue]="c">
+                            {{ c }}
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Color</label>
+
+                    <input type="text" [(ngModel)]="color" (ngModelChange)="buscarInventario()"
+                        placeholder="Buscar color">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Stock mínimo</label>
+
+                    <input type="number" min="0" [(ngModel)]="stockMinimo" placeholder="Mínimo">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Stock máximo</label>
+
+                    <input type="number" min="0" [(ngModel)]="stockMaximo" placeholder="Máximo">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>&nbsp;</label>
+
+                    <button class="btn-outline" (click)="filtrar()">
+                        <i class="fa-solid fa-filter"></i>
+                        Aplicar filtros
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- TABLA -->
+        <div class="table-card">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Material</th>
+                        <th>Color</th>
+                        <th class="text-right">Stock</th>
+
+                        <th *ngIf="puedeVerDatosNumericos" class="text-right">
+                            Costo Promedio
+                        </th>
+
+                        <th *ngIf="puedeVerDatosNumericos" class="text-right">
+                            Valor Total
+                        </th>
+
+                        <th>Última actualización</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr *ngIf="cargando">
+                        <td [attr.colspan]="puedeVerDatosNumericos ? 6 : 4" class="text-center">
+                            Cargando inventario...
+                        </td>
+                    </tr>
+
+                    <tr *ngIf="!cargando && materiales.length === 0">
+                        <td [attr.colspan]="puedeVerDatosNumericos ? 6 : 4" class="text-center">
+                            No se encontraron registros.
+                        </td>
+                    </tr>
+
+                    <tr *ngFor="let material of materiales">
+
+                        <td>{{ material.material }}</td>
+
+                        <td>{{ material.color }}</td>
+
+                        <td class="text-right">
+                            {{ material.stockActual | number:'1.0-2' }} UND
+                        </td>
+
+                        <td *ngIf="puedeVerDatosNumericos" class="text-right">
+                            {{ (material.costoPromedio ?? 0) | currency:'COP':'symbol':'1.0-0' }}
+                        </td>
+
+                        <td *ngIf="puedeVerDatosNumericos" class="text-right">
+                            {{ (material.valorInventario ?? 0) | currency:'COP':'symbol':'1.0-0' }}
+                        </td>
+
+                        <td>
+                            {{ material.fechaActualizacion | date:'dd/MM/yyyy HH:mm' }}
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+            <!-- PAGINACIÓN -->
+            <div class="paginacion">
+
+                <div class="info">
+
+                    Mostrando
+                    {{ totalRegistros === 0 ? 0 : ((page - 1) * pageSize) + 1 }}
+                    -
+                    {{ hastaRegistro }}
+                    de
+                    {{ totalRegistros }}
+                    registros
+
+                </div>
+
+                <div class="acciones">
+
+                    <select [(ngModel)]="pageSize" (change)="cambiarPageSize()">
+
+                        <option *ngFor="let s of pageSizes" [ngValue]="s">
+                            {{ s }} por página
+                        </option>
+
+                    </select>
+
+                    <button (click)="cambiarPagina(1)" [disabled]="page === 1">
+                        <i class="fa-solid fa-angles-left"></i>
+                    </button>
+
+                    <button (click)="cambiarPagina(page - 1)" [disabled]="page === 1">
+                        <i class="fa-solid fa-angle-left"></i>
+                    </button>
+
+                    <span>Página {{ page }} de {{ totalPaginas || 1 }}</span>
+
+                    <button (click)="cambiarPagina(page + 1)" [disabled]="page >= totalPaginas">
+                        <i class="fa-solid fa-angle-right"></i>
+                    </button>
+
+                    <button (click)="cambiarPagina(totalPaginas)"
+                        [disabled]="page >= totalPaginas || totalPaginas === 0">
+                        <i class="fa-solid fa-angles-right"></i>
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

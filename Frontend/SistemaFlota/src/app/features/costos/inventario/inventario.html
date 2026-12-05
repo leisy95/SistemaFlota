@@ -1,0 +1,31 @@
+<div class="contenedor">
+
+    <div class="header-card">
+        <h1>Gestión de Inventario</h1>
+
+        <div class="tabs">
+
+            <button class="tab" [class.active]="vista === 'kg'" (click)="vista = 'kg'">
+
+                <i class="fa-solid fa-weight-hanging"></i>
+                Inventario KG
+            </button>
+
+            <button class="tab" [class.active]="vista === 'und'" (click)="vista = 'und'">
+
+                <i class="fa-solid fa-boxes-stacked"></i>
+                Inventario UND
+            </button>
+
+        </div>
+    </div>
+
+    @if (vista === 'kg') {
+    <app-listar-inventario></app-listar-inventario>
+    }
+
+    @if (vista === 'und') {
+    <app-listar-inventario-unidades></app-listar-inventario-unidades>
+    }
+
+</div>

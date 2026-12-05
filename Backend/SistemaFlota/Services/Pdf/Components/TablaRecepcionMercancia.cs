@@ -1,4 +1,5 @@
-﻿using QuestPDF.Fluent;
+﻿
+using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using SistemaFlota.Models.Costos.RecepcionMercancias;
 using SistemaFlota.Services.Pdf.Styles;
@@ -28,11 +29,12 @@ public static class TablaRecepcionMercancia
                 {
                     table.ColumnsDefinition(columns =>
                     {
-                        columns.RelativeColumn(3);   // Material
+                        columns.RelativeColumn(3);    // Material
                         columns.RelativeColumn(1.5f); // Color
-                        columns.ConstantColumn(48);  // KG
-                        columns.ConstantColumn(48);  // Bultos
-                        columns.RelativeColumn(2);   // Lote
+                        columns.ConstantColumn(42);   // Unidad
+                        columns.ConstantColumn(58);   // Cantidad
+                        columns.ConstantColumn(48);   // Bultos
+                        columns.RelativeColumn(2);    // Lote proveedor
                         columns.RelativeColumn(1.5f); // Estado
                         columns.RelativeColumn(2.5f); // Observaciones
                     });
@@ -47,13 +49,18 @@ public static class TablaRecepcionMercancia
 
                         header.Cell().Element(HeaderCell)
                             .AlignCenter()
-                            .Text("KG").Style(PdfStyles.HeaderTabla);
+                            .Text("Unidad").Style(PdfStyles.HeaderTabla);
+
+                        header.Cell().Element(HeaderCell)
+                            .AlignCenter()
+                            .Text("Cantidad").Style(PdfStyles.HeaderTabla);
 
                         header.Cell().Element(HeaderCell)
                             .AlignCenter()
                             .Text("Bultos").Style(PdfStyles.HeaderTabla);
 
                         header.Cell().Element(HeaderCell)
+                            .AlignCenter()
                             .Text("Lote proveedor").Style(PdfStyles.HeaderTabla);
 
                         header.Cell().Element(HeaderCell)
@@ -66,6 +73,21 @@ public static class TablaRecepcionMercancia
 
                     foreach (var item in items)
                     {
+                        string unidad = string.Equals(
+                            item.OrdenCompraDetalle?.UnidadMedida?.Trim(),
+                            "UND",
+                            StringComparison.OrdinalIgnoreCase)
+                            ? "UND"
+                            : "KG";
+
+                        string cantidad = unidad == "UND"
+                            ? item.UnidadesRecibidas.ToString("N0")
+                            : item.CantidadRecibida.ToString("N2");
+
+                        string bultos = unidad == "UND"
+                            ? "-"
+                            : item.BultosRecibidos.ToString("N0");
+
                         table.Cell().Element(BodyCell)
                             .Text(item.OrdenCompraDetalle?.Material?.NombreMaterial ?? "-")
                             .Style(PdfStyles.CeldaTabla);
@@ -75,13 +97,18 @@ public static class TablaRecepcionMercancia
                             .Style(PdfStyles.CeldaTabla);
 
                         table.Cell().Element(BodyCell)
-                            .AlignRight()
-                            .Text(item.CantidadRecibida.ToString("N2"))
+                            .AlignCenter()
+                            .Text(unidad)
                             .Style(PdfStyles.CeldaTabla);
 
                         table.Cell().Element(BodyCell)
                             .AlignRight()
-                            .Text(item.BultosRecibidos.ToString("N0"))
+                            .Text(cantidad)
+                            .Style(PdfStyles.CeldaTabla);
+
+                        table.Cell().Element(BodyCell)
+                            .AlignRight()
+                            .Text(bultos)
                             .Style(PdfStyles.CeldaTabla);
 
                         table.Cell().Element(BodyCell)
@@ -109,8 +136,8 @@ public static class TablaRecepcionMercancia
             .Background(PdfColors.AzulOscuro)
             .BorderBottom(1)
             .BorderColor(PdfColors.GrisClaro)
-            .PaddingVertical(6)
-            .PaddingHorizontal(4)
+            .PaddingVertical(7)
+            .PaddingHorizontal(3)
             .AlignCenter()
             .AlignMiddle();
     }
