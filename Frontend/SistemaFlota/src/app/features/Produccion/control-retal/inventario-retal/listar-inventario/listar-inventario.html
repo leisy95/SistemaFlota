@@ -1,0 +1,205 @@
+<div class="retal-container">
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div>
+            <h2>Inventario de retal</h2>
+            <p>Consulta y seguimiento de las existencias de retal en bodega.</p>
+        </div>
+
+        <button class="btn-actualizar" (click)="cargarInventario()">
+            <i class="fas fa-sync-alt"></i>
+            Actualizar
+        </button>
+    </div>
+
+    <!-- FILTROS -->
+    <section class="filtros-card">
+
+        <h3>Filtros de búsqueda</h3>
+
+        <div class="filtros-grid">
+
+            <div class="form-group">
+                <label>Material</label>
+                <input type="text" [(ngModel)]="filtros.material" placeholder="Buscar material">
+            </div>
+
+            <div class="form-group">
+                <label>Densidad</label>
+                <input type="text" [(ngModel)]="filtros.densidad" placeholder="Buscar densidad">
+            </div>
+
+            <div class="form-group">
+                <label>Color</label>
+                <input type="text" [(ngModel)]="filtros.color" placeholder="Buscar color">
+            </div>
+
+            <div class="form-group">
+                <label>Estado</label>
+                <select [(ngModel)]="filtros.estado">
+                    <option value="">Todos</option>
+                    <option value="DISPONIBLE">Disponible</option>
+                    <option value="AGOTADO">Agotado</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="filtros-actions">
+
+            <button class="btn-buscar" (click)="buscar()">
+                <i class="fas fa-search"></i>
+                Buscar
+            </button>
+
+            <button class="btn-limpiar" (click)="limpiarFiltros()">
+                Limpiar filtros
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- TABLA -->
+    <section class="tabla-card">
+
+        <!-- HEADER TABLA -->
+        <div class="tabla-header">
+            <div>
+                <h3>Existencias de inventario</h3>
+                <span>{{ totalRegistros }} registros encontrados</span>
+            </div>
+
+            <div class="page-size">
+                <label>Mostrar:</label>
+
+                <select [(ngModel)]="pageSize" (ngModelChange)="cambiarPageSize()">
+
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+                    <option [ngValue]="50">50</option>
+                    <option [ngValue]="100">100</option>
+
+                </select>
+            </div>
+        </div>
+
+        <!-- CARGANDO -->
+        <div *ngIf="cargando" class="estado-mensaje">
+            <i class="fas fa-spinner fa-spin"></i>
+            Cargando inventario...
+        </div>
+
+        <!-- ERROR -->
+        <div *ngIf="error && !cargando" class="estado-error">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ error }}
+        </div>
+
+        <!-- CONTENIDO TABLA -->
+        <div class="tabla-responsive" *ngIf="!cargando && !error">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Material</th>
+                        <th>Densidad</th>
+                        <th>Color</th>
+                        <th>Total entradas (Kg)</th>
+                        <th>Total salidas (Kg)</th>
+                        <th>Stock actual (Kg)</th>
+                        <th>Bultos</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr *ngFor="let item of inventario">
+
+                        <td data-label="Material" class="material">
+                            {{ item.material }}
+                        </td>
+
+                        <td data-label="Densidad">
+                            {{ item.densidad }}
+                        </td>
+
+                        <td data-label="Color">
+                            {{ item.color }}
+                        </td>
+
+                        <td data-label="Total entradas">
+                            {{ item.totalEntradasKg | number:'1.2-3' }} Kg
+                        </td>
+
+                        <td data-label="Total salidas">
+                            {{ item.totalSalidasKg | number:'1.2-3' }} Kg
+                        </td>
+
+                        <td data-label="Stock actual" class="peso">
+                            {{ item.stockActualKg | number:'1.2-3' }} Kg
+                        </td>
+
+                        <td data-label="Bultos" class="center">
+                            {{ item.stockEnBultos }}
+                        </td>
+
+                        <td data-label="Estado">
+                            <span class="estado" [ngClass]="item.estado.toLowerCase()">
+                                {{ item.estado }}
+                            </span>
+                        </td>
+
+                    </tr>
+
+                    <!-- SIN REGISTROS -->
+                    <tr *ngIf="inventario.length === 0">
+                        <td colspan="8" class="sin-datos">
+                            <i class="fas fa-box-open"></i>
+                            No se encontraron registros de inventario.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- PAGINACIÓN -->
+        <div class="paginacion" *ngIf="!cargando && !error">
+
+            <span class="info">
+                {{ obtenerRango() }}
+            </span>
+
+            <div class="paginacion-botones">
+
+                <button (click)="cambiarPagina(pagina - 1)" [disabled]="pagina <= 1">
+
+                    <i class="fas fa-chevron-left"></i>
+                    Anterior
+
+                </button>
+
+                <span>
+                    Página {{ pagina }} de {{ totalPaginas || 1 }}
+                </span>
+
+                <button (click)="cambiarPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">
+
+                    Siguiente
+                    <i class="fas fa-chevron-right"></i>
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>

@@ -1,0 +1,110 @@
+<div class="crispeta-modal">
+
+    <!-- HEADER -->
+    <div class="modal-header">
+        <div>
+            <h2>Registro de Crispeta</h2>
+            <p>Registra el consumo de material del inventario de Retal</p>
+        </div>
+
+        <button type="button" class="btn-cerrar" (click)="cerrarFormulario()" aria-label="Cerrar">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <!-- BODY -->
+    <div class="modal-body">
+
+        <form (ngSubmit)="registrar()" #formCrispeta="ngForm">
+
+            <!-- INFORMACIÓN DEL REGISTRO -->
+            <div class="card">
+
+                <h3>Información del Registro</h3>
+
+                <div class="form-grid">
+
+                    <!-- MATERIAL -->
+                    <div class="form-group span-2">
+                        <label for="inventarioRetalId">Material *</label>
+
+                        <select id="inventarioRetalId" name="inventarioRetalId" [(ngModel)]="registro.inventarioRetalId"
+                            required>
+
+                            <option [ngValue]="0" disabled>
+                                {{ cargandoInventario ? 'Cargando materiales...' : 'Seleccionar material' }}
+                            </option>
+
+                            <option *ngFor="let item of inventarios" [ngValue]="item.id">
+                                {{ item.material }} -
+                                {{ item.densidad }} -
+                                {{ item.color }}
+                                ({{ item.stockActualKg | number:'1.0-3' }} kg disponibles)
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- OPERARIO -->
+                    <div class="form-group">
+                        <label for="operario">Operario *</label>
+
+                        <input type="text" id="operario" name="operario" placeholder="Nombre del operario"
+                            [(ngModel)]="registro.operario" maxlength="150" required>
+                    </div>
+
+                    <!-- TURNO -->
+                    <div class="form-group">
+                        <label for="turno">Turno *</label>
+
+                        <input type="text" id="turno" name="turno" placeholder="Ej. 2-2" [(ngModel)]="registro.turno"
+                            maxlength="30" required>
+                    </div>
+
+                    <!-- BULTOS -->
+                    <div class="form-group">
+                        <label for="bultos">Cantidad de bultos *</label>
+
+                        <input type="number" id="bultos" name="bultos" placeholder="Cantidad de bultos"
+                            [(ngModel)]="registro.bultos" min="1" step="1" required (wheel)="$event.preventDefault()">
+                    </div>
+
+                    <!-- PESO -->
+                    <div class="form-group">
+                        <label for="peso">Peso total (kg) *</label>
+
+                        <input type="number" id="peso" name="peso" placeholder="Peso total en kilogramos"
+                            [(ngModel)]="registro.peso" min="0.001" step="0.001" required
+                            (wheel)="$event.preventDefault()">
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="modal-footer">
+
+                <button type="button" class="btn-limpiar" (click)="limpiarFormulario()">
+
+                    <i class="fa-solid fa-eraser"></i>
+                    Limpiar
+
+                </button>
+
+                <button type="submit" class="btn-save"
+                    [disabled]="formCrispeta.invalid || registro.inventarioRetalId === 0 || registrando">
+
+                    <i class="fa-solid" [class.fa-save]="!registrando" [class.fa-spinner]="registrando"
+                        [class.fa-spin]="registrando">
+                    </i>
+
+                    {{ registrando ? 'Registrando...' : 'Registrar Crispeta' }}
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>

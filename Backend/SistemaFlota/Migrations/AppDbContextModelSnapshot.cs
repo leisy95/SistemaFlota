@@ -3336,6 +3336,203 @@ namespace SistemaFlota.Migrations
                     b.ToTable("OrdenesProduccionExternas");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlCrispeta.RegistroCrispeta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("Bultos")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaIngreso")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("InventarioRetalId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Operario")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<decimal>("Peso")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Turno")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventarioRetalId");
+
+                    b.ToTable("registros_crispeta", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal.InventarioRetal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Densidad")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Material")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<decimal>("StockActualKg")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<int>("StockEnBultos")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalEntradasKg")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("TotalSalidasKg")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Material", "Densidad", "Color")
+                        .IsUnique()
+                        .HasDatabaseName("IX_InventarioRetal_Material_Densidad_Color");
+
+                    b.ToTable("inventario_retal", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlRetal.MovimientoRetal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Ancho")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal?>("Calibre")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("CantidadKg")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("ColorCodigo")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("ColorNombre")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Densidad")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<bool>("EsBiodegradable")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("EsCompostable")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("EsPosconsumo")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("Impreso")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal?>("Largo")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("NombreOperario")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("NumeroOrden")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Origen")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Proceso")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Sufijo")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("SufijoNombre")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<bool>("SufijoReconocido")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Tipo")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Turno")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("UsuarioRegistro")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FechaRegistro")
+                        .HasDatabaseName("IX_MovimientosRetal_FechaRegistro");
+
+                    b.HasIndex("Proceso")
+                        .HasDatabaseName("IX_MovimientosRetal_Proceso");
+
+                    b.HasIndex("Referencia")
+                        .HasDatabaseName("IX_MovimientosRetal_Referencia");
+
+                    b.HasIndex("NumeroOrden", "Proceso")
+                        .HasDatabaseName("IX_MovimientosRetal_NumeroOrden_Proceso");
+
+                    b.HasIndex("Proceso", "FechaRegistro")
+                        .HasDatabaseName("IX_MovimientosRetal_Proceso_Fecha");
+
+                    b.ToTable("MovimientosRetal");
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Prov_Materiales.Materiales.Material", b =>
                 {
                     b.Property<int>("IdMaterial")
@@ -4942,6 +5139,17 @@ namespace SistemaFlota.Migrations
                         .HasForeignKey("TipoFormatoId");
 
                     b.Navigation("TipoFormato");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlCrispeta.RegistroCrispeta", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal.InventarioRetal", "InventarioRetal")
+                        .WithMany()
+                        .HasForeignKey("InventarioRetalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventarioRetal");
                 });
 
             modelBuilder.Entity("SistemaFlota.Models.Prov_Materiales.Materiales.Material", b =>

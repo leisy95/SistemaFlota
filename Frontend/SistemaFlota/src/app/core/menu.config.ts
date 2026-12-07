@@ -395,6 +395,39 @@ export const MENU_MODULOS: MenuItem[] = [
         permiso: 'traslado-compras-no-formalizadas'
     },
 
+    // CONTROL-PRODUCCION
+
+    // CONTROL - PRODUCCIÓN
+
+    {
+        key: 'control-retal',
+        label: 'Control de Retal',
+        icon: 'fa-solid fa-recycle',
+        ruta: '/produccion/control-retal',
+        modulo: 'produccion'
+    },
+    {
+        key: 'listar-retal',
+        label: 'Movimientos de Retal',
+        icon: 'fa-solid fa-list',
+        ruta: '/produccion/control-retal/listar-retal',
+        modulo: 'produccion'
+    },
+    {
+        key: 'inventario-retal',
+        label: 'Inventario de Retal',
+        icon: 'fa-solid fa-warehouse',
+        ruta: '/produccion/control-retal/inventario-retal/listar-inventario',
+        modulo: 'produccion'
+    },
+    {
+        key: 'crispetas',
+        label: 'Control de Crispetas',
+        icon: 'fa-solid fa-box',
+        ruta: '/produccion/crispetas',
+        modulo: 'produccion'
+    },
+
     // INVENTARIO - BODEGA
     {
         key: 'dashboard-bodega',

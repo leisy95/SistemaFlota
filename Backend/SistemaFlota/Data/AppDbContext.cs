@@ -25,6 +25,9 @@ using SistemaFlota.Models.InventariosBodega.Clientes;
 using SistemaFlota.Models.InventariosBodega.EntradasBodega;
 using SistemaFlota.Models.InventariosBodega.Inventario;
 using SistemaFlota.Models.InventariosBodega.SalidasBodega;
+using SistemaFlota.Models.Produccion.ControlCrispeta;
+using SistemaFlota.Models.Produccion.ControlRetal;
+using SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal;
 using SistemaFlota.Models.Prov_Materiales.Materiales;
 using SistemaFlota.Models.Proveedores;
 
@@ -107,7 +110,7 @@ namespace SistemaFlota
         public DbSet<SalidaNoConforme> SalidasNoConforme { get; set; }
         public DbSet<SalidaNoConformeEvidencia> SalidasNoConformeEvidencias { get; set; }
 
-        // Compras No Formalizadas
+        //  Compras No Formalizadas
         public DbSet<ProveedorNoFormalizado> ProveedoresNoFormalizados { get; set; }
         public DbSet<MaterialNoFormalizado> MaterialesNoFormalizados { get; set; }
         public DbSet<OrdenCompraNoFormalizada> OrdenesCompraNoFormalizadas { get; set; }
@@ -137,6 +140,14 @@ namespace SistemaFlota
         public DbSet<SalidaBodega> SalidasBodega { get; set; }
 
         public DbSet<SalidaBodegaDetalle> SalidasBodegaDetalles { get; set; }
+
+        // Produccion
+        // Control de Retal
+        public DbSet<MovimientoRetal> MovimientosRetal { get; set; }
+        public DbSet<InventarioRetal> InventariosRetal { get; set; }
+
+        // Control de Crispeta
+        public DbSet<RegistroCrispeta> RegistrosCrispeta { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -541,6 +552,61 @@ namespace SistemaFlota
 
             modelBuilder.Entity<SalidaBodega>()
                 .HasIndex(s => s.FechaCreacion);
+
+            // Produccion
+            // Control Retal
+            modelBuilder.Entity<MovimientoRetal>(entity =>
+            {
+                entity.HasIndex(x => x.Proceso)
+                    .HasDatabaseName("IX_MovimientosRetal_Proceso");
+
+                entity.HasIndex(x => x.FechaRegistro)
+                    .HasDatabaseName("IX_MovimientosRetal_FechaRegistro");
+
+                entity.HasIndex(x => new { x.NumeroOrden, x.Proceso })
+                    .HasDatabaseName("IX_MovimientosRetal_NumeroOrden_Proceso");
+
+                entity.HasIndex(x => new { x.Proceso, x.FechaRegistro })
+                    .HasDatabaseName("IX_MovimientosRetal_Proceso_Fecha");
+
+                entity.HasIndex(x => x.Referencia)
+                    .HasDatabaseName("IX_MovimientosRetal_Referencia");
+
+                // Inventario Retal
+                modelBuilder.Entity<InventarioRetal>(entity =>
+                {
+                    entity.ToTable("inventario_retal");
+
+                    entity.HasIndex(x => new
+                    {
+                        x.Material,
+                        x.Densidad,
+                        x.Color
+                    })
+                    .IsUnique()
+                    .HasDatabaseName("IX_InventarioRetal_Material_Densidad_Color");
+                });
+            });
+
+            // Control Crispeta
+            modelBuilder.Entity<RegistroCrispeta>(entity =>
+            {
+                entity.ToTable("registros_crispeta");
+
+                entity.Property(x => x.Peso)
+                    .HasPrecision(12, 3);
+
+                entity.Property(x => x.Turno)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.HasOne(x => x.InventarioRetal)
+                    .WithMany()
+                    .HasForeignKey(x => x.InventarioRetalId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => x.InventarioRetalId);
+            });
         }
     }
 }

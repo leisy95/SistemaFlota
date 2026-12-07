@@ -1,3 +1,4 @@
+using Google.Cloud.Vision.V1;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -64,8 +65,17 @@ using SistemaFlota.Services.InventarioBodega.InventarioBodegaInfo;
 using SistemaFlota.Services.InventarioBodega.SalidasBodega;
 using SistemaFlota.Services.Notificaciones;
 using SistemaFlota.Services.Pdf.RecepcionMercancia;
+// Recursos Humanos
 using SistemaFlota.Services.RecursosHumanos.RecursosHumanosDetallePdf;
 using SistemaFlota.Services.RecursosHumanos.RecursosHumanosPdf;
+
+// Producción
+using SistemaFlota.Services.Produccion.ControlCrispeta;
+using SistemaFlota.Services.Produccion.ControlRetal.ConsultaInformacion;
+using SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal;
+using SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal;
+using SistemaFlota.Services.Produccion.LecturaImagen;
+using SistemaFlota.Services.Referencias;
 using System.Text;
 
 
@@ -158,9 +168,6 @@ builder.Services.AddScoped<ITrazabilidadService, TrazabilidadService>();
 builder.Services.AddScoped<ITrazabilidadPdfService, TrazabilidadPdfService>();
 builder.Services.AddScoped<ICostosFletesService, CostosFletesService>();
 builder.Services.AddScoped<ICostosFletesPdfService, CostosFletesPdfService>();
-
-// Para Kasoft
-builder.Services.AddScoped<IInformacionKasoftService, InformacionKasoftService>();
 
 // Para calidad con info de kasoft
 builder.Services.AddScoped<IInformacionKasoftService, InformacionKasoftService>();
@@ -258,6 +265,8 @@ builder.Services.AddScoped<EntradasBodegaService>();
 builder.Services.AddScoped<MezclaOrdenService>();
 builder.Services.AddScoped<SincronizacionFgc008Service>();
 builder.Services.AddScoped<ImportacionExcelOrdenesService>();
+builder.Services.AddSingleton<IReferenciaDecoderService, ReferenciaDecoderService>();
+builder.Services.AddSingleton<IDescripcionReferenciaService, DescripcionReferenciaService>();
 
 builder.Services.AddHostedService<RecordatorioAutorizacionesService>();
 builder.Services.AddHostedService<SincronizacionEntradasBodegaService>();
@@ -282,6 +291,19 @@ builder.Services.AddScoped<IHistorialInventarioBodegaService,
 // Recursos Humanos
 builder.Services.AddScoped<ISeguimientosRrhhPdfService, SeguimientosRrhhPdfService>();
 builder.Services.AddScoped<ISeguimientoRrhhDetallePdfService,SeguimientoRrhhDetallePdfService>();
+
+// Producción
+// Control de retal - Lectura de imágenes
+builder.Services.AddSingleton<ImageAnnotatorClient>(_ =>
+    ImageAnnotatorClient.Create());
+builder.Services.AddScoped<ILectorReferenciaService, LectorReferenciaService>();
+builder.Services.AddScoped<IReconocedorReferencia, ReconocedorReferenciaService>();
+builder.Services.AddScoped<IControlRetalService, ControlRetalService>();
+builder.Services.AddScoped<IMovimientoRetalService, MovimientoRetalService>();
+builder.Services.AddScoped<IInventarioRetalService, InventarioRetalService>();
+
+// Control Crispeta
+builder.Services.AddScoped<IControlCrispetaService, ControlCrispetaService>();
 
 // Zona horaria Colombia UTC-5
 builder.Services.AddScoped<ISalidaNoConformeRepository, SalidaNoConformeRepository>();

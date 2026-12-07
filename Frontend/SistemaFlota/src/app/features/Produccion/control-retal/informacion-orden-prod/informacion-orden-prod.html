@@ -1,0 +1,269 @@
+<div class="informacion-orden">
+
+    <!-- ENCABEZADO -->
+    <div class="modal-header">
+        <div class="icono-orden">
+            <i class="fa-solid fa-clipboard-list"></i>
+        </div>
+
+        <div class="header-texto">
+            <h2>Información de la orden</h2>
+            <p>Detalle técnico de la referencia</p>
+        </div>
+
+        <button class="btn-cerrar-icono" (click)="cerrar()" aria-label="Cerrar">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="contenido-modal">
+
+        <!-- IDENTIFICACIÓN -->
+        <section class="identificacion">
+
+            <div class="orden-card">
+                <span class="campo-label">ORDEN DE PRODUCCIÓN</span>
+                <strong>#{{ data.numop }}</strong>
+            </div>
+
+            <div class="referencia-card">
+                <div class="referencia-top">
+                    <span class="campo-label">REFERENCIA DE PRODUCCIÓN</span>
+
+                    <span class="estado" [class.estado-valido]="data.referenciaDecodificada?.valida"
+                        [class.estado-invalido]="!data.referenciaDecodificada?.valida">
+
+                        <i class="fa-solid" [ngClass]="data.referenciaDecodificada?.valida
+                                ? 'fa-circle-check'
+                                : 'fa-circle-exclamation'">
+                        </i>
+
+                        {{ data.referenciaDecodificada?.valida ? 'Válida' : 'Inválida' }}
+                    </span>
+                </div>
+
+                <strong class="codigo-referencia">
+                    {{ referencia || 'Sin referencia' }}
+                </strong>
+            </div>
+
+        </section>
+
+        <ng-container *ngIf="data.referenciaDecodificada as ref">
+
+            <!-- CARACTERÍSTICAS -->
+            <section class="seccion">
+
+                <div class="seccion-header">
+                    <div class="seccion-icono">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+
+                    <div>
+                        <h3>Características del producto</h3>
+                        <p>Especificaciones técnicas decodificadas</p>
+                    </div>
+                </div>
+
+                <div class="caracteristicas-grid">
+
+                    <div class="caracteristica">
+                        <span>Tipo de producto</span>
+                        <strong>{{ ref.tipo || 'No definido' }}</strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Origen</span>
+                        <strong>{{ ref.origen || 'No definido' }}</strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Densidad</span>
+                        <strong>{{ ref.densidad || 'No definido' }}</strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Color</span>
+                        <strong>
+                            {{ ref.colorNombre || 'No definido' }}
+                            <small *ngIf="ref.colorCodigo">
+                                ({{ ref.colorCodigo }})
+                            </small>
+                        </strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Impresión</span>
+                        <strong>{{ ref.impreso ? 'Impreso' : 'Sin impresión' }}</strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Código del tipo</span>
+                        <strong>{{ ref.tipoCodigo ?? '-' }}</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- SUFIJO Y PROPIEDADES -->
+            <section class="seccion">
+
+                <div class="seccion-header">
+                    <div class="seccion-icono">
+                        <i class="fa-solid fa-leaf"></i>
+                    </div>
+
+                    <div>
+                        <h3>Propiedades del material</h3>
+                        <p>Clasificación y características especiales</p>
+                    </div>
+                </div>
+
+                <div class="sufijo-info">
+
+                    <div>
+                        <span>Sufijo</span>
+                        <strong>{{ ref.sufijo || 'Sin sufijo' }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Descripción</span>
+                        <strong>{{ ref.sufijoNombre || 'No definido' }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Reconocido</span>
+                        <strong>{{ ref.sufijoReconocido ? 'Sí' : 'No' }}</strong>
+                    </div>
+
+                </div>
+
+                <div class="propiedades">
+
+                    <span [class.activo]="ref.esPosconsumo">
+                        <i class="fa-solid fa-recycle"></i>
+                        Posconsumo
+                        <b>{{ ref.esPosconsumo ? 'Sí' : 'No' }}</b>
+                    </span>
+
+                    <span [class.activo]="ref.esBiodegradable">
+                        <i class="fa-solid fa-leaf"></i>
+                        Biodegradable
+                        <b>{{ ref.esBiodegradable ? 'Sí' : 'No' }}</b>
+                    </span>
+
+                    <span [class.activo]="ref.esCompostable">
+                        <i class="fa-solid fa-seedling"></i>
+                        Compostable
+                        <b>{{ ref.esCompostable ? 'Sí' : 'No' }}</b>
+                    </span>
+
+                </div>
+
+            </section>
+
+            <!-- INFORMACIÓN DEL RETAL -->
+            <section class="seccion registro-retal">
+
+                <div class="seccion-header">
+                    <div class="seccion-icono">
+                        <i class="fa-solid fa-weight-scale"></i>
+                    </div>
+
+                    <div>
+                        <h3>Información del retal</h3>
+                        <p>Datos identificados mediante la fotografía</p>
+                    </div>
+                </div>
+
+                <div class="caracteristicas-grid">
+
+                    <div class="caracteristica peso-destacado">
+                        <span>Peso identificado</span>
+                        <strong>
+                            {{ data.cantidadKg ?? 'No identificado' }}
+                            <small *ngIf="data.cantidadKg != null">Kg</small>
+                        </strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Nombre del operario</span>
+                        <strong>{{ data.nombreOperario || 'No identificado' }}</strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Turno</span>
+                        <strong>{{ data.turno || 'No identificado' }}</strong>
+                    </div>
+
+                    <div class="caracteristica">
+                        <span>Proceso</span>
+                        <strong>{{ data.proceso || 'No definido' }}</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- ADVERTENCIAS -->
+            <section class="mensaje advertencias" *ngIf="ref.advertencias?.length">
+
+                <h4>
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    Advertencias
+                </h4>
+
+                <ul>
+                    <li *ngFor="let advertencia of ref.advertencias">
+                        {{ advertencia }}
+                    </li>
+                </ul>
+
+            </section>
+
+            <!-- ERRORES -->
+            <section class="mensaje errores" *ngIf="ref.errores?.length">
+
+                <h4>
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    Errores encontrados
+                </h4>
+
+                <ul>
+                    <li *ngFor="let error of ref.errores">
+                        {{ error }}
+                    </li>
+                </ul>
+
+            </section>
+
+        </ng-container>
+
+        <div class="sin-datos" *ngIf="!data.referenciaDecodificada">
+            <i class="fa-solid fa-circle-info"></i>
+            No fue posible obtener la información decodificada.
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="modal-footer">
+
+        <button type="button" class="btn-cerrar" (click)="cerrar()">
+            Cancelar
+        </button>
+
+        <button type="button" class="btn-guardar" (click)="guardarInformacion()"
+            [disabled]="guardando || !puedeGuardar">
+
+            <i class="fa-solid" [ngClass]="guardando ? 'fa-spinner fa-spin' : 'fa-floppy-disk'">
+            </i>
+
+            {{ guardando ? 'Guardando...' : 'Guardar información' }}
+
+        </button>
+
+    </div>
+
+</div>

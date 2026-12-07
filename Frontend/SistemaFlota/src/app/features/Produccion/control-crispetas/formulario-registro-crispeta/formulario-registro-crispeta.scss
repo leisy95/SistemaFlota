@@ -1,0 +1,258 @@
+.crispeta-modal {
+    width: 100%;
+    background: var(--blanco);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+// HEADER
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 30px;
+    border-bottom: 1px solid var(--gris-claro);
+
+    h2 {
+        margin: 0;
+    }
+
+    p {
+        margin: 12px 0 0;
+        color: var(--gris-oscuro);
+        font-size: 0.95rem;
+    }
+}
+
+// BODY
+.modal-body {
+    padding: 25px 30px;
+    overflow-y: auto;
+}
+
+// CARD
+.card {
+    background: var(--blanco);
+    border: 1px solid var(--gris-claro);
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.04);
+
+    h3 {
+        margin: 0 0 25px;
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--gris-oscuro);
+    }
+}
+
+// FORMULARIO
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 24px;
+}
+
+.span-2 {
+    grid-column: span 2;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    label {
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--gris-oscuro);
+    }
+
+    input,
+    select {
+        width: 100%;
+        height: 52px;
+        padding: 0 15px;
+        border: 1px solid var(--gris-medio);
+        border-radius: 10px;
+        font-size: 0.95rem;
+        color: var(--gris-oscuro);
+        background: var(--blanco);
+        outline: none;
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+
+        &:focus {
+            border-color: var(--verde-principal);
+            box-shadow: 0 0 0 3px rgba(85, 139, 47, 0.12);
+        }
+
+        &::placeholder {
+            color: #9ca3af;
+        }
+
+        &:disabled {
+            background: var(--fondo);
+            cursor: not-allowed;
+        }
+    }
+}
+
+// FOOTER
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding: 22px 30px;
+    border-top: 1px solid var(--gris-claro);
+}
+
+.btn-limpiar,
+.btn-save {
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    transition: all 0.2s ease;
+}
+
+.btn-limpiar {
+    background: var(--blanco);
+    color: var(--gris-oscuro);
+    border: 1px solid var(--gris-medio);
+
+    &:hover {
+        background: var(--fondo);
+        border-color: var(--gris-oscuro);
+    }
+}
+
+.btn-save {
+    background: var(--verde-oscuro);
+    color: var(--blanco);
+    border: 1px solid var(--verde-oscuro);
+
+    &:hover:not(:disabled) {
+        background: var(--verde-oscuro-hover);
+        border-color: var(--verde-oscuro-hover);
+        transform: translateY(-1px);
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+// TABLETS
+@media (max-width: 768px) {
+    .modal-header {
+        padding: 20px;
+
+        h2 {
+            font-size: 1.5rem;
+        }
+
+        p {
+            font-size: 0.88rem;
+        }
+    }
+
+    .modal-body {
+        padding: 18px;
+    }
+
+    .card {
+        padding: 20px;
+
+        h3 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+    }
+
+    .form-grid {
+        gap: 18px;
+    }
+
+    .form-group {
+
+        input,
+        select {
+            height: 48px;
+        }
+    }
+
+    .modal-footer {
+        padding: 18px 20px;
+    }
+}
+
+// MÓVILES
+@media (max-width: 520px) {
+    .modal-header {
+        padding: 18px;
+
+        h2 {
+            font-size: 1.25rem;
+        }
+
+        p {
+            font-size: 0.82rem;
+            line-height: 1.4;
+        }
+    }
+
+    .modal-body {
+        padding: 12px;
+    }
+
+    .card {
+        padding: 16px;
+        border-radius: 12px;
+
+        h3 {
+            font-size: 1.1rem;
+        }
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .span-2 {
+        grid-column: span 1;
+    }
+
+    .form-group {
+        label {
+            font-size: 0.85rem;
+        }
+
+        input,
+        select {
+            height: 46px;
+            font-size: 0.88rem;
+        }
+    }
+
+    .modal-footer {
+        flex-direction: column-reverse;
+        padding: 15px;
+        gap: 10px;
+
+        button {
+            width: 100%;
+        }
+    }
+}

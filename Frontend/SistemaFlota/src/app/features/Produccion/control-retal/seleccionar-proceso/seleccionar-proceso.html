@@ -1,0 +1,105 @@
+<div class="seleccionar-container">
+
+    <!-- Encabezado -->
+    <header class="page-header">
+        <div class="header-main">
+            <div class="header-icon">
+                <i class="fa-solid fa-recycle"></i>
+            </div>
+
+            <div class="header-content">
+                <span class="section-label">GESTIÓN DE PRODUCCIÓN</span>
+                <h2>Control de Retal</h2>
+                <p>
+                    Administra y registra el material sobrante generado
+                    durante los diferentes procesos de producción.
+                </p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" class="btn-action btn-secondary" (click)="verMovimientos()">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Movimientos</span>
+            </button>
+
+            <button type="button" class="btn-action btn-primary" (click)="verInventario()">
+                <i class="fa-solid fa-boxes-stacked"></i>
+                <span>Inventario</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Información -->
+    <section class="info-banner">
+        <div class="info-icon">
+            <i class="fa-solid fa-circle-info"></i>
+        </div>
+
+        <div class="info-content">
+            <strong>Registro de retal por proceso</strong>
+            <p>
+                Selecciona el área de producción donde se generó el material
+                sobrante para iniciar su registro.
+            </p>
+        </div>
+    </section>
+
+    <!-- Título de sección -->
+    <section class="section-title">
+        <div>
+            <span class="section-label">ÁREAS DISPONIBLES</span>
+            <h3>Procesos de producción</h3>
+            <p>Selecciona el proceso correspondiente.</p>
+        </div>
+
+        <div class="process-count">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>{{ procesos.length }} procesos</span>
+        </div>
+    </section>
+
+    <!-- Tarjetas -->
+    <section class="procesos-grid">
+
+        <button type="button" class="proceso-card" *ngFor="let proceso of procesos"
+            (click)="seleccionarProceso(proceso)">
+
+            <div class="card-top">
+                <div class="proceso-icon" [ngClass]="proceso.color">
+                    <i [class]="proceso.icono"></i>
+                </div>
+
+                <span class="arrow-icon">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </span>
+            </div>
+
+            <div class="card-content">
+                <h3>{{ proceso.nombre }}</h3>
+                <p>{{ proceso.descripcion }}</p>
+            </div>
+
+            <div class="card-footer">
+                <span>Ingresar al proceso</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </div>
+
+        </button>
+
+    </section>
+
+    <!-- Nota inferior -->
+    <footer class="footer-note">
+        <div class="note-icon">
+            <i class="fa-solid fa-lightbulb"></i>
+        </div>
+
+        <p>
+            <strong>¿Cómo funciona?</strong>
+            Selecciona un proceso para capturar la referencia del material,
+            identificar sus características y registrar los kilogramos de retal.
+        </p>
+    </footer>
+
+</div>
