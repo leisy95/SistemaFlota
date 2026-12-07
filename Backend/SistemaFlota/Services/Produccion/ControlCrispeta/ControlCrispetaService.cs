@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SistemaFlota.DTOs.Produccion.ControlCrispeta;
 using SistemaFlota.Models.Costos.Inventario;
+using SistemaFlota.Models.Costos.Inventario.InventarioBultos;
 using SistemaFlota.Models.Produccion.ControlCrispeta;
 
 namespace SistemaFlota.Services.Produccion.ControlCrispeta
