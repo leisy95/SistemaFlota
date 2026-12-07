@@ -2,7 +2,7 @@
 
 namespace SistemaFlota.Services.Produccion.ControlCrispeta
 {
-    public class IControlCrispetaService
+    public interface IControlCrispetaService
     {
         Task<List<InventarioCrispetaDto>> ObtenerInventarioDisponibleAsync();
 
