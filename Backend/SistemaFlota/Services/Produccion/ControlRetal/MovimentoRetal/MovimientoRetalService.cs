@@ -88,12 +88,9 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
                         inventario.StockActualKg =
                             inventario.TotalEntradasKg - inventario.TotalSalidasKg;
 
-                        inventario.StockEnBultos =
-                            (int)Math.Floor(inventario.StockActualKg / 20);
-
-                        inventario.Estado = inventario.StockEnBultos >= 10
+                        inventario.Estado = inventario.StockActualKg >= 200
                             ? "OPTIMO"
-                            : inventario.StockEnBultos > 0
+                            : inventario.StockActualKg > 0
                                 ? "CRITICO"
                                 : "SIN STOCK";
                     }

@@ -29,8 +29,6 @@ namespace SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal
         [Column(TypeName = "decimal(12,3)")]
         public decimal StockActualKg { get; set; }
 
-        public int StockEnBultos { get; set; }
-
         [MaxLength(20)]
         public string Estado { get; set; } = "SIN STOCK";
     }

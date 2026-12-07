@@ -3404,9 +3404,6 @@ namespace SistemaFlota.Migrations
                     b.Property<decimal>("StockActualKg")
                         .HasColumnType("decimal(12,3)");
 
-                    b.Property<int>("StockEnBultos")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("TotalEntradasKg")
                         .HasColumnType("decimal(12,3)");
 

@@ -110,7 +110,6 @@
                         <th>Total entradas (Kg)</th>
                         <th>Total salidas (Kg)</th>
                         <th>Stock actual (Kg)</th>
-                        <th>Bultos</th>
                         <th>Estado</th>
                     </tr>
                 </thead>
@@ -141,10 +140,6 @@
 
                         <td data-label="Stock actual" class="peso">
                             {{ item.stockActualKg | number:'1.2-3' }} Kg
-                        </td>
-
-                        <td data-label="Bultos" class="center">
-                            {{ item.stockEnBultos }}
                         </td>
 
                         <td data-label="Estado">

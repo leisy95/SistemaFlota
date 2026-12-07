@@ -83,7 +83,6 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal
                     TotalSalidasKg = x.TotalSalidasKg,
                     StockActualKg = x.StockActualKg,
 
-                    StockEnBultos = x.StockEnBultos,
                     Estado = x.Estado
                 })
                 .ToListAsync();

@@ -12,8 +12,6 @@
 
         public decimal StockActualKg { get; set; }
 
-        public int StockEnBultos { get; set; }
-
         public string Estado { get; set; } = string.Empty;
     }
 }

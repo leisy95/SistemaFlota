@@ -31,7 +31,6 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                     Densidad = x.Densidad,
                     Color = x.Color,
                     StockActualKg = x.StockActualKg,
-                    StockEnBultos = x.StockEnBultos,
                     Estado = x.Estado
                 })
                 .ToListAsync();
@@ -133,14 +132,10 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                     inventario.StockActualKg -= dto.Peso;
                     inventario.TotalSalidasKg += dto.Peso;
 
-                    // ACTUALIZAR BULTOS Y ESTADO
-                    inventario.StockEnBultos = (int)Math.Floor(
-                        inventario.StockActualKg / 20m
-                    );
-
-                    inventario.Estado = inventario.StockEnBultos >= 10
+                    // ACTUALIZAR ESTADO SEGÚN KILOGRAMOS
+                    inventario.Estado = inventario.StockActualKg >= 200
                         ? "OPTIMO"
-                        : inventario.StockEnBultos > 0
+                        : inventario.StockActualKg > 0
                             ? "CRITICO"
                             : "SIN STOCK";
 
