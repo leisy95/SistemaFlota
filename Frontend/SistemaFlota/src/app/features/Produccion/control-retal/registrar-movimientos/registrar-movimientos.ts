@@ -185,8 +185,6 @@ export class RegistrarMovimientos implements OnInit, OnDestroy {
 
           next: (respuesta) => {
 
-            console.log('Respuesta OCR:', respuesta);
-
             if (!respuesta?.leidaCorrectamente) {
               this.mensajeError =
                 respuesta?.mensaje || 'No fue posible reconocer los datos.';
@@ -207,13 +205,6 @@ export class RegistrarMovimientos implements OnInit, OnDestroy {
 
             this.mensajeExito =
               'Datos reconocidos correctamente. Verifica la información.';
-
-            console.log('Datos asignados:', {
-              numeroOrden: this.numeroOrden,
-              codigo: this.codigo,
-              nombreOperario: this.nombreOperario,
-              turno: this.turno
-            });
 
             this.cargandoOCR = false;
             this.cdr.detectChanges();
@@ -316,8 +307,6 @@ export class RegistrarMovimientos implements OnInit, OnDestroy {
 
       next: (respuesta) => {
 
-        console.log('Respuesta completa de la orden:', respuesta);
-
         const datosModal = {
           ...respuesta,
 
@@ -328,8 +317,6 @@ export class RegistrarMovimientos implements OnInit, OnDestroy {
           nombreOperario: this.nombreOperario.trim(),
           turno: this.turno.trim()
         };
-
-        console.log('Datos enviados al modal:', datosModal);
 
         const dialogRef = this.dialog.open(InformacionOrdenProd, {
           width: '750px',

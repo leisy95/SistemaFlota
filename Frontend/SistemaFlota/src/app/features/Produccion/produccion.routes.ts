@@ -40,8 +40,8 @@ export const PRODUCCION_ROUTES: Routes = [
     {
         path: 'crispetas',
         loadComponent: () =>
-            import('./control-crispetas/listar-crispetas/listar-crispetas')
-                .then(c => c.ListarCrispetas),
+            import('./control-crispetas/listar-crispeta/listar-crispeta')
+                .then(c => c.ListarCrispeta),
     },
 
 ];

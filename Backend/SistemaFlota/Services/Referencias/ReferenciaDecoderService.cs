@@ -5,13 +5,13 @@ using SistemaFlota.Services.Referencias.CodigosReferencias;
 
 namespace SistemaFlota.Services.Referencias
 {
-   
+
     public class ReferenciaDecoderService : IReferenciaDecoderService
     {
         public const int LongitudMaxima = 40;
 
         private static readonly Regex Patron = new(
-            @"^(?<tipo>[1-5])(?<origen>[RV])(?<dens>[0A])(?<color>[A-Z0-9]{2})(?<imp>[0-9])" +
+            @"^(?<tipo>[1-5])(?<origen>[RV])(?<dens>[0A])(?<color>[A-Z0-9]{2}(?:/[A-Z0-9]{2})?)(?<imp>[0-9])" +
             @"(?<ancho>\d{1,3}(?:\.\d{1,2})?)\*(?<largo>\d{1,3}(?:\.\d{1,2})?)\*(?<cal>\d{1,2}\.\d{1,2})" +
             @"(?<suf>[A-Z]{0,3})$",
             RegexOptions.Compiled | RegexOptions.CultureInvariant,
@@ -47,9 +47,7 @@ namespace SistemaFlota.Services.Referencias
             var densidad = m.Groups["dens"].Value == "A" ? DensidadReferencia.Alta : DensidadReferencia.Baja;
 
             var colorCodigo = m.Groups["color"].Value;
-            CatalogoReferencias.Colores.TryGetValue(colorCodigo, out var colorNombre);
-            if (colorNombre is null)
-                advertencias.Add($"El color {colorCodigo} no está en el catálogo.");
+            var colorNombre = NombreColor(colorCodigo, advertencias);
 
             var marcaImpreso = m.Groups["imp"].Value;
             if (marcaImpreso != "0" && marcaImpreso != "9")
@@ -88,10 +86,32 @@ namespace SistemaFlota.Services.Referencias
         public IReadOnlyList<ReferenciaDecodificada> DecodificarLote(IEnumerable<string?> codigos)
             => codigos.Select(Decodificar).ToList();
 
+        
+        private static string? NombreColor(string codigo, List<string> advertencias)
+        {
+            var nombres = new List<string>();
+            var completo = true;
+            foreach (var parte in codigo.Split('/'))
+            {
+                if (CatalogoReferencias.Colores.TryGetValue(parte, out var nombre))
+                    nombres.Add(nombre);
+                else
+                {
+                    completo = false;
+                    advertencias.Add($"El color {parte} no está en el catálogo.");
+                }
+            }
+
+            if (!completo) return null;
+
+           
+            return nombres.Contains("Negro") ? "Negro" : string.Join(" / ", nombres);
+        }
+
         private static decimal? Numero(string texto)
             => decimal.TryParse(texto, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v) ? v : null;
 
-        
+
         private static ReferenciaDecodificada Invalida(string codigo, string error)
             => new() { Codigo = codigo, Valida = false, Errores = new[] { error } };
     }

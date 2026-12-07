@@ -129,6 +129,12 @@ export class UsuariosComponent implements OnInit {
     { key: 'listar-clientes', label: 'Clientes', grupo: 'INVENTARIO - BODEGA' },
     { key: 'historial-movimientos-bodega', label: 'Historial de movimientos', grupo: 'INVENTARIO - BODEGA' },
 
+    // PRODUCCIÓN
+    { key: 'control-retal', label: 'Control de Retal', grupo: 'PRODUCCIÓN' },
+    { key: 'listar-retal', label: 'Movimientos de Retal', grupo: 'PRODUCCIÓN' },
+    { key: 'inventario-retal', label: 'Inventario de Retal', grupo: 'PRODUCCIÓN' },
+    { key: 'crispetas', label: 'Crispetas', grupo: 'PRODUCCIÓN' },
+
     // HISTORIAL ODO
     { key: 'historial-odo-pedido-compra', label: 'pedido-compra', grupo: 'HISTORIAL-VERSION-ODO' },
     { key: 'historial-odo-movimiento-producto', label: 'movimiento-producto', grupo: 'HISTORIAL-VERSION-ODO' },
@@ -174,6 +180,7 @@ export class UsuariosComponent implements OnInit {
       'CALIDAD': 'CALIDAD',
       'HISTORIAL-VERSION-ODO': 'HISTORIAL-VERSION-ODO',
       'INVENTARIO - BODEGA': 'INVENTARIO - BODEGA',
+      'PRODUCCIÓN': 'PRODUCCIÓN'
     };
 
     return nombres[nombre] ?? nombre;

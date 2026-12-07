@@ -1,65 +1,66 @@
 <div class="seleccionar-container">
 
     <!-- Encabezado -->
-    <div class="page-header">
+    <header class="page-header">
+        <div class="header-main">
+            <div class="header-icon">
+                <i class="fa-solid fa-recycle"></i>
+            </div>
 
-        <div class="header-icon">
-            <i class="fa-solid fa-recycle"></i>
+            <div class="header-content">
+                <span class="section-label">GESTIÓN DE PRODUCCIÓN</span>
+                <h2>Control de Retal</h2>
+                <p>
+                    Administra y registra el material sobrante generado
+                    durante los diferentes procesos de producción.
+                </p>
+            </div>
         </div>
 
-        <div class="header-content">
-            <span class="section-label">MÓDULO DE PRODUCCIÓN</span>
-            <h2>Control de Retal</h2>
-            <p>
-                Selecciona el proceso de producción donde se generó el retal
-                que deseas registrar.
-            </p>
+        <div class="header-actions">
+            <button type="button" class="btn-action btn-secondary" (click)="verMovimientos()">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Movimientos</span>
+            </button>
+
+            <button type="button" class="btn-action btn-primary" (click)="verInventario()">
+                <i class="fa-solid fa-boxes-stacked"></i>
+                <span>Inventario</span>
+            </button>
         </div>
-
-        <button type="button" class="btn-movimientos" (click)="verMovimientos()">
-
-            <i class="fa-solid fa-clock-rotate-left"></i>
-            <span>Movimientos registrados</span>
-
-        </button>
-
-        <button type="button" class="btn-movimientos" (click)="verInventario()">
-
-            <i class="fa-solid fa-clock-rotate-left"></i>
-            <span>Ver Inventario</span>
-
-        </button>
-
-    </div>
+    </header>
 
     <!-- Información -->
-    <div class="info-banner">
+    <section class="info-banner">
         <div class="info-icon">
             <i class="fa-solid fa-circle-info"></i>
         </div>
 
-        <div>
+        <div class="info-content">
             <strong>Registro de retal por proceso</strong>
             <p>
-                Selecciona una de las siguientes áreas para iniciar el registro
-                del material sobrante.
+                Selecciona el área de producción donde se generó el material
+                sobrante para iniciar su registro.
             </p>
         </div>
-    </div>
+    </section>
 
-    <!-- Procesos -->
-    <div class="section-title">
+    <!-- Título de sección -->
+    <section class="section-title">
         <div>
+            <span class="section-label">ÁREAS DISPONIBLES</span>
             <h3>Procesos de producción</h3>
             <p>Selecciona el proceso correspondiente.</p>
         </div>
 
-        <span class="process-count">
-            {{ procesos.length }} procesos
-        </span>
-    </div>
+        <div class="process-count">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>{{ procesos.length }} procesos</span>
+        </div>
+    </section>
 
-    <div class="procesos-grid">
+    <!-- Tarjetas -->
+    <section class="procesos-grid">
 
         <button type="button" class="proceso-card" *ngFor="let proceso of procesos"
             (click)="seleccionarProceso(proceso)">
@@ -70,7 +71,7 @@
                 </div>
 
                 <span class="arrow-icon">
-                    <i class="fa-solid fa-arrow-right"></i>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </span>
             </div>
 
@@ -80,21 +81,25 @@
             </div>
 
             <div class="card-footer">
-                <span>Seleccionar proceso</span>
-                <i class="fa-solid fa-chevron-right"></i>
+                <span>Ingresar al proceso</span>
+                <i class="fa-solid fa-arrow-right"></i>
             </div>
 
         </button>
 
-    </div>
+    </section>
 
     <!-- Nota inferior -->
-    <div class="footer-note">
-        <i class="fa-solid fa-lightbulb"></i>
-        <span>
-            Después de seleccionar el proceso podrás capturar la referencia
-            del material y registrar los kilogramos de retal.
-        </span>
-    </div>
+    <footer class="footer-note">
+        <div class="note-icon">
+            <i class="fa-solid fa-lightbulb"></i>
+        </div>
+
+        <p>
+            <strong>¿Cómo funciona?</strong>
+            Selecciona un proceso para capturar la referencia del material,
+            identificar sus características y registrar los kilogramos de retal.
+        </p>
+    </footer>
 
 </div>

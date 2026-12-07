@@ -3176,6 +3176,45 @@ namespace SistemaFlota.Migrations
                     b.ToTable("OrdenesProduccionExternas");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlCrispeta.RegistroCrispeta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("Bultos")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaIngreso")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("InventarioRetalId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Operario")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<decimal>("Peso")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Turno")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventarioRetalId");
+
+                    b.ToTable("registros_crispeta", (string)null);
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal.InventarioRetal", b =>
                 {
                     b.Property<int>("Id")
@@ -4891,6 +4930,17 @@ namespace SistemaFlota.Migrations
                         .HasForeignKey("TipoFormatoId");
 
                     b.Navigation("TipoFormato");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlCrispeta.RegistroCrispeta", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal.InventarioRetal", "InventarioRetal")
+                        .WithMany()
+                        .HasForeignKey("InventarioRetalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventarioRetal");
                 });
 
             modelBuilder.Entity("SistemaFlota.Models.Prov_Materiales.Materiales.Material", b =>

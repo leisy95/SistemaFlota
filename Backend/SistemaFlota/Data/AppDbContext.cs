@@ -23,6 +23,7 @@ using SistemaFlota.Models.InventariosBodega.Clientes;
 using SistemaFlota.Models.InventariosBodega.EntradasBodega;
 using SistemaFlota.Models.InventariosBodega.Inventario;
 using SistemaFlota.Models.InventariosBodega.SalidasBodega;
+using SistemaFlota.Models.Produccion.ControlCrispeta;
 using SistemaFlota.Models.Produccion.ControlRetal;
 using SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal;
 using SistemaFlota.Models.Prov_Materiales.Materiales;
@@ -137,6 +138,9 @@ namespace SistemaFlota
         // Control de Retal
         public DbSet<MovimientoRetal> MovimientosRetal { get; set; }
         public DbSet<InventarioRetal> InventariosRetal { get; set; }
+
+        // Control de Crispeta
+        public DbSet<RegistroCrispeta> RegistrosCrispeta { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -515,6 +519,26 @@ namespace SistemaFlota
                     .IsUnique()
                     .HasDatabaseName("IX_InventarioRetal_Material_Densidad_Color");
                 });
+            });
+
+            // Control Crispeta
+            modelBuilder.Entity<RegistroCrispeta>(entity =>
+            {
+                entity.ToTable("registros_crispeta");
+
+                entity.Property(x => x.Peso)
+                    .HasPrecision(12, 3);
+
+                entity.Property(x => x.Turno)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.HasOne(x => x.InventarioRetal)
+                    .WithMany()
+                    .HasForeignKey(x => x.InventarioRetalId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => x.InventarioRetalId);
             });
         }
     }

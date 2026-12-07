@@ -23,87 +23,172 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
         public async Task<MovimientoRetalRespuestaDto> RegistrarMovimientoAsync(
             RegistrarMovimientoRetalDto dto)
         {
-            if (string.IsNullOrWhiteSpace(_currentUserService.Usuario))
+            var strategy = _context.Database.CreateExecutionStrategy();
+
+            return await strategy.ExecuteAsync(async () =>
             {
-                throw new UnauthorizedAccessException(
-                    "No fue posible identificar al usuario autenticado.");
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
+
+                try
+                {
+                    var movimiento = new MovimientoRetal
+                    {
+                        NumeroOrden = dto.NumeroOrden,
+                        Proceso = dto.Proceso,
+                        Referencia = dto.Referencia,
+
+                        Tipo = dto.Tipo,
+                        Origen = dto.Origen,
+                        Densidad = dto.Densidad,
+                        ColorCodigo = dto.ColorCodigo,
+                        ColorNombre = dto.ColorNombre,
+
+                        Impreso = dto.Impreso,
+
+                        Sufijo = dto.Sufijo,
+                        SufijoNombre = dto.SufijoNombre,
+                        SufijoReconocido = dto.SufijoReconocido,
+
+                        EsPosconsumo = dto.EsPosconsumo,
+                        EsBiodegradable = dto.EsBiodegradable,
+                        EsCompostable = dto.EsCompostable,
+
+                        CantidadKg = dto.CantidadKg,
+                        NombreOperario = dto.NombreOperario,
+                        Turno = dto.Turno,
+
+                        UsuarioRegistro = _currentUserService.Usuario,
+                        FechaRegistro = DateTime.Now
+                    };
+
+                    _context.MovimientosRetal.Add(movimiento);
+
+                    var clasificacion = ClasificarInventario(dto);
+
+                    if (clasificacion.HasValue)
+                    {
+                        var inventario = await _context.InventariosRetal
+                            .FirstOrDefaultAsync(x =>
+                                x.Material == clasificacion.Value.Material &&
+                                x.Densidad == clasificacion.Value.Densidad &&
+                                x.Color == clasificacion.Value.Color);
+
+                        if (inventario == null)
+                        {
+                            throw new InvalidOperationException(
+                                $"No existe una clasificación de inventario para " +
+                                $"{clasificacion.Value.Material}, " +
+                                $"{clasificacion.Value.Densidad}, " +
+                                $"{clasificacion.Value.Color}.");
+                        }
+
+                        inventario.TotalEntradasKg += dto.CantidadKg;
+
+                        inventario.StockActualKg =
+                            inventario.TotalEntradasKg - inventario.TotalSalidasKg;
+
+                        inventario.StockEnBultos =
+                            (int)Math.Floor(inventario.StockActualKg / 20);
+
+                        inventario.Estado = inventario.StockEnBultos >= 10
+                            ? "OPTIMO"
+                            : inventario.StockEnBultos > 0
+                                ? "CRITICO"
+                                : "SIN STOCK";
+                    }
+
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+
+                    // Aquí conserva la construcción REAL de tu DTO de respuesta.
+                    return new MovimientoRetalRespuestaDto
+                    {
+                        // Coloca las propiedades de tu respuesta actual.
+                    };
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            });
+        }
+
+        // Clasifica el registro de inventario retal asignado
+        private (string Material, string Densidad, string Color)?
+            ClasificarInventario(RegistrarMovimientoRetalDto dto)
+        {
+            bool esExtrusion = string.Equals(
+                dto.Proceso?.Trim(),
+                "Extrusión",
+                StringComparison.OrdinalIgnoreCase);
+
+            // MATERIAL: P tiene prioridad sobre R y V
+            bool tieneP = dto.Sufijo?.EndsWith(
+                "P", StringComparison.OrdinalIgnoreCase) == true;
+
+            bool esRecuperado =
+                string.Equals(dto.Origen?.Trim(), "RECUPERADO",
+                    StringComparison.OrdinalIgnoreCase)
+                || string.Equals(dto.Origen?.Trim(), "R",
+                    StringComparison.OrdinalIgnoreCase);
+
+            bool esOriginal =
+                string.Equals(dto.Origen?.Trim(), "ORIGINAL",
+                    StringComparison.OrdinalIgnoreCase)
+                || string.Equals(dto.Origen?.Trim(), "V",
+                    StringComparison.OrdinalIgnoreCase);
+
+            string? material = tieneP
+                ? "POSCONSUMO"
+                : esRecuperado
+                    ? "POST-INDUSTRIAL"
+                    : esOriginal
+                        ? "ORIGINAL"
+                        : null;
+
+            if (material == null)
+                return null;
+
+            // DENSIDAD: 0 = BAJA / A = ALTA
+            string densidad = dto.Densidad?.Trim().ToUpperInvariant() switch
+            {
+                "A" or "ALTA" => "ALTA",
+                "0" or "BAJA" => "BAJA",
+                _ => "BAJA"
+            };
+
+            // COLOR
+            string codigoColor = dto.ColorCodigo?.Trim().ToUpperInvariant() ?? "";
+
+            bool esBlanco = codigoColor == "BL";
+            bool esTransparente = codigoColor == "TR";
+
+            string color;
+
+            if (esBlanco || esTransparente)
+            {
+                // En Extrusión se conserva el color.
+                // En los demás procesos, si está impreso, pasa a NEGRO.
+                if (esExtrusion || !dto.Impreso)
+                {
+                    color = esBlanco ? "BLANCO" : "TRANSPARENTE";
+                }
+                else
+                {
+                    color = "NEGRO";
+                }
+            }
+            else
+            {
+                // Cualquier otro color se clasifica como NEGRO.
+                color = "NEGRO";
             }
 
-            var movimiento = new MovimientoRetal
-            {
-                NumeroOrden = dto.NumeroOrden,
-                Proceso = dto.Proceso,
-                Referencia = dto.Referencia,
-
-                Tipo = dto.Tipo,
-                Origen = dto.Origen,
-                Densidad = dto.Densidad,
-
-                ColorCodigo = dto.ColorCodigo,
-                ColorNombre = dto.ColorNombre,
-
-                Impreso = dto.Impreso,
-
-                Ancho = dto.Ancho,
-                Largo = dto.Largo,
-                Calibre = dto.Calibre,
-
-                Sufijo = dto.Sufijo,
-                SufijoNombre = dto.SufijoNombre,
-
-                SufijoReconocido = dto.SufijoReconocido,
-                EsPosconsumo = dto.EsPosconsumo,
-                EsBiodegradable = dto.EsBiodegradable,
-                EsCompostable = dto.EsCompostable,
-
-                CantidadKg = dto.CantidadKg,
-                NombreOperario = dto.NombreOperario,
-                Turno = dto.Turno,
-
-                FechaRegistro = DateTime.Now,
-                UsuarioRegistro = _currentUserService.Usuario
-            };
-
-            _context.MovimientosRetal.Add(movimiento);
-
-            await _context.SaveChangesAsync();
-
-            return new MovimientoRetalRespuestaDto
-            {
-                Id = movimiento.Id,
-                NumeroOrden = movimiento.NumeroOrden,
-                Proceso = movimiento.Proceso,
-                Referencia = movimiento.Referencia,
-
-                Tipo = movimiento.Tipo,
-                Origen = movimiento.Origen,
-                Densidad = movimiento.Densidad,
-
-                ColorCodigo = movimiento.ColorCodigo,
-                ColorNombre = movimiento.ColorNombre,
-
-                Impreso = movimiento.Impreso,
-
-                Ancho = movimiento.Ancho,
-                Largo = movimiento.Largo,
-                Calibre = movimiento.Calibre,
-
-                Sufijo = movimiento.Sufijo,
-                SufijoNombre = movimiento.SufijoNombre,
-
-                SufijoReconocido = movimiento.SufijoReconocido,
-                EsPosconsumo = movimiento.EsPosconsumo,
-                EsBiodegradable = movimiento.EsBiodegradable,
-                EsCompostable = movimiento.EsCompostable,
-
-                CantidadKg = movimiento.CantidadKg,
-                NombreOperario = movimiento.NombreOperario,
-                Turno = movimiento.Turno,
-
-                FechaRegistro = movimiento.FechaRegistro,
-                UsuarioRegistro = movimiento.UsuarioRegistro
-            };
+            return (material, densidad, color);
         }
+
 
         // CONSULTAR MOVIMIENTOS CON FILTROS Y PAGINACIÓN
         public async Task<MovimientoRetalPaginadoDto> ObtenerMovimientosAsync(

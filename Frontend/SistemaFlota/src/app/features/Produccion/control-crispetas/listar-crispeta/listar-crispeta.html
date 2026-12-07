@@ -1,0 +1,198 @@
+<div class="crispeta-container">
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div>
+            <h2>Control de Crispeta</h2>
+            <p>Consulta y seguimiento de los registros de producción.</p>
+        </div>
+
+        <button class="btn-agregar" (click)="abrirFormulario()">
+            <i class="fas fa-plus"></i>
+            Registrar Crispeta
+        </button>
+    </div>
+
+    <!-- CARDS -->
+    <section class="resumen-grid">
+
+        <div class="resumen-card">
+            <div>
+                <span>Total de registros</span>
+                <h3>{{ registrosFiltrados.length }}</h3>
+            </div>
+            <i class="fas fa-clipboard-list icono verde"></i>
+        </div>
+
+        <div class="resumen-card">
+            <div>
+                <span>Total de bultos</span>
+                <h3>{{ totalBultos }}</h3>
+            </div>
+            <i class="fas fa-box icono azul"></i>
+        </div>
+
+        <div class="resumen-card">
+            <div>
+                <span>Peso total producido</span>
+                <h3>{{ pesoTotal | number:'1.3-3' }} kg</h3>
+            </div>
+            <i class="fas fa-weight-hanging icono naranja"></i>
+        </div>
+
+    </section>
+
+    <!-- FILTROS -->
+    <section class="filtros-card">
+        <h3>Filtros de búsqueda</h3>
+
+        <div class="filtros-grid">
+
+            <div class="form-group">
+                <label>Buscar</label>
+                <input type="text" [(ngModel)]="buscar" (ngModelChange)="aplicarFiltros()"
+                    placeholder="Material, operario o color">
+            </div>
+
+            <div class="form-group">
+                <label>Material</label>
+                <select [(ngModel)]="filtroMaterial" (ngModelChange)="aplicarFiltros()">
+                    <option value="">Todos</option>
+                    <option *ngFor="let material of materiales" [value]="material">
+                        {{ material }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Turno</label>
+
+                <select [(ngModel)]="filtroTurno" (ngModelChange)="aplicarFiltros()">
+
+                    <option value="">Todos</option>
+
+                    <option *ngFor="let turno of turnos" [value]="turno">
+                        {{ turno }}
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Fecha inicial</label>
+                <input type="date" [(ngModel)]="fechaInicio" (ngModelChange)="aplicarFiltros()">
+            </div>
+
+            <div class="form-group">
+                <label>Fecha final</label>
+                <input type="date" [(ngModel)]="fechaFin" (ngModelChange)="aplicarFiltros()">
+            </div>
+
+        </div>
+
+        <div class="filtros-actions">
+            <button class="btn-limpiar" (click)="limpiarFiltros()">
+                <i class="fas fa-eraser"></i>
+                Limpiar filtros
+            </button>
+        </div>
+    </section>
+
+    <!-- TABLA -->
+    <section class="tabla-card">
+
+        <div class="tabla-header">
+            <div>
+                <h3>Historial de producción</h3>
+                <span>{{ registrosFiltrados.length }} registros encontrados</span>
+            </div>
+
+            <div class="page-size">
+                <label>Mostrar:</label>
+                <select [(ngModel)]="elementosPorPagina" (ngModelChange)="cambiarElementosPorPagina()">
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+                    <option [ngValue]="50">50</option>
+                    <option [ngValue]="100">100</option>
+                </select>
+            </div>
+
+            <button class="btn-actualizar" (click)="cargarRegistros()" [disabled]="cargando">
+                <i class="fas fa-sync-alt"></i>
+                Actualizar
+            </button>
+        </div>
+
+        <div *ngIf="cargando" class="estado-mensaje">
+            <i class="fas fa-spinner fa-spin"></i>
+            Cargando registros...
+        </div>
+
+        <div class="tabla-responsive" *ngIf="!cargando">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Material</th>
+                        <th>Densidad</th>
+                        <th>Color</th>
+                        <th>Operario</th>
+                        <th>Bultos</th>
+                        <th>Peso (kg)</th>
+                        <th>Turno</th>
+                        <th>Modificación</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr *ngFor="let registro of registrosPaginados; let i = index">
+                        <td data-label="Fecha">{{ registro.fechaIngreso | date:'dd/MM/yyyy HH:mm' }}</td>
+                        <td data-label="Material">{{ registro.material }}</td>
+                        <td data-label="Densidad">{{ registro.densidad }}</td>
+                        <td data-label="Color">{{ registro.color }}</td>
+                        <td data-label="Operario">{{ registro.operario }}</td>
+                        <td data-label="Bultos">{{ registro.bultos }}</td>
+                        <td data-label="Peso">{{ registro.peso | number:'1.3-3' }}</td>
+                        <td data-label="Turno">{{ registro.turno }}</td>
+                        <td data-label="Modificación">
+                            {{ registro.fechaModificacion ? (registro.fechaModificacion | date:'dd/MM/yyyy HH:mm') : '—'
+                            }}
+                        </td>
+                    </tr>
+
+                    <tr *ngIf="registrosFiltrados.length === 0">
+                        <td colspan="10" class="sin-datos">
+                            <i class="fas fa-box-open"></i>
+                            No se encontraron registros de Crispeta.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <!-- PAGINACIÓN -->
+        <div class="paginacion" *ngIf="!cargando && registrosFiltrados.length > 0">
+
+            <span class="info">
+                Mostrando {{ registrosPaginados.length }} de {{ registrosFiltrados.length }} registros
+            </span>
+
+            <div class="paginacion-botones">
+                <button (click)="cambiarPagina(paginaActual - 1)" [disabled]="paginaActual <= 1">
+                    Anterior
+                </button>
+
+                <span>Página {{ paginaActual }} de {{ totalPaginas || 1 }}</span>
+
+                <button (click)="cambiarPagina(paginaActual + 1)" [disabled]="paginaActual >= totalPaginas">
+                    Siguiente
+                </button>
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
