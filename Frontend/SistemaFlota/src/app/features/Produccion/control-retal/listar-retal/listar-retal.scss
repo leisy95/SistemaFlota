@@ -29,6 +29,16 @@
     font-size: 14px;
 }
 
+/* ACCIONES */
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* BOTÓN ACTUALIZAR */
+
 .btn-actualizar {
     display: flex;
     align-items: center;
@@ -46,6 +56,39 @@
     &:hover {
         background: #456f25;
         transform: translateY(-1px);
+    }
+}
+
+/* BOTÓN EXPORTAR PDF */
+
+.btn-exportar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 9px;
+    background: var(--verde-principal);
+    color: var(--blanco);
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+
+    i {
+        color: #a93226;
+    }
+
+    &:hover {
+        background: var(--verde-oscuro);
+        color: var(--blanco);
+        transform: translateY(-1px);
+    }
+
+    &:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+        transform: none;
     }
 }
 
@@ -402,13 +445,20 @@
         border-radius: 15px;
     }
 
-    .page-header h2 {
-        font-size: 23px;
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 20px;
     }
 
-    .page-header p {
+    .header-actions {
+        width: 100%;
+    }
+
+    .header-actions button {
+        flex: 1;
+        padding: 11px 10px;
         font-size: 13px;
-        line-height: 1.5;
     }
 
     .btn-actualizar {

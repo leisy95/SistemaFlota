@@ -123,4 +123,27 @@ export class ListarRetal implements OnInit {
 
     return `${inicio} - ${fin} de ${this.totalRegistros}`;
   }
+
+  // Exportar moviminetos retal a pdf
+  exportarPdf(): void {
+
+    this.movimientoRetalService.exportarPdf(this.filtros)
+      .subscribe({
+        next: (pdf: Blob) => {
+
+          const url = window.URL.createObjectURL(pdf);
+
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = 'Movimientos_Retal.pdf';
+
+          enlace.click();
+
+          window.URL.revokeObjectURL(url);
+        },
+        error: (error) => {
+          console.error('Error al exportar PDF:', error);
+        }
+      });
+  }
 }

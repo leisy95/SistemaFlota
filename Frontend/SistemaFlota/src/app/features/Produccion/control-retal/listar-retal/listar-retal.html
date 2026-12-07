@@ -7,10 +7,19 @@
             <p>Consulta y seguimiento de los movimientos registrados en producción.</p>
         </div>
 
-        <button class="btn-actualizar" (click)="cargarMovimientos()">
-            <i class="fas fa-sync-alt"></i>
-            Actualizar
-        </button>
+        <div class="header-actions">
+
+            <button class="btn-exportar" (click)="exportarPdf()">
+                <i class="fas fa-file-pdf"></i>
+                Exportar PDF
+            </button>
+
+            <button class="btn-actualizar" (click)="cargarMovimientos()">
+                <i class="fas fa-sync-alt"></i>
+                Actualizar
+            </button>
+
+        </div>
     </div>
 
     <!-- FILTROS -->

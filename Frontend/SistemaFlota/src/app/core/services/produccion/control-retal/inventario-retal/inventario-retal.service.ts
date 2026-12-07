@@ -42,4 +42,33 @@ export class InventarioRetalService {
             { params }
         );
     }
+
+    // EXPORTAR INVENTARIO A PDF
+    exportarPdf(
+        filtros: ConsultarInventarioRetal
+    ): Observable<Blob> {
+
+        let params = new HttpParams();
+
+        if (filtros.material) {
+            params = params.set('Material', filtros.material);
+        }
+
+        if (filtros.densidad) {
+            params = params.set('Densidad', filtros.densidad);
+        }
+
+        if (filtros.color) {
+            params = params.set('Color', filtros.color);
+        }
+
+        if (filtros.estado) {
+            params = params.set('Estado', filtros.estado);
+        }
+
+        return this.http.get(`${this.apiUrl}/pdf`, {
+            params,
+            responseType: 'blob'
+        });
+    }
 }

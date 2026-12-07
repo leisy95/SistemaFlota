@@ -79,4 +79,52 @@ export class MovimientoRetalService {
             { params }
         );
     }
+
+    // Exportar movimientos de retal a PDF
+    exportarPdf(
+        filtros: ConsultarMovimientosRetal
+    ): Observable<Blob> {
+
+        let params = new HttpParams();
+
+        if (filtros.numeroOrden != null) {
+            params = params.set('numeroOrden', filtros.numeroOrden);
+        }
+
+        if (filtros.proceso?.trim()) {
+            params = params.set('proceso', filtros.proceso.trim());
+        }
+
+        if (filtros.referencia?.trim()) {
+            params = params.set('referencia', filtros.referencia.trim());
+        }
+
+        if (filtros.nombreOperario?.trim()) {
+            params = params.set('nombreOperario', filtros.nombreOperario.trim());
+        }
+
+        if (filtros.turno?.trim()) {
+            params = params.set('turno', filtros.turno.trim());
+        }
+
+        if (filtros.usuarioRegistro?.trim()) {
+            params = params.set('usuarioRegistro', filtros.usuarioRegistro.trim());
+        }
+
+        if (filtros.fechaInicio) {
+            params = params.set('fechaInicio', filtros.fechaInicio);
+        }
+
+        if (filtros.fechaFin) {
+            params = params.set('fechaFin', filtros.fechaFin);
+        }
+
+        return this.http.get(
+            `${this.apiUrl}/exportar-pdf`,
+            {
+                params,
+                responseType: 'blob'
+            }
+        );
+    }
 }

@@ -7,10 +7,17 @@
             <p>Consulta y seguimiento de las existencias de retal en bodega.</p>
         </div>
 
-        <button class="btn-actualizar" (click)="cargarInventario()">
-            <i class="fas fa-sync-alt"></i>
-            Actualizar
-        </button>
+        <div class="header-actions">
+            <button type="button" class="btn-actualizar" (click)="cargarInventario()" [disabled]="cargando">
+                <i class="fas fa-sync-alt"></i>
+                Actualizar
+            </button>
+
+            <button type="button" class="btn-exportar" (click)="exportarPdf()" [disabled]="cargando">
+                <i class="fa-solid fa-file-pdf"></i>
+                Exportar PDF
+            </button>
+        </div>
     </div>
 
     <!-- FILTROS -->

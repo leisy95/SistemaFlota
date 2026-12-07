@@ -119,4 +119,24 @@ export class ListarInventario implements OnInit {
 
     return `${inicio} - ${fin} de ${this.totalRegistros}`;
   }
+
+  // Exportar pdf
+  exportarPdf(): void {
+    this.inventarioService.exportarPdf(this.filtros)
+      .subscribe({
+        next: (pdf: Blob) => {
+          const url = window.URL.createObjectURL(pdf);
+
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = 'InventarioRetal.pdf';
+          enlace.click();
+
+          window.URL.revokeObjectURL(url);
+        },
+        error: (error) => {
+          console.error('Error al exportar el PDF:', error);
+        }
+      });
+  }
 }

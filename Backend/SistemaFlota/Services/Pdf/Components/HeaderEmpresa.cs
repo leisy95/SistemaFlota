@@ -1,4 +1,5 @@
-﻿using QuestPDF.Fluent;
+﻿
+using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using SistemaFlota.Services.Pdf.Styles;
@@ -17,7 +18,13 @@ namespace SistemaFlota.Services.Pdf.Components
             string numeroDocumento)
         {
             container
-                .Background(PdfColors.VerdePrincipal)
+                .BackgroundLinearGradient(
+                    0,
+                    new[]
+                    {
+                        Color.FromHex(PdfColors.VerdePrincipal),
+                        Color.FromHex(PdfColors.VerdeOscuro)
+                    })
                 .Padding(15)
                 .Row(row =>
                 {
@@ -44,10 +51,9 @@ namespace SistemaFlota.Services.Pdf.Components
                             }
                         });
 
-                    // SEPARACIÓN
                     row.ConstantItem(18);
 
-                    // INFORMACIÓN EMPRESA
+                    // INFORMACIÓN DE LA EMPRESA
                     row.RelativeItem()
                         .AlignMiddle()
                         .Column(col =>
@@ -94,47 +100,59 @@ namespace SistemaFlota.Services.Pdf.Components
                                 .FontColor(Colors.White);
                         });
 
-                    // SEPARACIÓN
                     row.ConstantItem(18);
 
-                    // INFORMACIÓN DEL DOCUMENTO
-                    row.ConstantItem(115)
+                    // PANEL DEL DOCUMENTO
+                    row.ConstantItem(150)
                         .Background(Colors.White)
                         .CornerRadius(7)
-                        .Padding(9)
+                        .Padding(10)
                         .AlignMiddle()
                         .Column(col =>
                         {
                             col.Spacing(6);
 
+                            // CATEGORÍA / CÓDIGO
                             col.Item()
                                 .AlignCenter()
-                                .Text(codigoFormato)
-                                .FontSize(8)
-                                .Bold()
-                                .FontColor(PdfColors.AzulOscuro);
-
-                            col.Item()
-                                .AlignCenter()
-                                .Text(tituloDocumento.ToUpper())
-                                .FontSize(11)
+                                .Text(string.IsNullOrWhiteSpace(codigoFormato)
+                                    ? "GECOBAGS"
+                                    : codigoFormato.ToUpper())
+                                .FontSize(9)
                                 .Bold()
                                 .FontColor(PdfColors.VerdePrincipal);
-
-                            col.Item()
-                                .AlignCenter()
-                                .Text(fechaFormato)
-                                .FontSize(8)
-                                .FontColor(PdfColors.AzulOscuro);
 
                             col.Item()
                                 .LineHorizontal(1)
                                 .LineColor(PdfColors.GrisClaro);
 
+                            // TÍTULO DEL DOCUMENTO
+                            col.Item()
+                                .AlignCenter()
+                                .Text(tituloDocumento.ToUpper())
+                                .FontSize(10)
+                                .Bold()
+                                .FontColor(PdfColors.AzulOscuro);
+
+                            // FECHA (SI EXISTE)
+                            if (!string.IsNullOrWhiteSpace(fechaFormato))
+                            {
+                                col.Item()
+                                    .AlignCenter()
+                                    .Text(fechaFormato)
+                                    .FontSize(8)
+                                    .FontColor(PdfColors.AzulOscuro);
+                            }
+
+                            col.Item()
+                                .LineHorizontal(1)
+                                .LineColor(PdfColors.GrisClaro);
+
+                            // NÚMERO / TOTAL
                             col.Item()
                                 .AlignCenter()
                                 .Text(numeroDocumento)
-                                .FontSize(12)
+                                .FontSize(13)
                                 .Bold()
                                 .FontColor(PdfColors.AzulOscuro);
                         });

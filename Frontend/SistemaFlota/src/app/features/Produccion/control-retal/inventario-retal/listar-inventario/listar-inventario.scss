@@ -3,8 +3,6 @@
     padding: 24px;
 }
 
-/* HEADER */
-
 .page-header {
     display: flex;
     justify-content: space-between;
@@ -29,7 +27,17 @@
     font-size: 14px;
 }
 
-.btn-actualizar {
+/* BOTONES DEL HEADER */
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-actualizar,
+.btn-exportar {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -37,15 +45,34 @@
     padding: 12px 20px;
     border: none;
     border-radius: 9px;
-    background: var(--verde-oscuro);
     color: var(--blanco);
     font-weight: 700;
     cursor: pointer;
     transition: .2s;
 
-    &:hover {
-        background: #456f25;
+    &:hover:not(:disabled) {
         transform: translateY(-1px);
+    }
+
+    &:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+}
+
+.btn-actualizar {
+    background: var(--verde-oscuro);
+
+    &:hover:not(:disabled) {
+        background: #456f25;
+    }
+}
+
+.btn-exportar {
+    background: #c0392b;
+
+    &:hover:not(:disabled) {
+        background: #a93226;
     }
 }
 
@@ -412,9 +439,15 @@
     .page-header {
         flex-direction: column;
         align-items: stretch;
-        gap: 15px;
         padding: 20px;
-        border-radius: 15px;
+    }
+
+    .header-actions {
+        width: 100%;
+    }
+
+    .header-actions button {
+        flex: 1;
     }
 
     .page-header h2 {

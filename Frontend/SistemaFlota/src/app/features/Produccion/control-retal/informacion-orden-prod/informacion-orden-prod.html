@@ -250,11 +250,11 @@
     <!-- FOOTER -->
     <div class="modal-footer">
 
-        <button type="button" class="btn-cerrar" (click)="cerrar()">
+        <button type="button" class="btn-cancelar" (click)="cerrar()">
             Cancelar
         </button>
 
-        <button type="button" class="btn-guardar" (click)="guardarInformacion()"
+        <button type="button" class="btn-agregar" (click)="guardarInformacion()"
             [disabled]="guardando || !puedeGuardar">
 
             <i class="fa-solid" [ngClass]="guardando ? 'fa-spinner fa-spin' : 'fa-floppy-disk'">
