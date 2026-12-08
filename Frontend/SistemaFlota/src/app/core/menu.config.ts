@@ -324,7 +324,8 @@ export const MENU_MODULOS: MenuItem[] = [
         label: 'Inventario General',
         icon: 'fa-solid fa-warehouse',
         ruta: '/costos/inventario-general',
-        modulo: 'costos'
+        modulo: 'costos',
+        permiso: 'inventario'
     },
 
     {
