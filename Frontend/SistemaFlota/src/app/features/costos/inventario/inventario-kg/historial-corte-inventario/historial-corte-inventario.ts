@@ -48,13 +48,20 @@ export class HistorialCorteInventario implements OnInit {
         this.dialog.open(DetalleCorteInventario, {
           width: '1000px',
           maxWidth: '95vw',
+          height: 'auto',
+          maxHeight: '85vh',
+          panelClass: 'dialogo-detalle-corte',
           data: data
         });
       },
       error: (err) => {
         console.error(err);
-        this.toastr.error('No se pudo cargar el detalle del corte', 'Error');
+        this.toastr.error(
+          'No se pudo cargar el detalle del corte',
+          'Error'
+        );
       }
     });
   }
+
 }

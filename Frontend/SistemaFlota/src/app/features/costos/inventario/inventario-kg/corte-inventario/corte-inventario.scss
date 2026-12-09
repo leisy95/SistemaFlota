@@ -59,6 +59,43 @@
     }
 }
 
+// ACCIONES DEL ENCABEZADO
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-shrink: 0;
+}
+
+// BOTÓN HISTORIAL
+.btn-historial {
+    height: 42px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--verde-oscuro);
+    border-radius: 10px;
+    background: var(--blanco);
+    color: var(--verde-oscuro);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+    white-space: nowrap;
+
+    i {
+        font-size: 15px;
+    }
+
+    &:hover {
+        background: var(--verde-oscuro);
+        color: white;
+        box-shadow: 0 3px 8px var(--gris-medio);
+    }
+}
+
 .table-container {
     max-height: 550px;
     overflow-y: auto;
@@ -72,7 +109,7 @@ table {
     min-width: 750px;
 }
 
-// filtros
+// FILTROS
 .filtros {
     display: flex;
     align-items: flex-end;
@@ -201,11 +238,11 @@ input {
     background: white;
 }
 
+// TABLET
 @media(max-width: 768px) {
     .modal {
-
         width: 95vw;
-        border-radius: 15px
+        border-radius: 15px;
     }
 
     .header {
@@ -218,11 +255,20 @@ input {
         p {
             font-size: 13px;
         }
+    }
 
+    .header-actions {
+        gap: 8px;
+    }
+
+    .btn-historial {
+        padding: 0 10px;
+        font-size: 12px;
+        height: 38px;
     }
 
     .table-container {
-        padding: 10 15px;
+        padding: 10px 15px;
         max-height: 400px;
         overflow-x: auto;
     }
@@ -241,6 +287,7 @@ input {
     }
 }
 
+// MÓVIL
 @media(max-width: 480px) {
 
     .modal {
@@ -250,12 +297,15 @@ input {
         border-radius: 0;
     }
 
-
     .header {
         padding: 18px 15px;
 
         h2 {
             font-size: 16px;
+        }
+
+        p {
+            font-size: 12px;
         }
 
         .close {
@@ -264,9 +314,42 @@ input {
         }
     }
 
+    .header-actions {
+        gap: 6px;
+    }
+
+    .btn-historial {
+        padding: 0 8px;
+        font-size: 11px;
+        height: 34px;
+
+        i {
+            font-size: 12px;
+        }
+    }
+
     .table-container {
         padding: 0 10px;
         max-height: calc(100vh - 220px);
+        overflow-x: auto;
+    }
+
+    table {
+        min-width: 700px;
+    }
+
+    .filtros {
+        flex-wrap: wrap;
+        padding: 15px;
+        gap: 10px;
+    }
+
+    .filtro {
+        min-width: 100%;
+    }
+
+    .btn-limpiar {
+        width: 100%;
     }
 
     .footer {
@@ -274,7 +357,8 @@ input {
         padding: 15px;
     }
 
-    .btn {
+    .btn-cancelar,
+    .btn-agregar {
         width: 100%;
     }
 }

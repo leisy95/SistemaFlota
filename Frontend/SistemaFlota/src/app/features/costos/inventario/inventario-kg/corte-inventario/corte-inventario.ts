@@ -1,13 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, Inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { CorteInventarioService } from '../../../../../core/services/costos/inventario/cortesinventario/corteinventario.service';
 import {
   FiltrosCorteInventario,
   InventarioCorte
 } from '../../../../../core/models/costos/inventario/cortesinventario/corteinventario.models';
+import { HistorialCorteInventario } from '../historial-corte-inventario/historial-corte-inventario';
 
 @Component({
   selector: 'app-corte-inventario',
@@ -35,6 +36,7 @@ export class CorteInventario implements OnInit {
     private toastr: ToastrService,
     private corteService: CorteInventarioService,
     private dialogRef: MatDialogRef<CorteInventario>,
+    private dialog: MatDialog,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) { }
 
@@ -160,9 +162,18 @@ export class CorteInventario implements OnInit {
     });
   }
 
+
   guardar(): void {
+    if (this.itemsFiltrados.length === 0) {
+      this.toastr.warning(
+        'No hay materiales para guardar en el corte',
+        'Aviso'
+      );
+      return;
+    }
+
     const dto = {
-      detalles: this.items.map(item => ({
+      detalles: this.itemsFiltrados.map(item => ({
         materialId: item.materialId,
         color: item.color,
         conteo: item.conteo
@@ -184,6 +195,13 @@ export class CorteInventario implements OnInit {
 
         this.toastr.error(mensaje, 'Error');
       }
+    });
+  }
+
+  historialCortes(): void {
+    this.dialog.open(HistorialCorteInventario, {
+      width: '1000px',
+      maxWidth: '95vw'
     });
   }
 

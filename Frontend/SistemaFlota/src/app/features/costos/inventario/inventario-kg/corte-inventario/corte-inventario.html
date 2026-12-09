@@ -9,9 +9,16 @@
             <p>Ingrese el conteo físico de cada item</p>
         </div>
 
-        <button class="close" (click)="cerrarModal()">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
+        <div class="header-actions">
+            <button class="btn-historial" (click)="historialCortes()">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                Historial de cortes
+            </button>
+
+            <button class="close" (click)="cerrarModal()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
     </div>
 
     <div class="filtros">

@@ -1,8 +1,15 @@
 <div class="modal">
+
     <div class="header">
         <div>
-            <h2><i class="fa-solid fa-boxes-stacked"></i> Detalle del Corte de Inventario</h2>
-            <p>Fecha: {{ data.fecha | date:'dd/MM/yyyy HH:mm' }} · Usuario: {{ data.usuario }}</p>
+            <h2>
+                <i class="fa-solid fa-boxes-stacked"></i>
+                Detalle del Corte de Inventario
+            </h2>
+            <p>
+                Fecha: {{ data.fecha | date:'dd/MM/yyyy HH:mm' }}
+                · Usuario: {{ data.usuario }}
+            </p>
         </div>
 
         <button class="close" (click)="cerrar()">
@@ -44,4 +51,5 @@
             Cerrar
         </button>
     </div>
+
 </div>

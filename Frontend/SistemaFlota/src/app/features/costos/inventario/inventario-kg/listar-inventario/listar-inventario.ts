@@ -324,13 +324,6 @@ export class ListarInventario {
 
   }
 
-  historialCortes(): void {
-    this.dialog.open(HistorialCorteInventario, {
-      width: '1000px',
-      maxWidth: '95vw'
-    });
-  }
-
   cambiarPagina(pagina: number): void {
 
     if (pagina < 1 || pagina > this.totalPaginas) return;
