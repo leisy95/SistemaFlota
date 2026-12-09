@@ -14,9 +14,9 @@
         </div>
 
         <div class="acciones-exportar">
-            <button class="btn-excel" type="button" (click)="exportarCSV()" [disabled]="!movimientos.length">
-                <i class="fa-solid fa-file-csv"></i>
-                Exportar CSV
+            <button type="button" class="btn-excel" (click)="exportarExcel()" [disabled]="cargando">
+                <i class="fa-solid fa-file-excel"></i>
+                {{ cargando ? 'Generando...' : 'Exportar Excel' }}
             </button>
 
             <button class="btn-agregar" type="button" (click)="exportarPDF()"

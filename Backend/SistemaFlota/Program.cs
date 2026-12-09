@@ -57,6 +57,7 @@ using SistemaFlota.Services.InformacionKasoft.OrdenesProduccion;
 using SistemaFlota.Services.InventarioBodega;
 using SistemaFlota.Services.InventarioBodega.Clientes;
 using SistemaFlota.Services.InventarioBodega.DashboardBodega;
+using SistemaFlota.Services.InventarioBodega.DashboardBodega.MovimientoInventarioExcel;
 using SistemaFlota.Services.InventarioBodega.DashboardBodega.MovimientosInventarioPdf;
 using SistemaFlota.Services.InventarioBodega.EntradasBodega;
 using SistemaFlota.Services.InventarioBodega.EntradasBodega.EntradasInventarioPdf;
@@ -280,6 +281,8 @@ builder.Services.AddScoped<IMovimientoProductoService, MovimientoProductoService
 builder.Services.AddScoped<IMovimientosInventarioService, MovimientosInventarioService>();
 builder.Services.AddScoped<IMovimientosInventarioPdfService,
     MovimientosInventarioPdfService>();
+builder.Services.AddScoped<IMovimientosInventarioExcelService,
+    MovimientosInventarioExcelService>();
 builder.Services.AddScoped<IClienteBodegaService, ClienteBodegaService>();
 builder.Services.AddScoped<IInventarioBodegaService, InventarioBodegaService>();
 builder.Services.AddScoped<IEntradaInventarioService, EntradaInventarioService>();

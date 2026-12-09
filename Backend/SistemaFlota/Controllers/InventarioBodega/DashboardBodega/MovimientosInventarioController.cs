@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaFlota.Authorization;
 using SistemaFlota.DTOs.InventarioBodega.DashboardBodega;
 using SistemaFlota.Services.InventarioBodega.DashboardBodega;
+using SistemaFlota.Services.InventarioBodega.DashboardBodega.MovimientoInventarioExcel;
 using SistemaFlota.Services.InventarioBodega.DashboardBodega.MovimientosInventarioPdf;
 
 namespace SistemaFlota.Controllers.InventarioBodega.DashboardBodega
@@ -14,13 +15,16 @@ namespace SistemaFlota.Controllers.InventarioBodega.DashboardBodega
     {
         private readonly IMovimientosInventarioService _service;
         private readonly IMovimientosInventarioPdfService _pdfService;
+        private readonly IMovimientosInventarioExcelService _excelService;
 
         public MovimientosInventarioController(
             IMovimientosInventarioService service,
-            IMovimientosInventarioPdfService pdfService)
+            IMovimientosInventarioPdfService pdfService,
+            IMovimientosInventarioExcelService excelService)
         {
             _service = service;
             _pdfService = pdfService;
+            _excelService = excelService;
         }
 
         // LISTAR MOVIMIENTOS
@@ -82,6 +86,38 @@ namespace SistemaFlota.Controllers.InventarioBodega.DashboardBodega
                     new
                     {
                         mensaje = "Error al generar el PDF de movimientos.",
+                        detalle = ex.Message
+                    }
+                );
+            }
+        }
+
+        // GENERAR EXCEL DE MOVIMIENTOS FILTRADOS
+        [HttpGet("exportar-excel")]
+        [Permiso("historial-movimientos-bodega", "ver")]
+        public async Task<IActionResult> ExportarExcel(
+            [FromQuery] MovimientoInventarioFiltroDto filtros)
+        {
+            try
+            {
+                var excel = await _excelService.ExportarExcelAsync(filtros);
+
+                var nombreArchivo =
+                    $"Movimientos_Inventario_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+
+                return File(
+                    excel,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    nombreArchivo
+                );
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(
+                    500,
+                    new
+                    {
+                        mensaje = "Error al generar el Excel de movimientos.",
                         detalle = ex.Message
                     }
                 );

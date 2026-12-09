@@ -208,60 +208,6 @@ export class DashboardBodega implements OnInit {
     });
   }
 
-  // Exportar los movimientos de la página actual
-  exportarCSV(): void {
-    if (!this.movimientos.length) {
-      return;
-    }
-
-    const encabezados = [
-      'Referencia',
-      'Referencia peso',
-      'Tipo',
-      'Peso',
-      'Fecha',
-      'Usuario',
-      'Cliente',
-      'Referencia impresa',
-      'Observación'
-    ];
-
-    const filas = this.movimientos.map(m => [
-      m.referencia,
-      m.referenciaPeso,
-      this.obtenerNombreTipo(m.tipo),
-      m.peso,
-      m.fecha,
-      m.usuario,
-      m.cliente || '',
-      m.referenciaImpresa || '',
-      m.observacion || ''
-    ]);
-
-    const contenido = [
-      encabezados,
-      ...filas
-    ].map(fila =>
-      fila.map(valor =>
-        `"${String(valor ?? '').replace(/"/g, '""')}"`
-      ).join(';')
-    ).join('\n');
-
-    const blob = new Blob(
-      ['\uFEFF' + contenido],
-      { type: 'text/csv;charset=utf-8;' }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const enlace = document.createElement('a');
-
-    enlace.href = url;
-    enlace.download = 'movimientos-inventario.csv';
-    enlace.click();
-
-    URL.revokeObjectURL(url);
-  }
-
   // Exportar PDF
   exportarPDF(): void {
 
@@ -314,6 +260,52 @@ export class DashboardBodega implements OnInit {
 
         this.error = 'No fue posible generar el PDF de movimientos.';
 
+        this.cargando = false;
+      }
+
+    });
+  }
+
+  // Exportar Excel
+  exportarExcel(): void {
+
+    const filtros: MovimientoInventarioFiltros = {
+      fechaInicio: this.fechaInicio || undefined,
+      fechaFin: this.fechaFin || undefined,
+      tipo: this.filtroTipo || undefined,
+      referencia: this.buscar.trim() || undefined,
+      usuario: this.buscarUsuario.trim() || undefined,
+      cliente: this.buscarCliente.trim() || undefined
+    };
+
+    this.cargando = true;
+    this.error = '';
+
+    this.movimientosService.exportarExcel(filtros).subscribe({
+
+      next: (archivo: Blob) => {
+
+        const url = window.URL.createObjectURL(archivo);
+
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `Movimientos_Inventario_${new Date()
+          .toISOString()
+          .slice(0, 10)}.xlsx`;
+
+        document.body.appendChild(enlace);
+        enlace.click();
+        document.body.removeChild(enlace);
+
+        window.URL.revokeObjectURL(url);
+
+        this.cargando = false;
+      },
+
+      error: (error) => {
+        console.error('Error al exportar Excel:', error);
+
+        this.error = 'No fue posible generar el Excel de movimientos.';
         this.cargando = false;
       }
 

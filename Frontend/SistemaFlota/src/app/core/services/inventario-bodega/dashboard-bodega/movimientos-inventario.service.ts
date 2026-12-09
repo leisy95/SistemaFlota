@@ -92,6 +92,53 @@ export class MovimientosInventarioService {
         );
     }
 
+    // Generar Excel de movimientos filtrados
+    exportarExcel(
+        filtros: MovimientoInventarioFiltros
+    ): Observable<Blob> {
+
+        let params = new HttpParams();
+
+        if (filtros.fechaInicio) {
+            params = params.set('fechaInicio', filtros.fechaInicio);
+        }
+
+        if (filtros.fechaFin) {
+            params = params.set('fechaFin', filtros.fechaFin);
+        }
+
+        if (filtros.referencia?.trim()) {
+            params = params.set('referencia', filtros.referencia.trim());
+        }
+
+        if (filtros.usuario?.trim()) {
+            params = params.set('usuario', filtros.usuario.trim());
+        }
+
+        if (filtros.cliente?.trim()) {
+            params = params.set('cliente', filtros.cliente.trim());
+        }
+
+        if (filtros.tipo?.trim()) {
+            params = params.set('tipo', filtros.tipo.trim());
+        }
+
+        if (filtros.referenciaImpresa?.trim()) {
+            params = params.set(
+                'referenciaImpresa',
+                filtros.referenciaImpresa.trim()
+            );
+        }
+
+        return this.http.get(
+            `${this.apiUrl}/exportar-excel`,
+            {
+                params,
+                responseType: 'blob'
+            }
+        );
+    }
+
     // Registrar movimiento
     registrarMovimiento(
         movimiento: MovimientoInventarioRequest
