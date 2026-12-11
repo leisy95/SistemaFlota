@@ -1,0 +1,180 @@
+<div class="page-container">
+
+    <!-- ENCABEZADO -->
+    <div class="header-card">
+        <div class="header-info">
+            <h2>
+                <i class="fa-solid fa-file-arrow-up"></i>
+                Subir Plano Mecánico
+            </h2>
+            <p>Registra un nuevo plano mecánico para su posterior liberación.</p>
+        </div>
+
+        <button class="btn-regresar" type="button" (click)="regresar()">
+            <i class="fa-solid fa-arrow-left"></i>
+            Volver
+        </button>
+    </div>
+
+    <!-- CONTENEDOR DE DOS COLUMNAS EN PC -->
+    <div class="main-columns">
+
+        <!-- COLUMNA IZQUIERDA: INFORMACIÓN -->
+        <div class="form-card">
+            <div class="section-title">
+                <i class="fa-solid fa-circle-info"></i>
+                <h3>Información del plano</h3>
+            </div>
+
+            <div class="form-grid">
+
+                <!-- CLIENTES -->
+                <div class="form-group full-width">
+                    <label>Clientes <span class="required">*</span></label>
+
+                    <div class="input-add">
+                        <input type="text" [(ngModel)]="nuevoCliente" name="nuevoCliente"
+                            placeholder="Ingrese el nombre del cliente" (keyup.enter)="agregarCliente()">
+
+                        <button type="button" class="btn-agregar" (click)="agregarCliente()">
+                            <i class="fa-solid fa-plus"></i>
+                            Agregar
+                        </button>
+                    </div>
+
+                    <div class="clientes-lista" *ngIf="clientes.length > 0">
+                        <div class="cliente-tag" *ngFor="let cliente of clientes; let i = index">
+                            <span>{{ cliente }}</span>
+                            <button type="button" (click)="eliminarCliente(i)" title="Eliminar cliente">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <small class="help-text">
+                        Puedes asociar el mismo plano a varios clientes.
+                    </small>
+                </div>
+
+                <!-- MEDIDA -->
+                <div class="form-group">
+                    <label>Medida <span class="required">*</span></label>
+                    <input type="text" [(ngModel)]="medida" name="medida" placeholder="Ej. 300 x 450 mm">
+                </div>
+
+                <!-- PALABRA CLAVE / REFERENCIA -->
+                <div class="form-group">
+                    <label>Palabra clave / Referencia <span class="required">*</span></label>
+                    <input type="text" [(ngModel)]="palabraClave" name="palabraClave"
+                        placeholder="Ej. #VGS o 2R0NE9005">
+                </div>
+
+                <!-- PERFORACIONES -->
+                <div class="form-group">
+                    <label>Perforaciones</label>
+                    <input type="number" min="0" [(ngModel)]="perforaciones" name="perforaciones"
+                        placeholder="Cantidad">
+                </div>
+
+                <!-- DIÁMETRO -->
+                <div class="form-group">
+                    <label>Diámetro</label>
+                    <input type="text" [(ngModel)]="diametro" name="diametro" placeholder="Ej. 6 mm">
+                </div>
+
+                <!-- OBSERVACIONES -->
+                <div class="form-group full-width">
+                    <label>Observaciones para el operario</label>
+                    <textarea [(ngModel)]="observacion" name="observacion" rows="4"
+                        placeholder="Ej: Perforar a 2 cm del borde superior..."></textarea>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: ARCHIVOS, ALERTA Y ACCIONES -->
+        <div class="form-card right-column">
+            <div class="section-title">
+                <i class="fa-solid fa-paperclip"></i>
+                <h3>Archivos y vigencia</h3>
+            </div>
+
+            <!-- ARCHIVO PRINCIPAL (OPERARIO) -->
+            <div class="form-group">
+                <label>Plano para el operario (PDF o imagen) <span class="required">*</span></label>
+
+                <div class="upload-container" *ngIf="!archivo" [class.dragging]="isDragging"
+                    (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+
+                    <input type="file" id="archivoPlano" hidden accept=".pdf,.png,.jpg,.jpeg,.dwg,.dxf"
+                        (change)="seleccionarArchivo($event)">
+
+                    <label for="archivoPlano" class="upload-area">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p>Arrastre el archivo aquí o <span class="link-buscar">búsquelo en el equipo</span></p>
+                        <small>PDF, PNG, JPG, DWG o DXF · máximo 10 MB</small>
+                    </label>
+                </div>
+
+                <div class="archivo-seleccionado" *ngIf="archivo">
+                    <div class="archivo-icono">
+                        <i class="fa-solid fa-file-lines"></i>
+                    </div>
+
+                    <div class="archivo-info">
+                        <strong>{{ archivo.name }}</strong>
+                        <small>{{ (archivo.size / 1024 / 1024) | number:'1.2-2' }} MB</small>
+                    </div>
+
+                    <button type="button" class="btn-quitar" (click)="quitarArchivo()" title="Quitar archivo">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ARCHIVO EXCEL ORIGINAL (OPCIONAL) -->
+            <div class="form-group">
+                <label>Excel original (opcional, solo para quien edita)</label>
+
+                <div class="excel-input-wrapper">
+                    <input type="file" id="archivoExcel" hidden accept=".xlsx,.xls,.csv"
+                        (change)="seleccionarExcel($event)">
+
+                    <label for="archivoExcel" class="excel-selector">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>{{ archivoExcel ? archivoExcel.name : 'Ningún archivo seleccionado' }}</span>
+                    </label>
+
+                    <button *ngIf="archivoExcel" type="button" class="btn-quitar-sm" (click)="quitarExcel()"
+                        title="Quitar Excel">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ALERTA DE VERSIÓN -->
+            <div class="version-alert" *ngIf="versionAnterior">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <p>
+                    Este plano reemplazará la <strong>versión {{ versionAnterior }}</strong> vigente de este cliente y
+                    referencia. La anterior queda guardada en el historial.
+                </p>
+            </div>
+
+            <!-- ACCIONES -->
+            <div class="actions-inline">
+                <button class="btn-cancelar" type="button" (click)="regresar()">
+                    Cancelar
+                </button>
+
+                <button class="btn-guardar" type="button" (click)="guardarPlano()">
+                    <i class="fa-solid fa-check"></i>
+                    Guardar y dejar vigente
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

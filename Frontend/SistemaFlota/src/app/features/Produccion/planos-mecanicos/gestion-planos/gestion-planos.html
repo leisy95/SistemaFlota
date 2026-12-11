@@ -1,0 +1,218 @@
+<div class="page-container">
+
+    <!-- HEADER -->
+    <section class="header-card">
+        <div>
+            <h1>Gestión de planos mecánicos</h1>
+            <p>Cada cliente y referencia tiene un plano vigente; las versiones anteriores quedan guardadas.</p>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn-consultar" (click)="consultarOperario()">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Consulta Operario
+            </button>
+
+            <button class="btn-agregar" (click)="nuevoPlano()">
+                <i class="fa-solid fa-plus"></i>
+                Subir plano
+            </button>
+        </div>
+    </section>
+
+    <!-- CARDS RESUMEN -->
+    <section class="stats-container">
+
+        <div class="stat-card">
+            <div class="stat-icon total">
+                <i class="fa-solid fa-file-lines"></i>
+            </div>
+            <div class="stat-content">
+                <span>Total Planos</span>
+                <strong>{{ totalPlanos }}</strong>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon liberado">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div class="stat-content">
+                <span>Vigentes / Liberados</span>
+                <strong>{{ totalLiberados }}</strong>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon borrador">
+                <i class="fa-solid fa-file-pen"></i>
+            </div>
+            <div class="stat-content">
+                <span>Borradores</span>
+                <strong>{{ totalBorradores }}</strong>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon anterior">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <div class="stat-content">
+                <span>Versiones Anteriores</span>
+                <strong>{{ totalAnteriores }}</strong>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- FILTROS (SE MANTIENEN IGUAL) -->
+    <section class="filter-card">
+
+        <div class="field">
+            <label>Buscar Plano</label>
+
+            <div class="input-icon">
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input type="text" placeholder="Cliente, referencia, medida o palabra clave..." [(ngModel)]="buscar"
+                    (ngModelChange)="pagina = 1; cargar()">
+            </div>
+        </div>
+
+        <div class="field">
+            <label>Estado</label>
+
+            <select [(ngModel)]="estadoFiltro" (change)="pagina = 1; cargar()">
+
+                <option value="">Todos</option>
+                <option value="Vigente">Vigente</option>
+                <option value="Liberado">Liberado</option>
+                <option value="Borrador">Borrador</option>
+                <option value="Anterior">Anterior</option>
+
+            </select>
+        </div>
+
+        <button class="btn-filter" (click)="limpiarFiltros()">
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            Limpiar Filtros
+        </button>
+
+    </section>
+
+    <!-- TABLA -->
+    <section class="table-card">
+
+        <h2>Listado de Planos ({{ total }})</h2>
+
+        <div class="tabla">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Referencia</th>
+                        <th>Versión</th>
+                        <th>Estado</th>
+                        <th>Subido por</th>
+                        <th>Fecha</th>
+                        <th>Archivos</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr *ngFor="let item of planos">
+
+                        <td data-label="Cliente">
+                            <div class="clientes">
+                                <span *ngFor="let cliente of item.clientes">
+                                    {{ cliente }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <td data-label="Referencia" class="referencia">
+                            {{ item.referencia }}
+                        </td>
+
+                        <td data-label="Versión">
+                            <span class="version">v{{ item.version }}</span>
+                        </td>
+
+                        <td data-label="Estado">
+                            <span class="badge" [ngClass]="item.estado.toLowerCase()">
+                                {{ item.estado }}
+                            </span>
+                        </td>
+
+                        <td data-label="Subido por">
+                            {{ item.subidoPor }}
+                        </td>
+
+                        <td data-label="Fecha">
+                            {{ item.fecha | date:'dd/MM/yyyy' }}
+                        </td>
+
+                        <td data-label="Archivos">
+                            <span class="archivos-tag">{{ item.archivos }}</span>
+                        </td>
+
+                        <td data-label="Acciones" class="acciones-links">
+                            <button type="button" class="link-accion" (click)="verPlano(item)">
+                                Ver
+                            </button>
+                            <span class="separador">·</span>
+                            <button type="button" class="link-accion" (click)="nuevaVersion(item)">
+                                Nueva versión
+                            </button>
+                        </td>
+
+                    </tr>
+
+                    <tr *ngIf="planos.length === 0">
+                        <td colspan="8" class="sin-registros">
+                            <i class="fa-solid fa-folder-open"></i>
+                            <p>No se encontraron planos.</p>
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- PAGINACIÓN -->
+        <div class="paginacion" *ngIf="total > 0">
+
+            <div class="info">
+                Mostrando {{ registrosInicio }} - {{ registrosFin }}
+                de {{ total }} planos
+            </div>
+
+            <div class="controles">
+
+                <button class="btn-pagina" [disabled]="pagina === 1" (click)="paginaAnterior()">
+                    <i class="fa-solid fa-chevron-left"></i>
+                    Anterior
+                </button>
+
+                <span>
+                    Página {{ pagina }} de {{ totalPaginas }}
+                </span>
+
+                <button class="btn-pagina" [disabled]="pagina >= totalPaginas" (click)="paginaSiguiente()">
+                    Siguiente
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>

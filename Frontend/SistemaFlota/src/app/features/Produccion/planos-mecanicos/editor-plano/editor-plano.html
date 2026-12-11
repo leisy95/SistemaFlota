@@ -1,0 +1,590 @@
+<div class="page-container">
+
+    <!-- ENCABEZADO -->
+    <div class="header-card">
+        <div>
+            <h2>
+                <i class="fa-solid fa-pen-ruler"></i>
+                Diseñar plano
+            </h2>
+            <p>Elija el perforador, haga clic en la bolsa para ponerlo, arrástrelo y fíjelo. Las medidas están en
+                milímetros.</p>
+        </div>
+
+        <button class="btn-regresar" type="button" (click)="cancelar()">
+            <i class="fa-solid fa-arrow-left"></i>
+            Volver a la lista
+        </button>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="editor-layout">
+
+        <!-- COLUMNA IZQUIERDA: LIENZO Y DISTANCIAS -->
+        <div class="columna-lienzo">
+
+            <div class="panel-card lienzo-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Diseño de la bolsa</h3>
+                        <small>Selecciona un perforador y haz clic sobre la bolsa para colocarlo.</small>
+                    </div>
+                    <span class="unidad-badge">Medidas en mm</span>
+                </div>
+
+                <div class="medidas-lienzo">
+                    <span><strong>Ancho:</strong> {{ anchoBolsa }} mm</span>
+                    <span><strong>Largo:</strong> {{ largoBolsa }} mm</span>
+                </div>
+
+                <div class="lienzo-scroll">
+                    <div class="bolsa-lienzo" [style.aspect-ratio]="anchoBolsa + ' / ' + largoBolsa"
+                        (click)="colocarPerforacion($event)" (pointermove)="moverPerforacion($event)"
+                        (pointerup)="finalizarArrastre()" (pointerleave)="finalizarArrastre()">
+
+                        <!-- IMAGEN DEL ARTE -->
+                        <img *ngIf="mostrarArte && arteUrl" class="imagen-arte" [src]="arteUrl"
+                            [style.opacity]="transparenciaArte / 100" alt="Arte de impresión">
+
+                        <!-- FRANJAS DE FUELLE LATERAL -->
+                        <div class="fuelle lateral-izquierdo" *ngIf="fuelleLateral > 0"
+                            [style.width.%]="(fuelleLateral / anchoBolsa) * 100"></div>
+
+                        <div class="fuelle lateral-derecho" *ngIf="fuelleLateral > 0"
+                            [style.width.%]="(fuelleLateral / anchoBolsa) * 100"></div>
+
+                        <!-- FUELLE SUPERIOR -->
+                        <div class="fuelle fuelle-superior" *ngIf="fuelleSuperior > 0"
+                            [style.height.%]="(fuelleSuperior / largoBolsa) * 100"></div>
+
+                        <!-- FUELLE DE FONDO -->
+                        <div class="fuelle fuelle-fondo" *ngIf="fuelleFondo > 0"
+                            [style.height.%]="(fuelleFondo / largoBolsa) * 100"></div>
+
+                        <!-- CINTA -->
+                        <div class="cinta-dibujo" *ngIf="cinta !== 'Sin cinta'"
+                            [class.cinta-seguridad]="cinta === 'Seguridad'"
+                            [class.cinta-pega]="cinta === 'Pega y despega'"
+                            [class.cinta-arriba]="ubicacionCinta === 'Arriba'"
+                            [class.cinta-abajo]="ubicacionCinta === 'Abajo'"
+                            [style.height.%]="(anchoCinta / largoBolsa) * 100" [style.opacity]="0.75"></div>
+
+                        <!-- GANCHO -->
+                        <div class="gancho-dibujo" *ngIf="gancho !== 'Sin gancho'"
+                            [class.gancho-abajo]="gancho === 'Abajo'" [class.gancho-izquierda]="gancho === 'Izquierda'"
+                            [class.gancho-derecha]="gancho === 'Derecha'">
+                            <span>{{ orientacionGancho === 'Derecha' ? '↪' : '↩' }}</span>
+                        </div>
+
+                        <!-- PERFORACIONES -->
+                        <div *ngFor="let p of perforaciones" class="perforacion" [ngClass]="obtenerClasePerforacion(p)"
+                            [ngStyle]="obtenerPosicion(p)" (pointerdown)="iniciarArrastre(p.id, $event)"
+                            (click)="seleccionarPerforacion(p.id, $event)"
+                            [title]="getEtiquetaPerforacion(p) + ' - X: ' + p.x + ' mm / Y: ' + p.y + ' mm'">
+
+                            <span>{{ getEtiquetaPerforacion(p) }}</span>
+                            <i *ngIf="p.fija" class="fa-solid fa-lock"></i>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="leyenda">
+                    <span><i class="leyenda-circular"></i> Circular</span>
+                    <span><i class="leyenda-media"></i> Media luna</span>
+                    <span><i class="leyenda-micro"></i> Microperforado</span>
+                    <span><i class="leyenda-error"></i> Error</span>
+                </div>
+
+                <div class="advertencia" *ngIf="hayAdvertencias">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    Hay perforaciones fuera de la bolsa o que se tocan entre sí.
+                    Corrige las posiciones marcadas en rojo.
+                </div>
+            </div>
+
+            <!-- DISTANCIAS -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Distancias</h3>
+                        <small *ngIf="perforacionSeleccionada">
+                            Perforación {{ perforacionSeleccionada.id }} ·
+                            {{ etiquetaTipoSeleccionado }}
+                        </small>
+                    </div>
+                </div>
+
+                <div class="sin-seleccion" *ngIf="!perforacionSeleccionada">
+                    Selecciona una perforación para consultar sus distancias.
+                </div>
+
+                <ng-container *ngIf="perforacionSeleccionada as p">
+                    <div class="distancias-grid">
+                        <div class="distancia-item">
+                            <span>Izquierda</span>
+                            <strong>{{ obtenerDistancia(p, 'izquierda') }} mm</strong>
+                        </div>
+
+                        <div class="distancia-item">
+                            <span>Derecha</span>
+                            <strong>{{ obtenerDistancia(p, 'derecha') }} mm</strong>
+                        </div>
+
+                        <div class="distancia-item">
+                            <span>Arriba</span>
+                            <strong>{{ obtenerDistancia(p, 'arriba') }} mm</strong>
+                        </div>
+
+                        <div class="distancia-item">
+                            <span>Abajo</span>
+                            <strong>{{ obtenerDistancia(p, 'abajo') }} mm</strong>
+                        </div>
+                    </div>
+
+                    <div *ngIf="distanciasRespectoADemas.length > 0" style="margin-top: 16px; overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid #e2e5e8; text-align: left;">
+                                    <th style="padding: 8px 6px;">Con</th>
+                                    <th style="padding: 8px 6px;">Horizontal</th>
+                                    <th style="padding: 8px 6px;">Vertical</th>
+                                    <th style="padding: 8px 6px;">Entre bordes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let d of distanciasRespectoADemas"
+                                    style="border-bottom: 1px solid #f1f3f5;">
+                                    <td style="padding: 8px 6px;">{{ d.etiqueta }}</td>
+                                    <td style="padding: 8px 6px;">{{ d.horizontal }} mm</td>
+                                    <td style="padding: 8px 6px;">{{ d.vertical }} mm</td>
+                                    <td style="padding: 8px 6px;"><strong>{{ d.entreBordes }} mm</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </ng-container>
+            </div>
+
+            <!-- REVISE ANTES DE MONTAR -->
+            <div class="panel-card" *ngIf="notasAntesDeMontar.length > 0">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Revise antes de montar</h3>
+                        <small>Características y notas visibles para el operario junto al plano.</small>
+                    </div>
+                </div>
+
+                <ul
+                    style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 12px;">
+                    <li *ngFor="let nota of notasAntesDeMontar">{{ nota }}</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- COLUMNA DERECHA: CONFIGURACIÓN -->
+        <div class="columna-configuracion">
+
+            <!-- BOLSA -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Bolsa (sale de la referencia)</h3>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Referencia</label>
+                    <input type="text" [(ngModel)]="referencia" name="referencia"
+                        (ngModelChange)="interpretarReferenciaYDescripcion()">
+                </div>
+
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <input type="text" [(ngModel)]="descripcion" name="descripcion"
+                        (ngModelChange)="interpretarReferenciaYDescripcion()">
+                </div>
+
+                <div class="form-group">
+                    <label>Las medidas están en</label>
+                    <select [(ngModel)]="unidad" name="unidad" (ngModelChange)="interpretarReferenciaYDescripcion()">
+                        <option value="CM">Centímetros (CM)</option>
+                        <option value="MM">Milímetros (MM)</option>
+                    </select>
+                </div>
+
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Ancho plano (mm)</label>
+                        <input type="number" min="1" [(ngModel)]="anchoBolsa" name="anchoBolsa">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Largo plano (mm)</label>
+                        <input type="number" min="1" [(ngModel)]="largoBolsa" name="largoBolsa">
+                    </div>
+                </div>
+
+                <small class="help-text">
+                    Bolsa {{ anchoBolsa / 10 }} × {{ largoBolsa / 10 }} {{ unidad }} · fuelle lateral {{ fuelleLateral
+                    }}
+                    mm · plano de {{ anchoBolsa }} × {{ largoBolsa }} mm (la franja sombreada es el fuelle: ahí la
+                    perforación atraviesa más capas).
+                </small>
+            </div>
+
+            <!-- CARACTERÍSTICAS DE LA BOLSA -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Características de la bolsa</h3>
+                    </div>
+                </div>
+
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Fuelle de fondo (mm)</label>
+                        <input type="number" min="0" [(ngModel)]="fuelleFondo" name="fuelleFondo">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Fuelle superior (mm)</label>
+                        <input type="number" min="0" [(ngModel)]="fuelleSuperior" name="fuelleSuperior">
+                    </div>
+                </div>
+
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Gancho y su orientación</label>
+                        <select [(ngModel)]="gancho" name="gancho">
+                            <option value="Sin gancho">Sin gancho</option>
+                            <option value="Arriba">Arriba</option>
+                            <option value="Abajo">Abajo</option>
+                            <option value="Izquierda">Izquierda</option>
+                            <option value="Derecha">Derecha</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>La curva mira hacia</label>
+                        <select [(ngModel)]="orientacionGancho" name="orientacionGancho">
+                            <option value="Derecha">Derecha</option>
+                            <option value="Izquierda">Izquierda</option>
+                            <option value="Arriba">Arriba</option>
+                            <option value="Abajo">Abajo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Manija o asa</label>
+                        <select [(ngModel)]="asa" name="asa">
+                            <option value="Sin asa">Sin asa</option>
+                            <option value="Loop">Loop (asa flexible)</option>
+                            <option value="Óvalo">Óvalo</option>
+                            <option value="Moneda">Moneda</option>
+                            <option value="Redondo">Redondo</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" *ngIf="asa !== 'Sin asa'">
+                        <label>Distancia al borde superior (mm)</label>
+                        <input type="number" min="0" [(ngModel)]="distanciaAsaBorde" name="distanciaAsaBorde">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Cinta</label>
+                    <select [(ngModel)]="cinta" name="cinta">
+                        <option value="Sin cinta">Sin cinta</option>
+                        <option value="Pega y despega">Pega y despega</option>
+                        <option value="Seguridad">Seguridad</option>
+                    </select>
+                </div>
+
+                <div class="medidas-grid" *ngIf="cinta !== 'Sin cinta'">
+                    <div class="form-group">
+                        <label>Ubicación</label>
+                        <select [(ngModel)]="ubicacionCinta" name="ubicacionCinta">
+                            <option value="Arriba">Arriba</option>
+                            <option value="Abajo">Abajo</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ancho (mm)</label>
+                        <input type="number" min="0" [(ngModel)]="anchoCinta" name="anchoCinta">
+                    </div>
+                </div>
+
+                <div class="form-group" *ngIf="cinta !== 'Sin cinta'">
+                    <label>Al borde (mm)</label>
+                    <input type="number" min="0" [(ngModel)]="distanciaCinta" name="distanciaCinta">
+                </div>
+
+                <small class="help-text">
+                    Todo esto se dibuja en el plano y el operario lo ve junto a las perforaciones.
+                </small>
+            </div>
+
+            <!-- CLIENTES Y PALABRA CLAVE -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Clientes que usan este plano</h3>
+                    </div>
+                </div>
+
+                <div class="clientes-lista" *ngIf="clientes.length > 0">
+                    <span class="cliente-tag" *ngFor="let c of clientes">
+                        {{ c }}
+                        <button type="button" (click)="eliminarCliente(c)" title="Quitar cliente">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </span>
+                </div>
+
+                <label class="help-text">Agregar cliente</label>
+                <div class="input-add">
+                    <input type="text" [(ngModel)]="nuevoCliente" name="nuevoCliente" placeholder="Nombre del cliente"
+                        (keyup.enter)="agregarCliente()">
+                    <button type="button" class="btn-agregar" (click)="agregarCliente()">Agregar</button>
+                </div>
+
+                <small class="help-text" style="margin-bottom: 14px;">
+                    La orden usa este plano cuando coinciden el cliente y la medida. Dos clientes con la misma medida
+                    pueden tener planos distintos.
+                </small>
+
+                <div class="form-group">
+                    <label>Palabra clave del plano</label>
+                    <input type="text" [(ngModel)]="palabraClave" name="palabraClave" placeholder="Ej. VGS">
+                    <small class="help-text">
+                        Formato fijo: el jefe de planta escribe # y esta palabra (ej. #VGS) en la observación de una
+                        orden, el operario la digita y el sistema le muestra este plano, aunque el cliente de la orden
+                        no esté asignado.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label>Observación para el operario</label>
+                    <textarea rows="3" [(ngModel)]="observacion" name="observacion"
+                        placeholder="Instrucciones o notas para el operario..."></textarea>
+                </div>
+            </div>
+
+            <!-- ESTADO DEL PLANO -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Estado del plano</h3>
+                        <small>Solo lo ve quien diseña. Los operarios no lo ven hasta liberarlo.</small>
+                    </div>
+                    <span class="unidad-badge">{{ estado }}</span>
+                </div>
+
+                <button *ngIf="estado === 'Borrador'" type="button" class="btn-agregar btn-block"
+                    (click)="liberarPlano()">
+                    <i class="fa-solid fa-circle-check"></i> Liberar plano
+                </button>
+
+                <button *ngIf="estado === 'Liberado'" type="button" class="btn-secundario btn-block"
+                    (click)="retirarLiberacion()">
+                    <i class="fa-solid fa-rotate-left"></i> Retirar liberación
+                </button>
+            </div>
+
+            <!-- IMAGEN DEL ARTE -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Imagen del arte (translúcida)</h3>
+                    </div>
+                </div>
+
+                <label class="checkbox-line">
+                    <input type="checkbox" [(ngModel)]="mostrarArte" name="mostrarArte">
+                    Mostrar la imagen
+                </label>
+
+                <div class="form-group">
+                    <label>Transparencia: la imagen se ve al {{ transparenciaArte }}%</label>
+                    <input type="range" min="10" max="100" [(ngModel)]="transparenciaArte" name="transparenciaArte">
+                </div>
+
+                <label class="btn-archivo">
+                    <i class="fa-solid fa-image"></i>
+                    {{ arteNombre || 'Cargar imagen de arte' }}
+                    <input type="file" hidden accept="image/*" (change)="seleccionarArte($event)">
+                </label>
+            </div>
+
+            <!-- PERFORADORES -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Perforadores (elija uno para colocar)</h3>
+                    </div>
+                </div>
+
+                <div class="perforadores-lista">
+                    <button type="button" *ngFor="let perf of perforadores"
+                        [class.activo]="perf.id === perforadorSeleccionadoId" (click)="seleccionarPerforador(perf.id)">
+                        {{ perf.nombre }}
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label>Nombre nuevo perforador</label>
+                    <input type="text" [(ngModel)]="nuevoNombrePerforador" name="nuevoNombrePerforador"
+                        placeholder="Ej. Circular 10 mm">
+                </div>
+
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Tipo</label>
+                        <select [(ngModel)]="nuevoTipoPerforador" name="nuevoTipoPerforador">
+                            <option value="Circular">Circular</option>
+                            <option value="Media luna">Media luna</option>
+                            <option value="Microperforado">Microperforado</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ancho / Diámetro (mm)</label>
+                        <input type="number" min="1" [(ngModel)]="nuevoAnchoPerforador" name="nuevoAnchoPerforador">
+                    </div>
+                </div>
+
+                <div class="medidas-grid" *ngIf="nuevoTipoPerforador === 'Microperforado'">
+                    <div class="form-group">
+                        <label>Alto (mm)</label>
+                        <input type="number" min="1" [(ngModel)]="nuevoAltoPerforador" name="nuevoAltoPerforador">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Separación entre micro (mm)</label>
+                        <input type="number" min="0" step="0.5" [(ngModel)]="nuevaSeparacionMicro"
+                            name="nuevaSeparacionMicro">
+                    </div>
+                </div>
+
+                <div class="form-group" *ngIf="nuevoTipoPerforador === 'Media luna'">
+                    <label>Orientación de la curva</label>
+                    <select [(ngModel)]="nuevaOrientacionPerforador" name="nuevaOrientacionPerforador">
+                        <option value="Arriba">Arriba</option>
+                        <option value="Abajo">Abajo</option>
+                        <option value="Izquierda">Izquierda</option>
+                        <option value="Derecha">Derecha</option>
+                    </select>
+                </div>
+
+                <button type="button" class="btn-secundario btn-block" (click)="agregarPerforador()">
+                    <i class="fa-solid fa-plus"></i> Agregar perforador
+                </button>
+            </div>
+
+            <!-- LISTA DE PERFORACIONES -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Perforaciones ({{ perforaciones.length }})</h3>
+                    </div>
+                    <button type="button" class="btn-secundario" (click)="fijarTodas()">
+                        Fijar todas
+                    </button>
+                </div>
+
+                <div class="lista-perforaciones" *ngIf="perforaciones.length > 0">
+                    <button type="button" class="perforacion-fila" *ngFor="let p of perforaciones"
+                        [class.activa]="p.id === perforacionSeleccionadaId"
+                        [class.error]="perforacionFueraDeBolsa.includes(p.id) || perforacionesEnConflicto.includes(p.id)"
+                        (click)="seleccionarPerforacion(p.id)">
+                        <span class="numero">{{ p.id }}</span>
+                        <span class="nombre">{{ p.nombre }}</span>
+                        <span class="coordenadas">X {{ p.x }} · Y {{ p.y }}</span>
+                        <i *ngIf="p.fija" class="fa-solid fa-lock"></i>
+                    </button>
+                </div>
+
+                <div class="sin-seleccion" *ngIf="perforaciones.length === 0">
+                    No hay perforaciones colocadas.
+                </div>
+            </div>
+
+            <!-- DETALLE DE PERFORACIÓN SELECCIONADA -->
+            <div class="panel-card" *ngIf="perforacionSeleccionada as p">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Perforación {{ p.id }}</h3>
+                    </div>
+                    <button type="button" class="btn-fijar" (click)="fijarPerforacion(p)">
+                        <i class="fa-solid" [ngClass]="p.fija ? 'fa-lock' : 'fa-lock-open'"></i>
+                        {{ p.fija ? 'Fijada' : 'Fijar' }}
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label>Perforador</label>
+                    <select [(ngModel)]="p.perforadorId" name="perfSelect" [disabled]="p.fija">
+                        <option *ngFor="let perf of perforadores" [ngValue]="perf.id">{{ perf.nombre }}</option>
+                    </select>
+                </div>
+
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Medir desde (X)</label>
+                        <select [(ngModel)]="p.medirDesdeX" name="medirDesdeX" [disabled]="p.fija"
+                            (change)="actualizarPosicionDesdeReferencia()">
+                            <option value="Izquierda">Izquierda</option>
+                            <option value="Derecha">Derecha</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Distancia X (mm)</label>
+                        <input type="number" step="0.5" [(ngModel)]="p.distanciaX" name="perfDistX" [disabled]="p.fija"
+                            (change)="actualizarPosicionDesdeReferencia()">
+                    </div>
+                </div>
+
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Medir desde (Y)</label>
+                        <select [(ngModel)]="p.medirDesdeY" name="medirDesdeY" [disabled]="p.fija"
+                            (change)="actualizarPosicionDesdeReferencia()">
+                            <option value="Arriba">Arriba</option>
+                            <option value="Abajo">Abajo</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Distancia Y (mm)</label>
+                        <input type="number" step="0.5" [(ngModel)]="p.distanciaY" name="perfDistY" [disabled]="p.fija"
+                            (change)="actualizarPosicionDesdeReferencia()">
+                    </div>
+                </div>
+
+                <button type="button" class="btn-eliminar" [disabled]="p.fija" (click)="eliminarPerforacion(p.id)">
+                    <i class="fa-solid fa-trash"></i> Quitar esta perforación
+                </button>
+            </div>
+
+            <!-- ACCIONES -->
+            <div class="actions-card">
+                <button class="btn-cancelar" type="button" (click)="cancelar()">
+                    Cancelar
+                </button>
+                <button class="btn-guardar" type="button" (click)="guardarPlano()">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    Guardar plano
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

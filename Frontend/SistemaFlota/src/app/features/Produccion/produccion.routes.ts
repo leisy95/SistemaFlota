@@ -44,4 +44,33 @@ export const PRODUCCION_ROUTES: Routes = [
                 .then(c => c.ListarCrispeta),
     },
 
+    // Planos Mecanicos
+    {
+        path: 'planos-mecanicos',
+        loadComponent: () =>
+            import('./planos-mecanicos/gestion-planos/gestion-planos')
+                .then(c => c.GestionPlanos)
+    },
+
+    {
+        path: 'planos-mecanicos/subir',
+        loadComponent: () =>
+            import('./planos-mecanicos/subir-plano/subir-plano')
+                .then(c => c.SubirPlano)
+    },
+
+    {
+        path: 'planos-mecanicos/editor/:id',
+        loadComponent: () =>
+            import('./planos-mecanicos/editor-plano/editor-plano')
+                .then(c => c.EditorPlano)
+    },
+
+    {
+        path: 'planos-mecanicos/consulta',
+        loadComponent: () =>
+            import('./planos-mecanicos/consulta-operario/consulta-operario')
+                .then(c => c.ConsultaOperario)
+    },
+
 ];

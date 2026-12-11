@@ -429,6 +429,14 @@ export const MENU_MODULOS: MenuItem[] = [
         modulo: 'produccion'
     },
 
+    {
+        key: 'planos-mecanicos',
+        label: 'Planos Mecánicos',
+        icon: 'fa-solid fa-ruler-combined',
+        ruta: '/produccion/planos-mecanicos',
+        modulo: 'produccion'
+    },
+
     // INVENTARIO - BODEGA
     {
         key: 'dashboard-bodega',
