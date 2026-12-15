@@ -20,7 +20,8 @@ namespace SistemaFlota.Services.Referencias
         private static readonly Regex PalMezcla = new(@"\bMEZCLA\b", Opc, Limite);
         private static readonly Regex PalCompostable = new(@"\bCOMPOSTABLE\b", Opc, Limite);
         private static readonly Regex PalPosconsumo = new(@"\bPOSCONSUMO\b", Opc, Limite);
-        private static readonly Regex PalPostIndustrial = new(@"\bPOSTINDUSTRIAL\b", Opc, Limite);
+        private static readonly Regex PalPostIndustrial =
+            new(@"\bPOSTIND(?:USTRIAL\b|\.)", Opc, Limite);
         private static readonly Regex PalOriginal = new(@"\bORIGINAL\b", Opc, Limite);
         private static readonly Regex PalBiodegradable = new(@"\bBIODEGRADABLE\b", Opc, Limite);
         private static readonly Regex PalImpreso = new(@"\bIMPRESO\b", Opc, Limite);

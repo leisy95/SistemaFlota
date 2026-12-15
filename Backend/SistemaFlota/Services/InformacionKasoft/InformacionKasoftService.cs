@@ -134,6 +134,24 @@ namespace SistemaFlota.Services.InformacionKasoft
             return resultados;
         }
 
+        // Nuevo método: buscar por referencia
+        public async Task<OrdenesProduccionDto?> ObtenerOrdenProduccionPorReferenciaAsync(
+            string referencia)
+        {
+            if (string.IsNullOrWhiteSpace(referencia))
+                return null;
+
+            var ordenes = await ObtenerOrdenesProduccionAsync();
+
+            return ordenes.FirstOrDefault(x =>
+                string.Equals(
+                    x.Refer?.Trim(),
+                    referencia.Trim(),
+                    StringComparison.OrdinalIgnoreCase
+                )
+            );
+        }
+
         private static string NormalizarNombre(string nombre)
         {
             return new string(

@@ -35,6 +35,8 @@
     <Folder Include="Controllers\ControlEnvios\CostosFlete\" />
     <Folder Include="Migrations\" />
     <Folder Include="Resources\Fonts\" />
+    <Folder Include="wwwroot\Produccion\PlanosMecanicos\Archivos\" />
+    <Folder Include="wwwroot\Produccion\PlanosMecanicos\Excel\" />
   </ItemGroup>
 
 </Project>

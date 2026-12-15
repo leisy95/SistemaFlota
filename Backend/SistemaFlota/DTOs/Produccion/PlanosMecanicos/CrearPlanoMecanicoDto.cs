@@ -1,0 +1,24 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace SistemaFlota.DTOs.Produccion.PlanosMecanicos
+{
+    public class CrearPlanoMecanicoDto
+    {
+        [Required]
+        [MaxLength(100)]
+        public string Referencia { get; set; } = string.Empty;
+
+        [Required]
+        [MaxLength(100)]
+        public string Medida { get; set; } = string.Empty;
+
+        [MaxLength(50)]
+        public string? Diametro { get; set; }
+
+        public string? Observaciones { get; set; }
+
+        public List<string> Clientes { get; set; } = new();
+
+        public PlanoMecanicoDetalleDto? Detalle { get; set; }
+    }
+}

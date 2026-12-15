@@ -1,8 +1,11 @@
+
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { PlanoMecanicoService } from '../../../../core/services/produccion/planos-mecanicos/plano-mecanico-service';
+import { CrearPlanoMecanico } from '../../../../core/models/produccion/planos-mecanicos/crear-plano-mecanico.model';
 
 @Component({
   selector: 'app-subir-plano',
@@ -17,7 +20,7 @@ export class SubirPlano {
   nuevoCliente = '';
 
   medida = '';
-  palabraClave = '';
+  referencia = '';
   perforaciones: number | null = null;
   diametro = '';
   observacion = '';
@@ -26,14 +29,14 @@ export class SubirPlano {
   archivoExcel: File | null = null;
   isDragging = false;
 
-  // Simulación: si el backend detecta que ya existe una versión vigente, se muestra la alerta
-  versionAnterior: number | null = 3;
+  guardando = false;
 
-  private readonly MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+  private readonly MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
   constructor(
     private router: Router,
-    private toastr: ToastrService
+    private toastr: ToastrService,
+    private planoService: PlanoMecanicoService
   ) { }
 
   agregarCliente(): void {
@@ -77,6 +80,7 @@ export class SubirPlano {
     this.isDragging = false;
 
     const file = event.dataTransfer?.files?.[0];
+
     if (file) {
       this.procesarArchivoPlano(file);
     }
@@ -92,8 +96,13 @@ export class SubirPlano {
   }
 
   private procesarArchivoPlano(file: File, input?: HTMLInputElement): void {
-    const extensionesPermitidas = ['.pdf', '.png', '.jpg', '.jpeg', '.dwg', '.dxf'];
-    const extension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+    const extensionesPermitidas = [
+      '.pdf', '.png', '.jpg', '.jpeg', '.dwg', '.dxf'
+    ];
+
+    const extension = file.name
+      .substring(file.name.lastIndexOf('.'))
+      .toLowerCase();
 
     if (!extensionesPermitidas.includes(extension)) {
       this.toastr.error('Formato de archivo no permitido');
@@ -112,21 +121,31 @@ export class SubirPlano {
 
   quitarArchivo(): void {
     this.archivo = null;
+
     const input = document.getElementById('archivoPlano') as HTMLInputElement;
-    if (input) input.value = '';
+
+    if (input) {
+      input.value = '';
+    }
   }
 
   /* ARCHIVO EXCEL OPCIONAL */
   seleccionarExcel(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+
     if (!file) return;
 
     const extensionesExcel = ['.xlsx', '.xls', '.csv'];
-    const extension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+
+    const extension = file.name
+      .substring(file.name.lastIndexOf('.'))
+      .toLowerCase();
 
     if (!extensionesExcel.includes(extension)) {
-      this.toastr.error('Solo se permiten archivos Excel (.xlsx, .xls, .csv)');
+      this.toastr.error(
+        'Solo se permiten archivos Excel (.xlsx, .xls, .csv)'
+      );
       input.value = '';
       return;
     }
@@ -136,11 +155,17 @@ export class SubirPlano {
 
   quitarExcel(): void {
     this.archivoExcel = null;
+
     const input = document.getElementById('archivoExcel') as HTMLInputElement;
-    if (input) input.value = '';
+
+    if (input) {
+      input.value = '';
+    }
   }
 
   guardarPlano(): void {
+    if (this.guardando) return;
+
     if (this.clientes.length === 0) {
       this.toastr.warning('Debe agregar al menos un cliente');
       return;
@@ -151,30 +176,37 @@ export class SubirPlano {
       return;
     }
 
-    if (!this.palabraClave.trim()) {
-      this.toastr.warning('Ingrese la palabra clave o referencia');
+    if (!this.referencia.trim()) {
+      this.toastr.warning('Ingrese la referencia del plano');
       return;
     }
 
-    if (!this.archivo) {
-      this.toastr.warning('Debe seleccionar el archivo del plano');
-      return;
-    }
-
-    const plano = {
-      clientes: this.clientes,
-      medida: this.medida,
-      palabraClave: this.palabraClave,
-      perforaciones: this.perforaciones,
-      diametro: this.diametro,
-      observacion: this.observacion,
-      archivo: this.archivo.name,
-      archivoExcel: this.archivoExcel?.name || null,
-      estado: 'Vigente'
+    const datos: CrearPlanoMecanico = {
+      clientes: [...this.clientes],
+      medida: this.medida.trim(),
+      referencia: this.referencia.trim(),
+      diametro: this.diametro.trim() || null,
+      observaciones: this.observacion.trim() || null,
+      detalle: null
     };
 
-    console.log('Plano registrado:', plano);
-    this.toastr.success('Plano validado correctamente. Pendiente de conexión con el backend');
+    this.guardando = true;
+
+    this.planoService.crear(datos).subscribe({
+      next: () => {
+        this.toastr.success('Plano guardado correctamente');
+        this.router.navigate(['/produccion/planos-mecanicos']);
+      },
+      error: (error) => {
+        console.error('Error al guardar el plano:', error);
+
+        this.toastr.error(
+          error?.error?.message || 'No fue posible guardar el plano'
+        );
+
+        this.guardando = false;
+      }
+    });
   }
 
   regresar(): void {

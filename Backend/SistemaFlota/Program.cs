@@ -74,6 +74,10 @@ using SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal.InventarioRe
 using SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal;
 using SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal.MovimientosRetalPdf;
 using SistemaFlota.Services.Produccion.LecturaImagen;
+using SistemaFlota.Services.Produccion.PlanosMecanicos;
+using SistemaFlota.Services.Produccion.PlanosMecanicos.Perforadores;
+
+
 // Recursos Humanos
 using SistemaFlota.Services.RecursosHumanos.RecursosHumanosDetallePdf;
 using SistemaFlota.Services.RecursosHumanos.RecursosHumanosPdf;
@@ -312,6 +316,11 @@ builder.Services.AddScoped<IInventarioRetalPdfService,
 
 // Control Crispeta
 builder.Services.AddScoped<IControlCrispetaService, ControlCrispetaService>();
+
+// Planos Mecanicos
+builder.Services.AddScoped<IPlanoMecanicoService, PlanoMecanicoService>();
+// Perforaciones
+builder.Services.AddScoped<IPerforadorService, PerforadorService>();
 
 // Zona horaria Colombia UTC-5
 builder.Services.AddScoped<ISalidaNoConformeRepository, SalidaNoConformeRepository>();

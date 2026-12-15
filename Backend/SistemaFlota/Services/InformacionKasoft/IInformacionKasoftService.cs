@@ -18,5 +18,7 @@ namespace SistemaFlota.Services.InformacionKasoft
         Task<List<ReferenciasDto>> ObtenerReferenciasAsync();
 
         Task<List<RegistroProduccionDto>> ObtenerRegistroProduccionAsync();
+
+        Task<OrdenesProduccionDto?> ObtenerOrdenProduccionPorReferenciaAsync(string referencia);
     }
 }

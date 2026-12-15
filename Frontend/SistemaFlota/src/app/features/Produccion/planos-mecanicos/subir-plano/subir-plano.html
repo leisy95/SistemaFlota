@@ -62,11 +62,11 @@
                     <input type="text" [(ngModel)]="medida" name="medida" placeholder="Ej. 300 x 450 mm">
                 </div>
 
-                <!-- PALABRA CLAVE / REFERENCIA -->
+                <!-- REFERENCIA -->
                 <div class="form-group">
-                    <label>Palabra clave / Referencia <span class="required">*</span></label>
-                    <input type="text" [(ngModel)]="palabraClave" name="palabraClave"
-                        placeholder="Ej. #VGS o 2R0NE9005">
+                    <label>Referencia <span class="required">*</span></label>
+
+                    <input type="text" [(ngModel)]="referencia" name="referencia" placeholder="4RABL0012.0*018.0*2.30B">
                 </div>
 
                 <!-- PERFORACIONES -->
@@ -152,24 +152,16 @@
                 </div>
             </div>
 
-            <!-- ALERTA DE VERSIÓN -->
-            <div class="version-alert" *ngIf="versionAnterior">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-                <p>
-                    Este plano reemplazará la <strong>versión {{ versionAnterior }}</strong> vigente de este cliente y
-                    referencia. La anterior queda guardada en el historial.
-                </p>
-            </div>
-
             <!-- ACCIONES -->
             <div class="actions-inline">
                 <button class="btn-cancelar" type="button" (click)="regresar()">
                     Cancelar
                 </button>
 
-                <button class="btn-guardar" type="button" (click)="guardarPlano()">
+                <button class="btn-guardar" type="button" (click)="guardarPlano()" [disabled]="guardando">
+
                     <i class="fa-solid fa-check"></i>
-                    Guardar y dejar vigente
+                    {{ guardando ? 'Guardando...' : 'Guardar plano' }}
                 </button>
             </div>
 

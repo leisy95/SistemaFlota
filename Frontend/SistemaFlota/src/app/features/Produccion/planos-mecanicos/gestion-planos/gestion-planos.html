@@ -17,6 +17,11 @@
                 <i class="fa-solid fa-plus"></i>
                 Subir plano
             </button>
+
+            <button class="btn-agregar" (click)="crearPlano()">
+                <i class="fa-solid fa-plus"></i>
+                Crear Plano
+            </button>
         </div>
     </section>
 
@@ -74,7 +79,7 @@
             <div class="input-icon">
                 <i class="fa-solid fa-magnifying-glass"></i>
 
-                <input type="text" placeholder="Cliente, referencia, medida o palabra clave..." [(ngModel)]="buscar"
+                <input type="text" placeholder="Cliente, palabra clave o medida..." [(ngModel)]="buscar"
                     (ngModelChange)="pagina = 1; cargar()">
             </div>
         </div>
@@ -112,12 +117,10 @@
                 <thead>
                     <tr>
                         <th>Cliente</th>
-                        <th>Referencia</th>
+                        <th>Palabra clave</th>
                         <th>Versión</th>
                         <th>Estado</th>
-                        <th>Subido por</th>
                         <th>Fecha</th>
-                        <th>Archivos</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
@@ -134,8 +137,8 @@
                             </div>
                         </td>
 
-                        <td data-label="Referencia" class="referencia">
-                            {{ item.referencia }}
+                        <td data-label="Palabra clave" class="referencia">
+                            {{ item.palabraClave }}
                         </td>
 
                         <td data-label="Versión">
@@ -148,16 +151,8 @@
                             </span>
                         </td>
 
-                        <td data-label="Subido por">
-                            {{ item.subidoPor }}
-                        </td>
-
                         <td data-label="Fecha">
-                            {{ item.fecha | date:'dd/MM/yyyy' }}
-                        </td>
-
-                        <td data-label="Archivos">
-                            <span class="archivos-tag">{{ item.archivos }}</span>
+                            {{ item.fechaCreacion | date:'dd/MM/yyyy' }}
                         </td>
 
                         <td data-label="Acciones" class="acciones-links">
@@ -173,7 +168,7 @@
                     </tr>
 
                     <tr *ngIf="planos.length === 0">
-                        <td colspan="8" class="sin-registros">
+                        <td colspan="6" class="sin-registros">
                             <i class="fa-solid fa-folder-open"></i>
                             <p>No se encontraron planos.</p>
                         </td>

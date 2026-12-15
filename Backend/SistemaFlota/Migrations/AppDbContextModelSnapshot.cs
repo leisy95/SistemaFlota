@@ -3530,6 +3530,359 @@ namespace SistemaFlota.Migrations
                     b.ToTable("MovimientosRetal");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforador", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("Alto")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("Ancho")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Orientacion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<decimal>("SeparacionMicro")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre");
+
+                    b.ToTable("Perforadores", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("CantidadPerforaciones")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Diametro")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime?>("FechaActualizacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("FechaLiberacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Medida")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Observaciones")
+                        .HasColumnType("longtext");
+
+                    b.Property<int?>("PlanoMecanicoAnteriorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<int?>("UsuarioActualizacionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioCreacionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UsuarioLiberacionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Estado");
+
+                    b.HasIndex("PlanoMecanicoAnteriorId");
+
+                    b.HasIndex("Referencia");
+
+                    b.HasIndex("UsuarioActualizacionId");
+
+                    b.HasIndex("UsuarioCreacionId");
+
+                    b.HasIndex("UsuarioLiberacionId");
+
+                    b.ToTable("PlanosMecanicos", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoArchivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Extension")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("NombreOriginal")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("PlanoMecanicoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RutaArchivo")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TipoArchivo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanoMecanicoId");
+
+                    b.ToTable("PlanosMecanicosArchivos", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoCliente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Cliente")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("PlanoMecanicoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanoMecanicoId");
+
+                    b.ToTable("PlanosMecanicosClientes", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoDetalle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("AnchoBolsa")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("AnchoCinta")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("Asa")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Cinta")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<decimal>("DistanciaAsaBorde")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("DistanciaCinta")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<DateTime?>("FechaActualizacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal>("FuelleFondo")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("FuelleLateral")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("FuelleSuperior")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("Gancho")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<decimal>("LargoBolsa")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("NotasAntesDeMontar")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OrientacionGancho")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<int>("PlanoMecanicoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UbicacionCinta")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanoMecanicoId")
+                        .IsUnique();
+
+                    b.ToTable("PlanosMecanicosDetalles", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoPerforacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Alto")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("Ancho")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("DistanciaX")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("DistanciaY")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("Fija")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("MedirDesdeX")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("MedirDesdeY")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Orientacion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<int?>("PerforadorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlanoMecanicoDetalleId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SeparacionMicro")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<decimal>("X")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("Y")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerforadorId");
+
+                    b.HasIndex("PlanoMecanicoDetalleId");
+
+                    b.ToTable("PlanosMecanicosPerforaciones", (string)null);
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Prov_Materiales.Materiales.Material", b =>
                 {
                     b.Property<int>("IdMaterial")
@@ -5149,6 +5502,87 @@ namespace SistemaFlota.Migrations
                     b.Navigation("InventarioRetal");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", "PlanoAnterior")
+                        .WithMany()
+                        .HasForeignKey("PlanoMecanicoAnteriorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaFlota.Usuario", "UsuarioActualizacion")
+                        .WithMany()
+                        .HasForeignKey("UsuarioActualizacionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaFlota.Usuario", "UsuarioCreacion")
+                        .WithMany()
+                        .HasForeignKey("UsuarioCreacionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaFlota.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioLiberacionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PlanoAnterior");
+
+                    b.Navigation("UsuarioActualizacion");
+
+                    b.Navigation("UsuarioCreacion");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoArchivo", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", "PlanoMecanico")
+                        .WithMany("Archivos")
+                        .HasForeignKey("PlanoMecanicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PlanoMecanico");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoCliente", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", "PlanoMecanico")
+                        .WithMany("Clientes")
+                        .HasForeignKey("PlanoMecanicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PlanoMecanico");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoDetalle", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", "PlanoMecanico")
+                        .WithOne("Detalle")
+                        .HasForeignKey("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoDetalle", "PlanoMecanicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PlanoMecanico");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoPerforacion", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforador", "Perforador")
+                        .WithMany()
+                        .HasForeignKey("PerforadorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoDetalle", "PlanoMecanicoDetalle")
+                        .WithMany("Perforaciones")
+                        .HasForeignKey("PlanoMecanicoDetalleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Perforador");
+
+                    b.Navigation("PlanoMecanicoDetalle");
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Prov_Materiales.Materiales.Material", b =>
                 {
                     b.HasOne("SistemaFlota.Models.Proveedores.Proveedor", "Proveedor")
@@ -5369,6 +5803,20 @@ namespace SistemaFlota.Migrations
             modelBuilder.Entity("SistemaFlota.Models.InventariosBodega.SalidasBodega.SalidaBodega", b =>
                 {
                     b.Navigation("Detalles");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", b =>
+                {
+                    b.Navigation("Archivos");
+
+                    b.Navigation("Clientes");
+
+                    b.Navigation("Detalle");
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoDetalle", b =>
+                {
+                    b.Navigation("Perforaciones");
                 });
 
             modelBuilder.Entity("SistemaFlota.Models.Proveedores.Proveedor", b =>

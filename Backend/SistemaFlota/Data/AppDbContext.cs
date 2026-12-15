@@ -28,6 +28,7 @@ using SistemaFlota.Models.InventariosBodega.SalidasBodega;
 using SistemaFlota.Models.Produccion.ControlCrispeta;
 using SistemaFlota.Models.Produccion.ControlRetal;
 using SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal;
+using SistemaFlota.Models.Produccion.PlanosMecanicos;
 using SistemaFlota.Models.Prov_Materiales.Materiales;
 using SistemaFlota.Models.Proveedores;
 
@@ -148,6 +149,16 @@ namespace SistemaFlota
 
         // Control de Crispeta
         public DbSet<RegistroCrispeta> RegistrosCrispeta { get; set; }
+
+        // Planos Mecánicos
+        public DbSet<PlanoMecanico> PlanosMecanicos { get; set; }
+        public DbSet<PlanoMecanicoDetalle> PlanosMecanicosDetalles { get; set; }
+        public DbSet<PlanoMecanicoCliente> PlanosMecanicosClientes { get; set; }
+        public DbSet<PlanoMecanicoArchivo> PlanosMecanicosArchivos { get; set; }
+        public DbSet<PlanoMecanicoPerforacion> PlanosMecanicosPerforaciones { get; set; }
+
+        // Catálogo global de perforadores
+        public DbSet<Perforador> Perforadores { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -571,21 +582,21 @@ namespace SistemaFlota
 
                 entity.HasIndex(x => x.Referencia)
                     .HasDatabaseName("IX_MovimientosRetal_Referencia");
+            });
 
-                // Inventario Retal
-                modelBuilder.Entity<InventarioRetal>(entity =>
+            // Inventario Retal
+            modelBuilder.Entity<InventarioRetal>(entity =>
+            {
+                entity.ToTable("inventario_retal");
+
+                entity.HasIndex(x => new
                 {
-                    entity.ToTable("inventario_retal");
-
-                    entity.HasIndex(x => new
-                    {
-                        x.Material,
-                        x.Densidad,
-                        x.Color
-                    })
-                    .IsUnique()
-                    .HasDatabaseName("IX_InventarioRetal_Material_Densidad_Color");
-                });
+                    x.Material,
+                    x.Densidad,
+                    x.Color
+                })
+                .IsUnique()
+                .HasDatabaseName("IX_InventarioRetal_Material_Densidad_Color");
             });
 
             // Control Crispeta
@@ -607,6 +618,128 @@ namespace SistemaFlota
 
                 entity.HasIndex(x => x.InventarioRetalId);
             });
+
+            // Planos Mecánicos
+
+            modelBuilder.Entity<PlanoMecanico>(entity =>
+            {
+                entity.ToTable("PlanosMecanicos");
+
+                // Relación con clientes
+                entity.HasMany(x => x.Clientes)
+                    .WithOne(x => x.PlanoMecanico)
+                    .HasForeignKey(x => x.PlanoMecanicoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Relación con archivos
+                entity.HasMany(x => x.Archivos)
+                    .WithOne(x => x.PlanoMecanico)
+                    .HasForeignKey(x => x.PlanoMecanicoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Relación con detalle técnico
+                entity.HasOne(x => x.Detalle)
+                    .WithOne(x => x.PlanoMecanico)
+                    .HasForeignKey<PlanoMecanicoDetalle>(x => x.PlanoMecanicoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Relación con versiones anteriores
+                entity.HasOne(x => x.PlanoAnterior)
+                    .WithMany()
+                    .HasForeignKey(x => x.PlanoMecanicoAnteriorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Usuario que crea el plano
+                entity.HasOne(x => x.UsuarioCreacion)
+                    .WithMany()
+                    .HasForeignKey(x => x.UsuarioCreacionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Usuario que actualiza el plano
+                entity.HasOne(x => x.UsuarioActualizacion)
+                    .WithMany()
+                    .HasForeignKey(x => x.UsuarioActualizacionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Usuario que libera el plano
+                entity.HasOne<Usuario>()
+                    .WithMany()
+                    .HasForeignKey(x => x.UsuarioLiberacionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => x.Referencia);
+                entity.HasIndex(x => x.Estado);
+            });
+
+            modelBuilder.Entity<PlanoMecanicoCliente>(entity =>
+            {
+                entity.ToTable("PlanosMecanicosClientes");
+
+                entity.HasIndex(x => x.PlanoMecanicoId);
+            });
+
+            modelBuilder.Entity<PlanoMecanicoArchivo>(entity =>
+            {
+                entity.ToTable("PlanosMecanicosArchivos");
+
+                entity.HasIndex(x => x.PlanoMecanicoId);
+
+                entity.Property(x => x.TamanoBytes)
+                    .IsRequired();
+            });
+
+            modelBuilder.Entity<PlanoMecanicoDetalle>(entity =>
+            {
+                entity.ToTable("PlanosMecanicosDetalles");
+
+                entity.HasIndex(x => x.PlanoMecanicoId)
+                    .IsUnique();
+            });
+
+            modelBuilder.Entity<PlanoMecanicoPerforacion>(entity =>
+            {
+                entity.ToTable("PlanosMecanicosPerforaciones");
+
+                entity.HasIndex(x => x.PlanoMecanicoDetalleId);
+
+                entity.Property(x => x.X).HasPrecision(12, 3);
+                entity.Property(x => x.Y).HasPrecision(12, 3);
+                entity.Property(x => x.DistanciaX).HasPrecision(12, 3);
+                entity.Property(x => x.DistanciaY).HasPrecision(12, 3);
+                entity.Property(x => x.Ancho).HasPrecision(12, 3);
+                entity.Property(x => x.Alto).HasPrecision(12, 3);
+                entity.Property(x => x.SeparacionMicro).HasPrecision(12, 3);
+
+                entity.HasOne(x => x.PlanoMecanicoDetalle)
+                    .WithMany(x => x.Perforaciones)
+                    .HasForeignKey(x => x.PlanoMecanicoDetalleId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Catálogo global de perforadores
+            modelBuilder.Entity<Perforador>(entity =>
+            {
+                entity.ToTable("Perforadores");
+
+                entity.Property(x => x.Ancho)
+                    .HasPrecision(12, 3);
+
+                entity.Property(x => x.Alto)
+                    .HasPrecision(12, 3);
+
+                entity.Property(x => x.SeparacionMicro)
+                    .HasPrecision(12, 3);
+
+                entity.HasIndex(x => x.Nombre);
+            });
+
+            // Relación perforador - perforaciones de planos
+            modelBuilder.Entity<PlanoMecanicoPerforacion>()
+                .HasOne(x => x.Perforador)
+                .WithMany()
+                .HasForeignKey(x => x.PerforadorId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

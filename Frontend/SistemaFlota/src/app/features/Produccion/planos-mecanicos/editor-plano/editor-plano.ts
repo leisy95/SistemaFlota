@@ -1,32 +1,44 @@
+
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 
-export type OrientacionCurva = 'Arriba' | 'Abajo' | 'Izquierda' | 'Derecha';
+import { PlanoMecanicoService } from '../../../../core/services/produccion/planos-mecanicos/plano-mecanico-service';
+
+import { PlanoMecanico } from '../../../../core/models/produccion/planos-mecanicos/plano-mecanico.model';
+import { CrearPlanoMecanico } from '../../../../core/models/produccion/planos-mecanicos/crear-plano-mecanico.model';
+import { ActualizarPlanoMecanico } from '../../../../core/models/produccion/planos-mecanicos/actualizar-plano-mecanico.model';
+import { ReferenciaInterpretada } from '../../../../core/models/produccion/planos-mecanicos/referencia-interpretada.model';
+import { CrearPerforador, Perforador } from '../../../../core/models/produccion/planos-mecanicos/Perforadores/perforador.model';
+import { PerforadorService } from '../../../../core/services/produccion/planos-mecanicos/Perforadores/perforador.service';
+
+export type OrientacionCurva =
+  | 'Arriba'
+  | 'Abajo'
+  | 'Izquierda'
+  | 'Derecha';
+
 export type BordeX = 'Izquierda' | 'Derecha';
 export type BordeY = 'Arriba' | 'Abajo';
-export type TipoAsa = 'Sin asa' | 'Loop' | 'Óvalo' | 'Moneda' | 'Redondo';
-export type EstadoDiseno = 'Borrador' | 'Liberado';
 
-interface Perforador {
-  id: number;
-  nombre: string;
-  tipo: 'Circular' | 'Media luna' | 'Microperforado';
-  ancho: number; // Diámetro o ancho en mm
-  alto: number;  // Alto en mm (para microperforado)
-  separacionMicro?: number; // Separación entre microperforaciones en mm
-  orientacion?: OrientacionCurva;
-}
+export type TipoAsa =
+  | 'Sin asa'
+  | 'Loop'
+  | 'Óvalo'
+  | 'Moneda'
+  | 'Redondo';
+
+export type EstadoDiseno = 'Borrador' | 'Liberado';
 
 interface Perforacion {
   id: number;
-  perforadorId: number;
+  perforadorId: number | null;
   nombre: string;
   tipo: 'Circular' | 'Media luna' | 'Microperforado';
-  x: number; // Distancia desde el borde izquierdo en mm (canónica)
-  y: number; // Distancia desde el borde superior en mm (canónica)
+  x: number;
+  y: number;
   medirDesdeX: BordeX;
   distanciaX: number;
   medirDesdeY: BordeY;
@@ -45,193 +57,444 @@ interface Perforacion {
   templateUrl: './editor-plano.html',
   styleUrl: './editor-plano.scss',
 })
-export class EditorPlano implements OnInit {
+export class EditorPlano implements OnInit, OnDestroy {
+
+  // IDENTIFICACIÓN Y MODO
+
+  planoId: number | null = null;
+  esEdicion = false;
+
+  cargando = false;
+  guardando = false;
 
   estado: EstadoDiseno = 'Borrador';
 
-  referencia = '4VABL9015.5*051.0*02.70';
-  descripcion = 'BOLSA ALMACIGO BAJA DENSIDAD IMPRESO (FL5)';
-  unidad: 'CM' | 'MM' = 'CM';
+  // CONSULTA DE REFERENCIA
 
-  // Medidas en mm del plano
-  anchoBolsa = 155;
-  largoBolsa = 510;
+  consultandoReferencia = false;
+  referenciaConsultada = false;
 
-  // Características de la bolsa
-  fuelleLateral = 5;
-  fuelleFondo = 30;
+  private ultimaReferenciaConsultada = '';
+
+  referenciaInterpretada: ReferenciaInterpretada | null = null;
+
+  // DATOS GENERALES
+
+  referencia = '';
+  descripcion = '';
+  unidad: 'CM' | 'MM' = 'MM';
+
+  // MEDIDAS EN MM
+
+  anchoBolsa = 0;
+  largoBolsa = 0;
+
+  // CARACTERÍSTICAS
+
+  fuelleLateral = 0;
+  fuelleFondo = 0;
   fuelleSuperior = 0;
 
-  gancho: 'Sin gancho' | OrientacionCurva = 'Arriba';
-  orientacionGancho: 'Derecha' | 'Izquierda' | 'Arriba' | 'Abajo' = 'Derecha';
-  asa: TipoAsa = 'Loop';
+  gancho: 'Sin gancho' | OrientacionCurva = 'Sin gancho';
+
+  orientacionGancho:
+    | 'Derecha'
+    | 'Izquierda'
+    | 'Arriba'
+    | 'Abajo' = 'Derecha';
+
+  asa: TipoAsa = 'Sin asa';
   distanciaAsaBorde = 0;
 
-  cinta: 'Sin cinta' | 'Seguridad' | 'Pega y despega' = 'Pega y despega';
+  cinta: 'Sin cinta' | 'Seguridad' | 'Pega y despega' = 'Sin cinta';
+
   ubicacionCinta: BordeY = 'Abajo';
-  anchoCinta = 8;
-  distanciaCinta = 5;
+  anchoCinta = 0;
+  distanciaCinta = 0;
 
-  clientes = ['VIVERO EJEMPLO S.A.S.'];
-  nuevoCliente = 'AGRO EJEMPLO LTDA';
+  clientes: string[] = [];
+  nuevoCliente = '';
 
-  palabraClave = 'VGS';
   observacion = '';
 
-  // Imagen del arte (10% a 100%)
-  mostrarArte = true;
+  // IMAGEN DEL ARTE
+
+  mostrarArte = false;
   transparenciaArte = 40;
   arteNombre = '';
   arteUrl: string | null = null;
 
-  perforadores: Perforador[] = [
-    {
-      id: 1,
-      nombre: 'Circular 6 mm',
-      tipo: 'Circular',
-      ancho: 6,
-      alto: 6,
-      separacionMicro: 0,
-      orientacion: 'Abajo'
-    },
-    {
-      id: 2,
-      nombre: 'Media luna 8 mm',
-      tipo: 'Media luna',
-      ancho: 8,
-      alto: 8,
-      separacionMicro: 0,
-      orientacion: 'Abajo'
-    },
-    {
-      id: 3,
-      nombre: 'Micro 40 x 10',
-      tipo: 'Microperforado',
-      ancho: 40,
-      alto: 10,
-      separacionMicro: 3,
-      orientacion: 'Abajo'
-    }
-  ];
+  // CATÁLOGO GLOBAL DE PERFORADORES
 
-  perforaciones: Perforacion[] = [
-    {
-      id: 1,
-      perforadorId: 1,
-      nombre: 'Circular 6 mm',
-      tipo: 'Circular',
-      x: 17,
-      y: 17,
-      medirDesdeX: 'Izquierda',
-      distanciaX: 17,
-      medirDesdeY: 'Arriba',
-      distanciaY: 17,
-      ancho: 6,
-      alto: 6,
-      separacionMicro: 0,
-      fija: false,
-      orientacion: 'Abajo'
-    },
-    {
-      id: 2,
-      perforadorId: 1,
-      nombre: 'Circular 6 mm',
-      tipo: 'Circular',
-      x: 132,
-      y: 17,
-      medirDesdeX: 'Izquierda',
-      distanciaX: 132,
-      medirDesdeY: 'Arriba',
-      distanciaY: 17,
-      ancho: 6,
-      alto: 6,
-      separacionMicro: 0,
-      fija: false,
-      orientacion: 'Abajo'
-    },
-    {
-      id: 3,
-      perforadorId: 1,
-      nombre: 'Circular 6 mm',
-      tipo: 'Circular',
-      x: 17,
-      y: 487,
-      medirDesdeX: 'Izquierda',
-      distanciaX: 17,
-      medirDesdeY: 'Arriba',
-      distanciaY: 487,
-      ancho: 6,
-      alto: 6,
-      separacionMicro: 0,
-      fija: false,
-      orientacion: 'Abajo'
-    },
-    {
-      id: 4,
-      perforadorId: 1,
-      nombre: 'Circular 6 mm',
-      tipo: 'Circular',
-      x: 132,
-      y: 487,
-      medirDesdeX: 'Izquierda',
-      distanciaX: 132,
-      medirDesdeY: 'Arriba',
-      distanciaY: 487,
-      ancho: 6,
-      alto: 6,
-      separacionMicro: 0,
-      fija: false,
-      orientacion: 'Abajo'
-    }
-  ];
+  perforadores: Perforador[] = [];
 
-  perforadorSeleccionadoId = 1;
-  perforacionSeleccionadaId: number | null = 1;
+  perforadorSeleccionadoId: number | null = null;
+
+  cargandoPerforadores = false;
+  creandoPerforador = false;
+
+  guardandoPerforador = false;
+
+  // FORMULARIO DE NUEVO PERFORADOR
 
   nuevoNombrePerforador = '';
+
   nuevoTipoPerforador: Perforador['tipo'] = 'Circular';
-  nuevoAnchoPerforador = 6;
-  nuevoAltoPerforador = 6;
-  nuevaSeparacionMicro = 3;
+
+  nuevoAnchoPerforador = 0;
+  nuevoAltoPerforador = 0;
+
+  nuevaSeparacionMicro = 0;
+
   nuevaOrientacionPerforador: OrientacionCurva = 'Abajo';
+
+  // PERFORACIONES DEL PLANO
+
+  perforaciones: Perforacion[] = [];
+
+  perforacionSeleccionadaId: number | null = null;
 
   private arrastrandoId: number | null = null;
 
   constructor(
     private router: Router,
-    private toastr: ToastrService
+    private route: ActivatedRoute,
+    private toastr: ToastrService,
+    private planoService: PlanoMecanicoService,
+    private perforadorService: PerforadorService
   ) { }
 
+  // INICIALIZACIÓN
+
   ngOnInit(): void {
-    this.interpretarReferenciaYDescripcion();
-    this.perforaciones.forEach(p => this.sincronizarReferenciasDesdeXY(p));
-  }
+    this.cargarPerforadores();
 
-  /**
-   * Bolsa automática desde referencia (ej. 4VABL9015.5*051.0*02.70) y descripción (ej. FL5)
-   */
-  interpretarReferenciaYDescripcion(): void {
-    const match = this.referencia.match(/(\d+(?:\.\d+)?)\*(\d+(?:\.\d+)?)/);
-    if (match) {
-      const anchoRaw = parseFloat(match[1]);
-      const largoRaw = parseFloat(match[2]);
-      const factor = this.unidad === 'CM' ? 10 : 1;
-      this.anchoBolsa = this.redondear(anchoRaw * factor);
-      this.largoBolsa = this.redondear(largoRaw * factor);
-    }
+    const id = this.route.snapshot.paramMap.get('id');
 
-    const flMatch = this.descripcion.match(/\bFL\s*(\d+(?:\.\d+)?)/i);
-    if (flMatch) {
-      this.fuelleLateral = this.redondear(parseFloat(flMatch[1]));
+    if (id && id !== 'nuevo') {
+      const idNumerico = Number(id);
+
+      if (!Number.isInteger(idNumerico) || idNumerico <= 0) {
+        this.toastr.error('Identificador de plano inválido');
+        this.cancelar();
+        return;
+      }
+
+      this.planoId = idNumerico;
+      this.esEdicion = true;
+
+      this.cargarPlano(idNumerico);
     }
   }
+
+  ngOnDestroy(): void {
+    if (this.arteUrl) {
+      URL.revokeObjectURL(this.arteUrl);
+    }
+  }
+
+  // CARGAR PLANO PARA EDICIÓN
+
+  cargarPlano(id: number): void {
+    this.cargando = true;
+
+    this.planoService.obtenerPorId(id).subscribe({
+      next: (plano: PlanoMecanico) => {
+        this.cargarDatosPlano(plano);
+        this.cargando = false;
+      },
+      error: (error) => {
+        console.error('Error al consultar el plano:', error);
+
+        this.toastr.error('No fue posible cargar el plano');
+
+        this.cargando = false;
+        this.cancelar();
+      }
+    });
+  }
+
+  // CONSULTAR REFERENCIA EN KASOFT
+
+  consultarReferencia(): void {
+    const referenciaActual = this.referencia.trim();
+
+    if (!referenciaActual) {
+      this.referenciaConsultada = false;
+      this.referenciaInterpretada = null;
+      return;
+    }
+
+    if (
+      referenciaActual.toUpperCase() ===
+      this.ultimaReferenciaConsultada.toUpperCase()
+    ) {
+      return;
+    }
+
+    if (this.consultandoReferencia) return;
+
+    this.consultandoReferencia = true;
+    this.referenciaConsultada = false;
+
+    this.planoService.obtenerPorReferencia(referenciaActual).subscribe({
+      next: (respuesta: ReferenciaInterpretada) => {
+        const orden = respuesta.orden;
+        const decodificada = respuesta.referenciaDecodificada;
+        const interpretada = respuesta.descripcionInterpretada;
+
+        this.referenciaInterpretada = respuesta;
+
+        // INFORMACIÓN GENERAL
+
+        this.referencia = orden.refer ?? referenciaActual;
+        this.descripcion = orden.descrip ?? '';
+
+        // MEDIDAS
+
+        this.unidad = 'MM';
+
+        this.anchoBolsa = Number(decodificada.ancho ?? 0);
+        this.largoBolsa = Number(decodificada.largo ?? 0);
+
+        // FUELLES
+
+        this.fuelleLateral = Number(interpretada.fuelleLateral ?? 0);
+        this.fuelleFondo = Number(interpretada.fuelleFondo ?? 0);
+        this.fuelleSuperior = Number(interpretada.fuelleSuperior ?? 0);
+
+        // GANCHO
+
+        if (interpretada.troquel === 1) {
+          this.gancho = 'Abajo';
+        } else {
+          this.gancho = 'Sin gancho';
+        }
+
+        this.orientacionGancho = 'Derecha';
+
+        // ASA
+
+        if (interpretada.troquel === 2) {
+          this.asa = 'Óvalo';
+        } else {
+          this.asa = 'Sin asa';
+        }
+
+        this.distanciaAsaBorde = 0;
+
+        // CINTA
+
+        if (interpretada.cintaSeguridad) {
+          this.cinta = 'Seguridad';
+        } else if (interpretada.cintaPegaDespega) {
+          this.cinta = 'Pega y despega';
+        } else {
+          this.cinta = 'Sin cinta';
+        }
+
+        this.ubicacionCinta = 'Abajo';
+        this.anchoCinta = 0;
+        this.distanciaCinta = 0;
+
+        // CLIENTE
+
+        const nombreCliente = orden.nombrecliente?.trim();
+
+        if (
+          nombreCliente &&
+          !this.clientes.some(
+            cliente =>
+              cliente.toLowerCase() === nombreCliente.toLowerCase()
+          )
+        ) {
+          this.clientes.push(nombreCliente);
+        }
+
+        // LIMPIAR PERFORACIONES DEL DISEÑO.
+        // NO MODIFICAR EL CATÁLOGO GLOBAL.
+
+        this.perforaciones = [];
+        this.perforacionSeleccionadaId = null;
+
+        // FINALIZAR CONSULTA
+
+        this.ultimaReferenciaConsultada = referenciaActual;
+
+        this.referenciaConsultada = true;
+        this.consultandoReferencia = false;
+
+        this.toastr.success(
+          'Se cargaron los datos disponibles de Kasoft.',
+          'Referencia consultada'
+        );
+      },
+
+      error: (error) => {
+        console.error('Error al consultar referencia:', error);
+
+        this.consultandoReferencia = false;
+        this.referenciaConsultada = false;
+        this.referenciaInterpretada = null;
+        this.ultimaReferenciaConsultada = '';
+
+        if (error.status === 404) {
+          this.toastr.warning(
+            'No se encontró una orden de producción con esa referencia.',
+            'Referencia no encontrada'
+          );
+        } else {
+          this.toastr.error(
+            'No fue posible consultar la referencia.',
+            'Error'
+          );
+        }
+      }
+    });
+  }
+
+  // CARGAR CATÁLOGO GLOBAL
+
+  cargarPerforadores(): void {
+    this.cargandoPerforadores = true;
+
+    this.perforadorService.obtener().subscribe({
+      next: (respuesta) => {
+        this.perforadores = respuesta ?? [];
+
+        if (
+          !this.perforadores.some(
+            p => p.id === this.perforadorSeleccionadoId
+          )
+        ) {
+          this.perforadorSeleccionadoId =
+            this.perforadores[0]?.id ?? null;
+        }
+
+        this.cargandoPerforadores = false;
+      },
+
+      error: (error) => {
+        console.error('Error al cargar perforadores:', error);
+
+        this.toastr.error(
+          'No fue posible cargar el catálogo de perforadores'
+        );
+
+        this.cargandoPerforadores = false;
+      }
+    });
+  }
+
+  // CARGAR DATOS DEL PLANO
+
+  private cargarDatosPlano(plano: PlanoMecanico): void {
+    this.referencia = plano.referencia ?? '';
+    this.observacion = plano.observaciones ?? '';
+
+    this.estado = plano.estado as EstadoDiseno;
+
+    this.clientes = (plano.clientes ?? [])
+      .filter(c => c.activo)
+      .map(c => c.cliente);
+
+    const detalle = plano.detalle;
+
+    if (!detalle) {
+      this.descripcion = '';
+
+      this.anchoBolsa = 0;
+      this.largoBolsa = 0;
+
+      this.fuelleLateral = 0;
+      this.fuelleFondo = 0;
+      this.fuelleSuperior = 0;
+
+      this.perforaciones = [];
+      this.perforacionSeleccionadaId = null;
+
+      return;
+    }
+
+    this.descripcion = detalle.descripcion ?? '';
+
+    this.anchoBolsa = Number(detalle.anchoBolsa ?? 0);
+    this.largoBolsa = Number(detalle.largoBolsa ?? 0);
+
+    this.fuelleLateral = Number(detalle.fuelleLateral ?? 0);
+    this.fuelleFondo = Number(detalle.fuelleFondo ?? 0);
+    this.fuelleSuperior = Number(detalle.fuelleSuperior ?? 0);
+
+    this.gancho = detalle.gancho as typeof this.gancho;
+
+    this.orientacionGancho =
+      detalle.orientacionGancho as typeof this.orientacionGancho;
+
+    this.asa = detalle.asa as TipoAsa;
+
+    this.distanciaAsaBorde =
+      Number(detalle.distanciaAsaBorde ?? 0);
+
+    this.cinta = detalle.cinta as typeof this.cinta;
+
+    this.ubicacionCinta = detalle.ubicacionCinta as BordeY;
+
+    this.anchoCinta = Number(detalle.anchoCinta ?? 0);
+
+    this.distanciaCinta = Number(detalle.distanciaCinta ?? 0);
+
+    // CARGAR SNAPSHOTS DE LAS PERFORACIONES HISTÓRICAS
+
+    this.perforaciones = (detalle.perforaciones ?? []).map((p, index) => ({
+      id: p.id ?? index + 1,
+
+      perforadorId: p.perforadorId ?? null,
+
+      nombre: p.nombre,
+
+      tipo: p.tipo as Perforacion['tipo'],
+
+      x: Number(p.x),
+      y: Number(p.y),
+
+      medirDesdeX: p.medirDesdeX as BordeX,
+      distanciaX: Number(p.distanciaX),
+
+      medirDesdeY: p.medirDesdeY as BordeY,
+      distanciaY: Number(p.distanciaY),
+
+      ancho: Number(p.ancho),
+      alto: Number(p.alto),
+
+      separacionMicro: Number(p.separacionMicro ?? 0),
+
+      fija: p.fija ?? false,
+
+      orientacion: p.orientacion as OrientacionCurva
+    }));
+
+    this.perforacionSeleccionadaId =
+      this.perforaciones[0]?.id ?? null;
+
+    // NO RECONSTRUIR NI REEMPLAZAR EL CATÁLOGO GLOBAL.
+
+    this.perforaciones.forEach(p =>
+      this.sincronizarReferenciasDesdeXY(p)
+    );
+  }
+
+  // CÁLCULOS Y PROPIEDADES
 
   get perforadorSeleccionado(): Perforador | undefined {
-    return this.perforadores.find(p => p.id === this.perforadorSeleccionadoId);
+    return this.perforadores.find(
+      p => p.id === this.perforadorSeleccionadoId
+    );
   }
 
   get perforacionSeleccionada(): Perforacion | undefined {
-    return this.perforaciones.find(p => p.id === this.perforacionSeleccionadaId);
+    return this.perforaciones.find(
+      p => p.id === this.perforacionSeleccionadaId
+    );
   }
 
   get perforacionFueraDeBolsa(): number[] {
@@ -253,8 +516,13 @@ export class EditorPlano implements OnInit {
         const a = this.perforaciones[i];
         const b = this.perforaciones[j];
 
-        const solapaX = a.x < b.x + b.ancho && a.x + a.ancho > b.x;
-        const solapaY = a.y < b.y + b.alto && a.y + a.alto > b.y;
+        const solapaX =
+          a.x <= b.x + b.ancho &&
+          a.x + a.ancho >= b.x;
+
+        const solapaY =
+          a.y <= b.y + b.alto &&
+          a.y + a.alto >= b.y;
 
         if (solapaX && solapaY) {
           conflictos.add(a.id);
@@ -263,24 +531,32 @@ export class EditorPlano implements OnInit {
       }
     }
 
-    return [...conflictos];
+    return Array.from(conflictos);
   }
 
   get hayAdvertencias(): boolean {
-    return this.perforacionFueraDeBolsa.length > 0 ||
-      this.perforacionesEnConflicto.length > 0;
+    return (
+      this.perforacionFueraDeBolsa.length > 0 ||
+      this.perforacionesEnConflicto.length > 0
+    );
   }
 
   getEtiquetaPerforacion(p: Perforacion): string {
-    if (p.tipo === 'Circular') return `${p.id} · Ø${p.ancho}`;
-    if (p.tipo === 'Media luna') return `${p.id} · ½ Ø${p.ancho}`;
+    if (p.tipo === 'Circular') {
+      return `${p.id} · Ø${p.ancho}`;
+    }
+
+    if (p.tipo === 'Media luna') {
+      return `${p.id} · ½ Ø${p.ancho}`;
+    }
+
     return `${p.id} · Micro ${p.ancho}×${p.alto}`;
   }
 
   get etiquetaTipoSeleccionado(): string {
     const p = this.perforacionSeleccionada;
-    if (!p) return '';
-    return this.getEtiquetaPerforacion(p);
+
+    return p ? this.getEtiquetaPerforacion(p) : '';
   }
 
   get distanciasRespectoADemas(): Array<{
@@ -290,6 +566,7 @@ export class EditorPlano implements OnInit {
     entreBordes: number;
   }> {
     const p = this.perforacionSeleccionada;
+
     if (!p) return [];
 
     return this.perforaciones
@@ -297,21 +574,32 @@ export class EditorPlano implements OnInit {
       .map(otra => {
         const cxA = p.x + p.ancho / 2;
         const cyA = p.y + p.alto / 2;
+
         const cxB = otra.x + otra.ancho / 2;
         const cyB = otra.y + otra.alto / 2;
 
         const horizontal = this.redondear(Math.abs(cxA - cxB));
         const vertical = this.redondear(Math.abs(cyA - cyB));
 
-        const dxBorde = Math.max(0, otra.x - (p.x + p.ancho), p.x - (otra.x + otra.ancho));
-        const dyBorde = Math.max(0, otra.y - (p.y + p.alto), p.y - (otra.y + otra.alto));
-        const entreBordes = this.redondear(Math.hypot(dxBorde, dyBorde));
+        const dxBorde = Math.max(
+          0,
+          otra.x - (p.x + p.ancho),
+          p.x - (otra.x + otra.ancho)
+        );
+
+        const dyBorde = Math.max(
+          0,
+          otra.y - (p.y + p.alto),
+          p.y - (otra.y + otra.alto)
+        );
 
         return {
           etiqueta: `Perforación ${otra.id}`,
           horizontal,
           vertical,
-          entreBordes
+          entreBordes: this.redondear(
+            Math.hypot(dxBorde, dyBorde)
+          )
         };
       });
   }
@@ -320,11 +608,15 @@ export class EditorPlano implements OnInit {
     const notas: string[] = [];
 
     if (this.gancho !== 'Sin gancho') {
-      notas.push(`Gancho: ${this.gancho.toLowerCase()}, con la curva hacia ${this.orientacionGancho.toLowerCase()}.`);
+      notas.push(
+        `Gancho: ${this.gancho.toLowerCase()}, con la curva hacia ${this.orientacionGancho.toLowerCase()}.`
+      );
     }
 
     if (this.asa !== 'Sin asa') {
-      notas.push(`Manija / asa: ${this.asa}, a ${this.distanciaAsaBorde} mm del borde superior.`);
+      notas.push(
+        `Manija / asa: ${this.asa}, a ${this.distanciaAsaBorde} mm del borde superior.`
+      );
     }
 
     if (this.cinta !== 'Sin cinta') {
@@ -352,58 +644,231 @@ export class EditorPlano implements OnInit {
     return notas;
   }
 
+  // ADMINISTRACIÓN DEL CATÁLOGO DE PERFORADORES
+
   seleccionarPerforador(id: number): void {
     this.perforadorSeleccionadoId = id;
   }
+
+  agregarPerforadorAlPlano(perf: Perforador): void {
+    this.perforadorSeleccionadoId = perf.id;
+
+    const x = this.redondear(
+      (this.anchoBolsa - perf.ancho) / 2
+    );
+
+    const y = perf.orientacion === 'Abajo'
+      ? this.redondear(this.largoBolsa - perf.alto)
+      : perf.orientacion === 'Arriba'
+        ? 0
+        : this.redondear((this.largoBolsa - perf.alto) / 2);
+
+    const nueva: Perforacion = {
+      id: Date.now(),
+      perforadorId: perf.id,
+      nombre: perf.nombre,
+      tipo: perf.tipo as Perforacion['tipo'],
+      x,
+      y,
+      medirDesdeX: 'Izquierda',
+      distanciaX: x,
+      medirDesdeY: perf.orientacion === 'Abajo' ? 'Abajo' : 'Arriba',
+      distanciaY: perf.orientacion === 'Abajo' ? 0 : y,
+      ancho: perf.ancho,
+      alto: perf.alto,
+      separacionMicro: perf.separacionMicro ?? 0,
+      fija: false,
+      orientacion: (perf.orientacion as OrientacionCurva) || 'Abajo'
+    };
+
+    this.perforaciones.push(nueva);
+    this.perforacionSeleccionadaId = nueva.id;
+
+    this.validarPerforacion(nueva);
+  }
+
+  mostrarFormularioNuevoPerforador(): void {
+    if (this.guardandoPerforador) return;
+
+    this.creandoPerforador = !this.creandoPerforador;
+  }
+
+  agregarPerforador(): void {
+    if (this.guardandoPerforador) return;
+
+    if (!this.nuevoNombrePerforador.trim()) {
+      this.toastr.warning('Ingrese el nombre del perforador');
+      return;
+    }
+
+    if (this.nuevoAnchoPerforador <= 0) {
+      this.toastr.warning('El ancho debe ser mayor que cero');
+      return;
+    }
+
+    if (
+      this.nuevoTipoPerforador !== 'Circular' &&
+      this.nuevoAltoPerforador <= 0
+    ) {
+      this.toastr.warning('El alto debe ser mayor que cero');
+      return;
+    }
+
+    if (this.nuevaSeparacionMicro < 0) {
+      this.toastr.warning('La separación no puede ser negativa');
+      return;
+    }
+
+    const esCircular =
+      this.nuevoTipoPerforador === 'Circular';
+
+    const dto: CrearPerforador = {
+      nombre: this.nuevoNombrePerforador.trim(),
+
+      tipo: this.nuevoTipoPerforador,
+
+      ancho: this.nuevoAnchoPerforador,
+
+      alto: esCircular
+        ? this.nuevoAnchoPerforador
+        : this.nuevoAltoPerforador,
+
+      separacionMicro:
+        this.nuevoTipoPerforador === 'Microperforado'
+          ? this.nuevaSeparacionMicro
+          : 0,
+
+      orientacion: this.nuevaOrientacionPerforador
+    };
+
+    this.guardandoPerforador = true;
+
+    this.perforadorService.crear(dto).subscribe({
+      next: (nuevo) => {
+        this.perforadores = [...this.perforadores, nuevo]
+          .sort((a, b) =>
+            a.nombre.localeCompare(b.nombre)
+          );
+
+        this.perforadorSeleccionadoId = nuevo.id;
+
+        this.nuevoNombrePerforador = '';
+        this.nuevoTipoPerforador = 'Circular';
+        this.nuevoAnchoPerforador = 0;
+        this.nuevoAltoPerforador = 0;
+        this.nuevaSeparacionMicro = 0;
+        this.nuevaOrientacionPerforador = 'Abajo';
+
+        this.creandoPerforador = false;
+        this.guardandoPerforador = false;
+
+        this.toastr.success(
+          'Perforador guardado en el catálogo correctamente'
+        );
+      },
+
+      error: (error) => {
+        console.error('Error al crear perforador:', error);
+
+        this.guardandoPerforador = false;
+
+        this.toastr.error(
+          error.error?.mensaje ||
+          'No fue posible crear el perforador'
+        );
+      }
+    });
+  }
+
+  // COLOCAR PERFORACIONES EN EL PLANO
 
   colocarPerforacion(event: MouseEvent): void {
     if (this.arrastrandoId !== null) return;
 
     const perforador = this.perforadorSeleccionado;
-    if (!perforador) return;
+
+    if (!perforador) {
+      this.toastr.warning('Seleccione un perforador del catálogo');
+      return;
+    }
 
     const elemento = event.currentTarget as HTMLElement;
     const rect = elemento.getBoundingClientRect();
 
-    const xRaw = ((event.clientX - rect.left) / rect.width) * this.anchoBolsa;
-    const yRaw = ((event.clientY - rect.top) / rect.height) * this.largoBolsa;
+    if (
+      !rect.width ||
+      !rect.height ||
+      this.anchoBolsa <= 0 ||
+      this.largoBolsa <= 0
+    ) {
+      return;
+    }
 
-    const x = this.redondear(xRaw - perforador.ancho / 2);
-    const y = this.redondear(yRaw - perforador.alto / 2);
+    // Posición del clic en milímetros
+    const xRaw =
+      ((event.clientX - rect.left) / rect.width) * this.anchoBolsa;
+
+    const yRaw =
+      ((event.clientY - rect.top) / rect.height) * this.largoBolsa;
+
+    // Centrar la perforación donde se hizo clic
+    const x = this.redondear(
+      Math.max(0, Math.min(
+        xRaw - perforador.ancho / 2,
+        this.anchoBolsa - perforador.ancho
+      ))
+    );
+
+    const y = this.redondear(
+      Math.max(0, Math.min(
+        yRaw - perforador.alto / 2,
+        this.largoBolsa - perforador.alto
+      ))
+    );
 
     const nueva: Perforacion = {
       id: Date.now(),
       perforadorId: perforador.id,
       nombre: perforador.nombre,
-      tipo: perforador.tipo,
+      tipo: perforador.tipo as Perforacion['tipo'],
+
       x,
       y,
+
       medirDesdeX: 'Izquierda',
       distanciaX: x,
+
       medirDesdeY: 'Arriba',
       distanciaY: y,
+
       ancho: perforador.ancho,
       alto: perforador.alto,
-      separacionMicro: perforador.separacionMicro || 0,
+
+      separacionMicro: perforador.separacionMicro ?? 0,
       fija: false,
-      orientacion: perforador.orientacion || 'Abajo'
+
+      orientacion:
+        (perforador.orientacion as OrientacionCurva) || 'Abajo'
     };
 
     this.perforaciones.push(nueva);
     this.perforacionSeleccionadaId = nueva.id;
+
     this.validarPerforacion(nueva);
   }
 
   seleccionarPerforacion(id: number, event?: Event): void {
     event?.stopPropagation();
+
     this.perforacionSeleccionadaId = id;
   }
 
   iniciarArrastre(id: number, event: PointerEvent): void {
     event.stopPropagation();
 
-    const perforacion = this.perforaciones.find(p => p.id === id);
-    if (!perforacion || perforacion.fija) return;
+    const p = this.perforaciones.find(x => x.id === id);
+
+    if (!p || p.fija) return;
 
     this.perforacionSeleccionadaId = id;
     this.arrastrandoId = id;
@@ -415,37 +880,50 @@ export class EditorPlano implements OnInit {
     const elemento = event.currentTarget as HTMLElement;
     const rect = elemento.getBoundingClientRect();
 
-    const xRaw = ((event.clientX - rect.left) / rect.width) * this.anchoBolsa;
-    const yRaw = ((event.clientY - rect.top) / rect.height) * this.largoBolsa;
+    if (!rect.width || !rect.height) return;
 
-    const perforacion = this.perforaciones.find(p => p.id === this.arrastrandoId);
-    if (!perforacion || perforacion.fija) return;
+    const xRaw =
+      ((event.clientX - rect.left) / rect.width) *
+      this.anchoBolsa;
 
-    perforacion.x = this.redondear(xRaw - perforacion.ancho / 2);
-    perforacion.y = this.redondear(yRaw - perforacion.alto / 2);
-    this.sincronizarReferenciasDesdeXY(perforacion);
+    const yRaw =
+      ((event.clientY - rect.top) / rect.height) *
+      this.largoBolsa;
+
+    const p = this.perforaciones.find(
+      x => x.id === this.arrastrandoId
+    );
+
+    if (!p || p.fija) return;
+
+    p.x = this.redondear(xRaw - p.ancho / 2);
+    p.y = this.redondear(yRaw - p.alto / 2);
+
+    this.sincronizarReferenciasDesdeXY(p);
   }
 
   finalizarArrastre(): void {
     if (this.arrastrandoId !== null) {
-      const perforacion = this.perforaciones.find(p => p.id === this.arrastrandoId);
-      if (perforacion) {
-        this.sincronizarReferenciasDesdeXY(perforacion);
-        this.validarPerforacion(perforacion);
+      const p = this.perforaciones.find(
+        x => x.id === this.arrastrandoId
+      );
+
+      if (p) {
+        this.sincronizarReferenciasDesdeXY(p);
+        this.validarPerforacion(p);
       }
     }
+
     this.arrastrandoId = null;
   }
 
-  /**
-   * Actualiza x, y a partir de "medirDesdeX / distanciaX" y "medirDesdeY / distanciaY"
-   */
   actualizarPosicionDesdeReferencia(): void {
     const p = this.perforacionSeleccionada;
+
     if (!p || p.fija) return;
 
-    const distX = this.redondear(Number(p.distanciaX) || 0);
-    const distY = this.redondear(Number(p.distanciaY) || 0);
+    const distX = Math.max(0, this.redondear(Number(p.distanciaX) || 0));
+    const distY = Math.max(0, this.redondear(Number(p.distanciaY) || 0));
 
     p.distanciaX = distX;
     p.distanciaY = distY;
@@ -461,26 +939,39 @@ export class EditorPlano implements OnInit {
     this.validarPerforacion(p);
   }
 
-  private sincronizarReferenciasDesdeXY(p: Perforacion): void {
+  private sincronizarReferenciasDesdeXY(
+    p: Perforacion
+  ): void {
     p.distanciaX = p.medirDesdeX === 'Izquierda'
       ? this.redondear(p.x)
-      : this.redondear(this.anchoBolsa - p.x - p.ancho);
+      : this.redondear(
+        this.anchoBolsa - p.x - p.ancho
+      );
 
     p.distanciaY = p.medirDesdeY === 'Arriba'
       ? this.redondear(p.y)
-      : this.redondear(this.largoBolsa - p.y - p.alto);
+      : this.redondear(
+        this.largoBolsa - p.y - p.alto
+      );
   }
 
   validarPerforacion(p: Perforacion): void {
-    if (
+    const fueraDeBolsa =
       p.x < 0 ||
       p.y < 0 ||
       p.x + p.ancho > this.anchoBolsa ||
-      p.y + p.alto > this.largoBolsa
-    ) {
-      this.toastr.warning('La perforación está fuera de los límites de la bolsa');
-    } else if (this.perforacionesEnConflicto.includes(p.id)) {
-      this.toastr.warning('La perforación toca o cruza otra perforación');
+      p.y + p.alto > this.largoBolsa;
+
+    const tieneConflicto = this.perforacionesEnConflicto.includes(p.id);
+
+    if (fueraDeBolsa) {
+      this.toastr.warning(
+        'La perforación está fuera de los límites de la bolsa'
+      );
+    } else if (tieneConflicto) {
+      this.toastr.warning(
+        'La perforación toca o cruza otra perforación'
+      );
     }
   }
 
@@ -490,53 +981,41 @@ export class EditorPlano implements OnInit {
 
   fijarTodas(): void {
     const fijar = this.perforaciones.some(p => !p.fija);
-    this.perforaciones.forEach(p => (p.fija = fijar));
+
+    this.perforaciones.forEach(p => {
+      p.fija = fijar;
+    });
+
     this.toastr.info(
-      fijar ? 'Todas las perforaciones están fijadas' : 'Todas las perforaciones están liberadas'
+      fijar
+        ? 'Todas las perforaciones están fijadas'
+        : 'Todas las perforaciones están liberadas'
     );
   }
 
   eliminarPerforacion(id: number): void {
-    this.perforaciones = this.perforaciones.filter(p => p.id !== id);
+    this.perforaciones = this.perforaciones.filter(
+      p => p.id !== id
+    );
+
     if (this.perforacionSeleccionadaId === id) {
-      this.perforacionSeleccionadaId = this.perforaciones[0]?.id ?? null;
+      this.perforacionSeleccionadaId =
+        this.perforaciones[0]?.id ?? null;
     }
   }
 
-  agregarPerforador(): void {
-    if (!this.nuevoNombrePerforador.trim()) {
-      this.toastr.warning('Ingrese el nombre del perforador');
-      return;
-    }
-
-    if (this.nuevoAnchoPerforador <= 0 || this.nuevoAltoPerforador <= 0) {
-      this.toastr.warning('Las dimensiones deben ser mayores que cero');
-      return;
-    }
-
-    const esCircular = this.nuevoTipoPerforador === 'Circular';
-    const nuevo: Perforador = {
-      id: Date.now(),
-      nombre: this.nuevoNombrePerforador.trim(),
-      tipo: this.nuevoTipoPerforador,
-      ancho: this.nuevoAnchoPerforador,
-      alto: esCircular ? this.nuevoAnchoPerforador : this.nuevoAltoPerforador,
-      separacionMicro: this.nuevoTipoPerforador === 'Microperforado' ? this.nuevaSeparacionMicro : 0,
-      orientacion: this.nuevaOrientacionPerforador
-    };
-
-    this.perforadores.push(nuevo);
-    this.perforadorSeleccionadoId = nuevo.id;
-    this.nuevoNombrePerforador = '';
-
-    this.toastr.success('Perforador agregado al catálogo');
-  }
+  // CLIENTES
 
   agregarCliente(): void {
     const cliente = this.nuevoCliente.trim();
+
     if (!cliente) return;
 
-    if (this.clientes.some(c => c.toLowerCase() === cliente.toLowerCase())) {
+    if (
+      this.clientes.some(
+        c => c.toLowerCase() === cliente.toLowerCase()
+      )
+    ) {
       this.toastr.warning('El cliente ya está asignado');
       return;
     }
@@ -546,12 +1025,17 @@ export class EditorPlano implements OnInit {
   }
 
   eliminarCliente(cliente: string): void {
-    this.clientes = this.clientes.filter(c => c !== cliente);
+    this.clientes = this.clientes.filter(
+      c => c !== cliente
+    );
   }
+
+  // IMAGEN DEL ARTE
 
   seleccionarArte(event: Event): void {
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.[0];
+
     if (!archivo) return;
 
     if (!archivo.type.startsWith('image/')) {
@@ -560,23 +1044,51 @@ export class EditorPlano implements OnInit {
       return;
     }
 
-    if (this.arteUrl) URL.revokeObjectURL(this.arteUrl);
+    if (this.arteUrl) {
+      URL.revokeObjectURL(this.arteUrl);
+    }
 
     this.arteNombre = archivo.name;
     this.arteUrl = URL.createObjectURL(archivo);
+
     this.mostrarArte = true;
   }
 
-  obtenerDistancia(p: Perforacion, borde: 'izquierda' | 'derecha' | 'arriba' | 'abajo'): number {
+  // REPRESENTACIÓN DEL CANVAS
+
+  obtenerDistancia(
+    p: Perforacion,
+    borde: 'izquierda' | 'derecha' | 'arriba' | 'abajo'
+  ): number {
     switch (borde) {
-      case 'izquierda': return this.redondear(p.x);
-      case 'derecha': return this.redondear(this.anchoBolsa - p.x - p.ancho);
-      case 'arriba': return this.redondear(p.y);
-      case 'abajo': return this.redondear(this.largoBolsa - p.y - p.alto);
+      case 'izquierda':
+        return this.redondear(p.x);
+
+      case 'derecha':
+        return this.redondear(
+          this.anchoBolsa - p.x - p.ancho
+        );
+
+      case 'arriba':
+        return this.redondear(p.y);
+
+      case 'abajo':
+        return this.redondear(
+          this.largoBolsa - p.y - p.alto
+        );
     }
   }
 
-  obtenerPosicion(p: Perforacion): Record<string, string> {
+  obtenerPosicion(
+    p: Perforacion
+  ): Record<string, string> {
+    if (
+      this.anchoBolsa <= 0 ||
+      this.largoBolsa <= 0
+    ) {
+      return {};
+    }
+
     return {
       left: `${(p.x / this.anchoBolsa) * 100}%`,
       top: `${(p.y / this.largoBolsa) * 100}%`,
@@ -590,86 +1102,265 @@ export class EditorPlano implements OnInit {
       p.tipo === 'Circular' ? 'circular' : '',
       p.tipo === 'Media luna' ? 'media-luna' : '',
       p.tipo === 'Microperforado' ? 'microperforado' : '',
-      this.perforacionSeleccionadaId === p.id ? 'seleccionada' : '',
+
+      this.perforacionSeleccionadaId === p.id
+        ? 'seleccionada'
+        : '',
+
       this.perforacionFueraDeBolsa.includes(p.id) ||
-        this.perforacionesEnConflicto.includes(p.id) ? 'error' : ''
-    ].filter(Boolean).join(' ');
+        this.perforacionesEnConflicto.includes(p.id)
+        ? 'error'
+        : ''
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
-  /**
-   * Paso de 0.5 mm
-   */
   private redondear(valor: number): number {
     return Math.round(valor * 2) / 2;
   }
 
-  liberarPlano(): void {
-    if (!this.validarAntesDeGuardar()) return;
-    this.estado = 'Liberado';
-    this.toastr.success('Plano liberado y visible para operarios');
-  }
-
-  retirarLiberacion(): void {
-    this.estado = 'Borrador';
-    this.toastr.info('Liberación retirada; el plano volvió a Borrador');
-  }
+  // VALIDACIONES
 
   private validarAntesDeGuardar(): boolean {
-    if (this.anchoBolsa <= 0 || this.largoBolsa <= 0) {
-      this.toastr.warning('El ancho y largo deben ser mayores que cero');
+    if (!this.referencia.trim()) {
+      this.toastr.warning('Ingrese la referencia del plano');
+      return false;
+    }
+
+    if (
+      this.anchoBolsa <= 0 ||
+      this.largoBolsa <= 0
+    ) {
+      this.toastr.warning(
+        'El ancho y largo deben ser mayores que cero'
+      );
       return false;
     }
 
     if (this.perforaciones.length === 0) {
-      this.toastr.warning('Agregue al menos una perforación');
+      this.toastr.warning(
+        'Agregue al menos una perforación'
+      );
       return false;
     }
 
     if (this.hayAdvertencias) {
-      this.toastr.error('Corrija las perforaciones marcadas en rojo antes de continuar');
+      this.toastr.error(
+        'Corrija las perforaciones marcadas en rojo antes de continuar'
+      );
+
       return false;
     }
 
     return true;
   }
 
-  guardarPlano(): void {
-    if (!this.validarAntesDeGuardar()) return;
+  // CONSTRUIR DETALLE
 
-    const plano = {
-      estado: this.estado,
-      referencia: this.referencia,
-      descripcion: this.descripcion,
-      medida: {
-        ancho: this.anchoBolsa,
-        largo: this.largoBolsa,
-        unidad: 'mm'
-      },
-      caracteristicas: {
-        fuelleLateral: this.fuelleLateral,
-        fuelleFondo: this.fuelleFondo,
-        fuelleSuperior: this.fuelleSuperior,
-        gancho: this.gancho,
-        orientacionGancho: this.orientacionGancho,
-        asa: this.asa,
-        distanciaAsaBorde: this.distanciaAsaBorde,
-        cinta: this.cinta,
-        ubicacionCinta: this.ubicacionCinta,
-        anchoCinta: this.anchoCinta,
-        distanciaCinta: this.distanciaCinta
-      },
-      clientes: this.clientes,
-      palabraClave: this.palabraClave.trim().replace(/^#/, ''),
-      observacion: this.observacion,
-      notasAntesDeMontar: this.notasAntesDeMontar,
-      perforaciones: this.perforaciones
+  private construirDetalle() {
+    return {
+      descripcion: this.descripcion.trim() || null,
+
+      anchoBolsa: this.anchoBolsa,
+      largoBolsa: this.largoBolsa,
+
+      fuelleLateral: this.fuelleLateral,
+      fuelleFondo: this.fuelleFondo,
+      fuelleSuperior: this.fuelleSuperior,
+
+      gancho: this.gancho,
+      orientacionGancho: this.orientacionGancho,
+
+      asa: this.asa,
+      distanciaAsaBorde: this.distanciaAsaBorde,
+
+      cinta: this.cinta,
+      ubicacionCinta: this.ubicacionCinta,
+      anchoCinta: this.anchoCinta,
+      distanciaCinta: this.distanciaCinta,
+
+      notasAntesDeMontar:
+        this.notasAntesDeMontar.join('\n'),
+
+      // SE GUARDAN LOS SNAPSHOTS DE CADA PERFORACIÓN
+
+      perforaciones: this.perforaciones.map(p => ({
+        id: Number.isInteger(p.id) &&
+          p.id > 0 &&
+          p.id <= 2147483647
+          ? p.id
+          : null,
+
+        perforadorId: p.perforadorId,
+
+        nombre: p.nombre,
+        tipo: p.tipo,
+
+        x: p.x,
+        y: p.y,
+
+        medirDesdeX: p.medirDesdeX,
+        medirDesdeY: p.medirDesdeY,
+
+        distanciaX: p.distanciaX,
+        distanciaY: p.distanciaY,
+
+        ancho: p.ancho,
+        alto: p.alto,
+
+        separacionMicro: p.separacionMicro,
+
+        fija: p.fija,
+
+        orientacion: p.orientacion
+      }))
     };
-
-    console.log('Plano guardado:', plano);
-    this.toastr.success(`Plano (${this.estado}) validado. Pendiente de conexión con el backend`);
   }
 
+  // GUARDAR: CREAR O ACTUALIZAR
+
+  guardarPlano(): void {
+    if (this.guardando || this.cargando) return;
+
+    if (!this.validarAntesDeGuardar()) return;
+
+    const medida =
+      `${this.anchoBolsa} x ${this.largoBolsa} mm`;
+
+    if (
+      this.esEdicion &&
+      this.planoId !== null
+    ) {
+      const datos: ActualizarPlanoMecanico = {
+        referencia: this.referencia.trim(),
+        medida,
+        diametro: null,
+
+        observaciones:
+          this.observacion.trim() || null,
+
+        clientes: [...this.clientes],
+
+        detalle: this.construirDetalle()
+      };
+
+      this.guardando = true;
+
+      this.planoService.actualizar(
+        this.planoId,
+        datos
+      ).subscribe({
+        next: () => {
+          this.guardando = false;
+
+          this.toastr.success(
+            'Plano actualizado correctamente'
+          );
+
+          this.cancelar();
+        },
+
+        error: (error) => {
+          console.error(
+            'Error al actualizar el plano:',
+            error
+          );
+
+          this.guardando = false;
+
+          this.toastr.error(
+            'No fue posible actualizar el plano'
+          );
+        }
+      });
+
+    } else {
+      const datos: CrearPlanoMecanico = {
+        referencia: this.referencia.trim(),
+        medida,
+        diametro: null,
+
+        observaciones:
+          this.observacion.trim() || null,
+
+        clientes: [...this.clientes],
+
+        detalle: this.construirDetalle()
+      };
+
+      this.guardando = true;
+
+      this.planoService.crear(datos).subscribe({
+        next: () => {
+          this.guardando = false;
+
+          this.toastr.success(
+            'Plano creado correctamente'
+          );
+
+          this.cancelar();
+        },
+
+        error: (error) => {
+          console.error(
+            'Error al crear el plano:',
+            error
+          );
+
+          this.guardando = false;
+
+          this.toastr.error(
+            'No fue posible crear el plano'
+          );
+        }
+      });
+    }
+  }
+
+  // LIBERAR PLANO
+
+  liberarPlano(): void {
+    if (!this.esEdicion || this.planoId === null) {
+      this.toastr.warning(
+        'Guarde el plano antes de liberarlo'
+      );
+
+      return;
+    }
+
+    if (this.estado === 'Liberado') {
+      this.toastr.info('El plano ya está liberado');
+      return;
+    }
+
+    this.planoService.liberar(this.planoId).subscribe({
+      next: () => {
+        this.estado = 'Liberado';
+
+        this.toastr.success(
+          'Plano liberado correctamente'
+        );
+      },
+
+      error: (error) => {
+        console.error(
+          'Error al liberar el plano:',
+          error
+        );
+
+        this.toastr.error(
+          'No fue posible liberar el plano'
+        );
+      }
+    });
+  }
+
+  // CANCELAR
+
   cancelar(): void {
-    this.router.navigate(['/produccion/planos-mecanicos']);
+    this.router.navigate([
+      '/produccion/planos-mecanicos'
+    ]);
   }
 }
