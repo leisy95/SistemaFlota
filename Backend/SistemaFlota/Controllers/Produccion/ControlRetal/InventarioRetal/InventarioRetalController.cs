@@ -31,6 +31,25 @@ namespace SistemaFlota.Controllers.Produccion.ControlRetal.InventarioRetal
             return Ok(resultado);
         }
 
+        // CONSULTAR RESUMEN GENERAL DEL INVENTARIO
+        [HttpGet("resumen")]
+        public async Task<IActionResult> ObtenerResumen(
+            [FromQuery] ConsultarInventarioRetalDto filtros)
+        {
+            var resultado = await _service.ObtenerResumenAsync(filtros);
+
+            return Ok(resultado);
+        }
+
+        // PARA LOS FILTROS
+        [HttpGet("filtros")]
+        public async Task<IActionResult> ObtenerFiltros()
+        {
+            var resultado = await _service.ObtenerFiltrosAsync();
+
+            return Ok(resultado);
+        }
+
         // EXPORTAR INVENTARIO A PDF
         [HttpGet("pdf")]
         public async Task<IActionResult> GenerarPdf(

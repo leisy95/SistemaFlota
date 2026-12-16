@@ -26,3 +26,10 @@ export interface InventarioRetalPaginado {
     pageSize: number;
     totalPaginas: number;
 }
+
+export interface FiltrosInventarioRetal {
+    materiales: string[];
+    densidades: string[];
+    colores: string[];
+    estados: string[];
+}
