@@ -81,6 +81,15 @@ using SistemaFlota.Services.Referencias;
 using System.Text;
 
 
+if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ||
+    Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") == "Development")
+{
+    Environment.SetEnvironmentVariable(
+        "ConnectionStrings__DefaultConnection",
+        null
+    );
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
@@ -137,6 +146,12 @@ builder.Services
 
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection");
+
+// DIAGNÓSTICO TEMPORAL
+var prueba = new MySqlConnector.MySqlConnectionStringBuilder(connectionString);
+
+Console.WriteLine("CONEXIÓN FINAL - USUARIO: " + prueba.UserID);
+Console.WriteLine("CONEXIÓN FINAL - BASE: " + prueba.Database);
 
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("Email"));
