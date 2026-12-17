@@ -36,6 +36,7 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                 .ToListAsync();
         }
 
+
         // REGISTRAR CRISPETA
         public async Task<bool> RegistrarCrispetaAsync(RegistrarCrispetaDto dto)
         {
@@ -48,8 +49,16 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
 
                 try
                 {
-                    var inventario = await _context.InventariosRetal
-                        .FirstOrDefaultAsync(x => x.Id == dto.InventarioRetalId);
+                    // BLOQUEAR INVENTARIO DE RETAL
+                    var retalesBloqueados = await _context.InventariosRetal
+                        .FromSqlInterpolated($@"
+                    SELECT *
+                    FROM inventario_retal
+                    WHERE Id = {dto.InventarioRetalId}
+                    FOR UPDATE")
+                        .ToListAsync();
+
+                    var inventario = retalesBloqueados.FirstOrDefault();
 
                     if (inventario == null)
                         throw new InvalidOperationException(
@@ -64,58 +73,166 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                             $"Stock insuficiente. Disponible: {inventario.StockActualKg:N3} kg. " +
                             $"Solicitado: {dto.Peso:N3} kg.");
 
-                    // IDENTIFICAR MATERIAL POST-INDUSTRIAL
-                    if (inventario.Material.Contains(
-                        "POST-INDUSTRIAL",
-                        StringComparison.OrdinalIgnoreCase))
+                    // IDENTIFICAR PROCEDENCIA
+                    // inventario.Material contiene directamente:
+                    // ORIGINAL, POSCONSUMO, POSTINDUSTRIAL o TORTA.
+
+                    var procedencia = NormalizarTexto(inventario.Material);
+
+                    if (procedencia == "POSINDUSTRIAL")
+                        procedencia = "POSTINDUSTRIAL";
+
+                    var procedenciasValidas = new[]
                     {
-                        // BUSCAR MATERIAL EN EL CATÁLOGO DE COSTOS
-                        var materialCostos = await _context.Materiales
-                            .FirstOrDefaultAsync(x =>
-                                x.NombreMaterial.ToUpper() ==
-                                "CRISPETA POST-INDUSTRIAL");
+                "ORIGINAL",
+                "POSCONSUMO",
+                "POSTINDUSTRIAL",
+                "TORTA"
+            };
 
-                        if (materialCostos == null)
-                            throw new InvalidOperationException(
-                                "No existe Crispeta Post-Industrial en el catálogo de materiales.");
+                    if (!procedenciasValidas.Contains(procedencia))
+                        throw new InvalidOperationException(
+                            $"La procedencia '{inventario.Material}' no es válida.");
 
-                        // NORMALIZAR COLOR
-                        var color = inventario.Color.Trim().ToUpper();
+                    // NORMALIZAR COLOR Y DENSIDAD
+                    var color = NormalizarTexto(inventario.Color);
+                    var densidad = NormalizarTexto(inventario.Densidad);
 
-                        // BUSCAR INVENTARIO POR MATERIAL Y COLOR
-                        // LA DENSIDAD LA DEFINE EL MATERIAL DEL CATÁLOGO
-                        var inventarioCostos = await _context.Inventarios
-                            .FirstOrDefaultAsync(x =>
-                                x.MaterialId == materialCostos.IdMaterial &&
-                                x.Color.ToUpper() == color);
+                    // VALIDAR COMBINACIONES PERMITIDAS
+                    var combinacionValida =
+                        (densidad == "ALTA" &&
+                         color == "BLANCO" &&
+                         (procedencia == "ORIGINAL" ||
+                          procedencia == "POSCONSUMO" ||
+                          procedencia == "POSTINDUSTRIAL"))
 
-                        // CREAR INVENTARIO SI NO EXISTE
-                        if (inventarioCostos == null)
-                        {
-                            inventarioCostos = new Inventario
-                            {
-                                MaterialId = materialCostos.IdMaterial,
-                                Color = color,
-                                StockActual = 0,
-                                CostoPromedio = materialCostos.PrecioBaseKg,
-                                ValorInventario = 0,
-                                FechaCreacion = DateTime.Now,
-                                FechaActualizacion = DateTime.Now
-                            };
+                        || (densidad == "ALTA" &&
+                            color == "NEGRO")
 
-                            _context.Inventarios.Add(inventarioCostos);
-                        }
+                        || (densidad == "ALTA" &&
+                            color == "TRANSPARENTE" &&
+                            (procedencia == "ORIGINAL" ||
+                             procedencia == "POSTINDUSTRIAL"))
 
-                        // SUMAR PESO AL INVENTARIO DE COSTOS
-                        inventarioCostos.StockActual += dto.Peso;
+                        || (densidad == "BAJA" &&
+                            (color == "BLANCO" || color == "NEGRO") &&
+                            (procedencia == "ORIGINAL" ||
+                             procedencia == "POSCONSUMO" ||
+                             procedencia == "POSTINDUSTRIAL"))
 
-                        // CONSERVAR COSTO PROMEDIO Y RECALCULAR VALOR
-                        inventarioCostos.ValorInventario =
-                            inventarioCostos.StockActual *
-                            inventarioCostos.CostoPromedio;
+                        || (densidad == "BAJA" &&
+                            color == "TRANSPARENTE" &&
+                            (procedencia == "ORIGINAL" ||
+                             procedencia == "POSTINDUSTRIAL"));
 
-                        inventarioCostos.FechaActualizacion = DateTime.Now;
+                    if (procedencia == "TORTA")
+                    {
+                        combinacionValida =
+                            color == "NEGRO" &&
+                            (densidad == "ALTA" || densidad == "BAJA");
                     }
+
+                    if (!combinacionValida)
+                        throw new InvalidOperationException(
+                            $"La combinación {procedencia} - {densidad} - {color} " +
+                            "no está permitida.");
+
+                    // BUSCAR PROVEEDOR PLANTA
+                    var proveedorPlanta = await _context.Proveedores
+                        .FirstOrDefaultAsync(x =>
+                            x.Nombre.Trim().ToUpper() == "PLANTA" &&
+                            x.Activo);
+
+                    if (proveedorPlanta == null)
+                        throw new InvalidOperationException(
+                            "El proveedor PLANTA no existe o está inactivo.");
+
+                    // CONSTRUIR NOMBRE EN EL ORDEN CORRECTO
+                    // Ejemplo: CRISPETA POSINDUSTRIAL ALTA BLANCO
+                    var nombreEsperado =
+                        $"CRISPETA {densidad} {color} {procedencia}";
+
+                    // BUSCAR MATERIAL EN EL CATÁLOGO
+                    var materiales = await _context.Materiales
+                        .Where(x =>
+                            x.IdProveedor == proveedorPlanta.IdProveedor &&
+                            x.Activo &&
+                            x.NombreMaterial.ToUpper().StartsWith("CRISPETA"))
+                        .ToListAsync();
+
+                    var coincidencias = materiales
+                        .Where(x =>
+                            NormalizarTexto(x.NombreMaterial) ==
+                                NormalizarTexto(nombreEsperado) &&
+                            NormalizarTexto(x.Densidad) == densidad &&
+                            NormalizarTexto(x.Color ?? "") == color)
+                        .ToList();
+
+                    if (coincidencias.Count == 0)
+                        throw new InvalidOperationException(
+                            $"El material {nombreEsperado} no existe en el catálogo " +
+                            "de materiales del proveedor PLANTA.");
+
+                    if (coincidencias.Count > 1)
+                        throw new InvalidOperationException(
+                            $"Existen varios registros para {nombreEsperado}. " +
+                            "Verifique el catálogo de materiales.");
+
+                    var materialEncontrado = coincidencias.First();
+
+                    // BLOQUEAR MATERIAL PARA SINCRONIZAR REGISTROS
+                    var materialesBloqueados = await _context.Materiales
+                        .FromSqlInterpolated($@"
+                    SELECT *
+                    FROM Materiales
+                    WHERE IdMaterial = {materialEncontrado.IdMaterial}
+                    FOR UPDATE")
+                        .ToListAsync();
+
+                    var materialCostos = materialesBloqueados.FirstOrDefault();
+
+                    if (materialCostos == null)
+                        throw new InvalidOperationException(
+                            "No fue posible encontrar el material en el catálogo.");
+
+                    // BLOQUEAR INVENTARIO DE COSTOS
+                    var inventariosBloqueados = await _context.Inventarios
+                        .FromSqlInterpolated($@"
+                    SELECT *
+                    FROM Inventarios
+                    WHERE MaterialId = {materialCostos.IdMaterial}
+                      AND Color = {color}
+                    FOR UPDATE")
+                        .ToListAsync();
+
+                    var inventarioCostos = inventariosBloqueados.FirstOrDefault();
+
+                    // CREAR INVENTARIO SI NO EXISTE
+                    if (inventarioCostos == null)
+                    {
+                        inventarioCostos = new Inventario
+                        {
+                            MaterialId = materialCostos.IdMaterial,
+                            Color = color,
+                            StockActual = 0,
+                            CostoPromedio = materialCostos.PrecioBaseKg,
+                            ValorInventario = 0,
+                            FechaCreacion = DateTime.Now,
+                            FechaActualizacion = DateTime.Now
+                        };
+
+                        _context.Inventarios.Add(inventarioCostos);
+                    }
+
+                    // SUMAR PESO AL INVENTARIO DE COSTOS
+                    inventarioCostos.StockActual += dto.Peso;
+
+                    // CONSERVAR COSTO PROMEDIO Y RECALCULAR VALOR
+                    inventarioCostos.ValorInventario =
+                        inventarioCostos.StockActual *
+                        inventarioCostos.CostoPromedio;
+
+                    inventarioCostos.FechaActualizacion = DateTime.Now;
 
                     // REGISTRAR CRISPETA
                     var registro = new RegistroCrispeta
@@ -132,7 +249,7 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                     inventario.StockActualKg -= dto.Peso;
                     inventario.TotalSalidasKg += dto.Peso;
 
-                    // ACTUALIZAR ESTADO SEGÚN KILOGRAMOS
+                    // ACTUALIZAR ESTADO
                     inventario.Estado = inventario.StockActualKg >= 200
                         ? "OPTIMO"
                         : inventario.StockActualKg > 0
@@ -152,6 +269,18 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                     throw;
                 }
             });
+        }
+
+
+        // NORMALIZAR TEXTO
+        private static string NormalizarTexto(string texto)
+        {
+            return texto
+                .Trim()
+                .ToUpperInvariant()
+                .Replace("-", "")
+                .Replace(" ", "")
+                .Replace("_", "");
         }
 
         // CONSULTAR REGISTROS

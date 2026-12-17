@@ -206,8 +206,8 @@ export class ListarInventario implements OnInit {
       case 'CRITICO':
         return 'critico';
 
-      case 'DISPONIBLE':
-        return 'disponible';
+      case 'OPTIMO':
+        return 'optimo';
 
       default:
         return 'estado-default';

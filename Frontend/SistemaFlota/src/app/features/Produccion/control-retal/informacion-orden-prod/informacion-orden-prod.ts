@@ -55,9 +55,14 @@ export class InformacionOrdenProd {
   // Guardar movimiento de retal
   guardarInformacion(): void {
 
-    if (!this.puedeGuardar || this.guardando) {
+    // Bloquear cualquier intento adicional de guardado
+    if (this.guardando || !this.puedeGuardar) {
       return;
     }
+
+    // Bloquear inmediatamente antes de enviar la petición
+    this.guardando = true;
+    this.errorGuardado = '';
 
     const ref = this.data.referenciaDecodificada;
 
@@ -92,19 +97,17 @@ export class InformacionOrdenProd {
       turno: this.data.turno
     };
 
-    this.guardando = true;
-    this.errorGuardado = '';
-
     this.movimientoRetalService.registrarMovimiento(dto).subscribe({
       next: (respuesta) => {
-        this.guardando = false;
 
         this.dialogRef.close({
           guardado: true,
           movimiento: respuesta
         });
+
       },
       error: (error) => {
+
         this.guardando = false;
 
         this.errorGuardado =
@@ -112,6 +115,7 @@ export class InformacionOrdenProd {
           'No fue posible guardar el movimiento de retal.';
 
         console.error('Error al guardar movimiento de retal:', error);
+
       }
     });
   }
