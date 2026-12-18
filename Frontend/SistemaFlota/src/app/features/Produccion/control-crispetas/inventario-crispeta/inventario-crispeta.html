@@ -1,0 +1,327 @@
+<div class="crispeta-container">
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div>
+            <h2>Inventario de Crispeta</h2>
+            <p>Consulta y seguimiento de las existencias de Crispeta en bodega.</p>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" class="btn-actualizar" (click)="cargarInventario()" [disabled]="cargando">
+
+                <i class="fas fa-sync-alt"></i>
+                Actualizar
+            </button>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <section class="filtros-card">
+
+        <h3>Filtros de búsqueda</h3>
+
+        <div class="filtros-grid">
+
+            <!-- MATERIAL -->
+            <div class="form-group">
+                <label>Material</label>
+
+                <select [(ngModel)]="filtros.material" (ngModelChange)="buscarAutomaticamente()">
+
+                    <option value="">Todos los materiales</option>
+
+                    <option *ngFor="let material of materiales" [value]="material">
+                        {{ material }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- DENSIDAD -->
+            <div class="form-group">
+                <label>Densidad</label>
+
+                <select [(ngModel)]="filtros.densidad" (ngModelChange)="buscarAutomaticamente()">
+
+                    <option value="">Todas las densidades</option>
+
+                    <option *ngFor="let densidad of densidades" [value]="densidad">
+                        {{ densidad }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- COLOR -->
+            <div class="form-group">
+                <label>Color</label>
+
+                <select [(ngModel)]="filtros.color" (ngModelChange)="buscarAutomaticamente()">
+
+                    <option value="">Todos los colores</option>
+
+                    <option *ngFor="let color of colores" [value]="color">
+                        {{ color }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- ESTADO -->
+            <div class="form-group">
+                <label>Estado</label>
+
+                <select [(ngModel)]="filtros.estado" (ngModelChange)="buscarAutomaticamente()">
+
+                    <option value="">Todos los estados</option>
+
+                    <option *ngFor="let estado of estados" [value]="estado">
+                        {{ estado }}
+                    </option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="filtros-actions">
+
+            <button type="button" class="btn-buscar" (click)="buscar()">
+                <i class="fas fa-search"></i>
+                Buscar
+            </button>
+
+            <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">
+
+                Limpiar filtros
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- RESUMEN GENERAL -->
+    <section class="resumen-container">
+
+        <!-- TOTAL REFERENCIAS -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-referencias">
+                <i class="fas fa-boxes-stacked"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Total referencias</span>
+                <h3>{{ resumen.totalReferencias }}</h3>
+                <small>Materiales registrados</small>
+            </div>
+        </div>
+
+        <!-- STOCK ACTUAL -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-stock">
+                <i class="fas fa-warehouse"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Stock disponible</span>
+                <h3>
+                    {{ resumen.stockActualKg | number:'1.2-3' }}
+                    <small>Kg</small>
+                </h3>
+                <small>{{ resumen.optimos }} referencias óptimas</small>
+            </div>
+        </div>
+
+        <!-- ENTRADAS -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-entradas">
+                <i class="fas fa-arrow-down"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Total entradas</span>
+                <h3>
+                    {{ resumen.totalEntradasKg | number:'1.2-3' }}
+                    <small>Kg</small>
+                </h3>
+                <small>Acumulado de entradas</small>
+            </div>
+        </div>
+
+        <!-- SALIDAS -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-salidas">
+                <i class="fas fa-arrow-up"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Total salidas</span>
+                <h3>
+                    {{ resumen.totalSalidasKg | number:'1.2-3' }}
+                    <small>Kg</small>
+                </h3>
+                <small>Acumulado de salidas</small>
+            </div>
+        </div>
+
+        <!-- CRÍTICOS -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-criticos">
+                <i class="fas fa-triangle-exclamation"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Referencias críticas</span>
+                <h3>{{ resumen.criticos }}</h3>
+                <small>Stock por debajo del nivel óptimo</small>
+            </div>
+        </div>
+
+        <!-- SIN STOCK -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-sin-stock">
+                <i class="fas fa-box-open"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Sin stock</span>
+                <h3>{{ resumen.sinStock }}</h3>
+                <small>Referencias agotadas</small>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- TABLA -->
+    <section class="tabla-card">
+
+        <!-- HEADER TABLA -->
+        <div class="tabla-header">
+            <div>
+                <h3>Existencias de inventario</h3>
+                <span>{{ totalRegistros }} registros encontrados</span>
+            </div>
+
+            <div class="page-size">
+                <label>Mostrar:</label>
+
+                <select [(ngModel)]="pageSize" (ngModelChange)="cambiarPageSize()">
+
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+                    <option [ngValue]="50">50</option>
+                    <option [ngValue]="100">100</option>
+
+                </select>
+            </div>
+        </div>
+
+        <!-- CARGANDO -->
+        <div *ngIf="cargando" class="estado-mensaje">
+            <i class="fas fa-spinner fa-spin"></i>
+            Cargando inventario...
+        </div>
+
+        <!-- ERROR -->
+        <div *ngIf="error && !cargando" class="estado-error">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ error }}
+        </div>
+
+        <!-- CONTENIDO TABLA -->
+        <div class="tabla-responsive" *ngIf="!cargando && !error">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Material</th>
+                        <th>Densidad</th>
+                        <th>Color</th>
+                        <th>Total entradas (Kg)</th>
+                        <th>Total salidas (Kg)</th>
+                        <th>Stock actual (Kg)</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr *ngFor="let item of inventario">
+
+                        <td data-label="Material" class="material">
+                            {{ item.material }}
+                        </td>
+
+                        <td data-label="Densidad">
+                            {{ item.densidad }}
+                        </td>
+
+                        <td data-label="Color">
+                            {{ item.color }}
+                        </td>
+
+                        <td data-label="Total entradas">
+                            {{ item.totalEntradasKg | number:'1.2-3' }} Kg
+                        </td>
+
+                        <td data-label="Total salidas">
+                            {{ item.totalSalidasKg | number:'1.2-3' }} Kg
+                        </td>
+
+                        <td data-label="Stock actual" class="peso">
+                            {{ item.stockActualKg | number:'1.2-3' }} Kg
+                        </td>
+
+                        <td data-label="Estado">
+                            <span class="estado" [ngClass]="obtenerClaseEstado(item.estado)">
+
+                                {{ item.estado }}
+                            </span>
+                        </td>
+
+                    </tr>
+
+                    <!-- SIN REGISTROS -->
+                    <tr *ngIf="inventario.length === 0">
+                        <td colspan="7" class="sin-datos">
+                            <i class="fas fa-box-open"></i>
+                            No se encontraron registros de inventario.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- PAGINACIÓN -->
+        <div class="paginacion" *ngIf="!cargando && !error">
+
+            <span class="info">
+                {{ obtenerRango() }}
+            </span>
+
+            <div class="paginacion-botones">
+
+                <button type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="pagina <= 1">
+
+                    <i class="fas fa-chevron-left"></i>
+                    Anterior
+                </button>
+
+                <span>
+                    Página {{ pagina }} de {{ totalPaginas || 1 }}
+                </span>
+
+                <button type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">
+
+                    Siguiente
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>

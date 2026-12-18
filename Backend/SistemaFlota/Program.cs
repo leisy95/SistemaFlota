@@ -68,6 +68,7 @@ using SistemaFlota.Services.Notificaciones;
 using SistemaFlota.Services.Pdf.RecepcionMercancia;
 // Producción
 using SistemaFlota.Services.Produccion.ControlCrispeta;
+using SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal;
 using SistemaFlota.Services.Produccion.ControlRetal.ConsultaInformacion;
 using SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal;
 using SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal.InventarioRetalPdf;
@@ -327,6 +328,7 @@ builder.Services.AddScoped<IInventarioRetalPdfService,
 
 // Control Crispeta
 builder.Services.AddScoped<IControlCrispetaService, ControlCrispetaService>();
+builder.Services.AddScoped<IInventarioCrispetaService, InventarioCrispetaService>();
 
 // Zona horaria Colombia UTC-5
 builder.Services.AddScoped<ISalidaNoConformeRepository, SalidaNoConformeRepository>();

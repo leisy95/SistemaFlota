@@ -396,10 +396,7 @@ export const MENU_MODULOS: MenuItem[] = [
         permiso: 'traslado-compras-no-formalizadas'
     },
 
-    // CONTROL-PRODUCCION
-
     // CONTROL - PRODUCCIÓN
-
     {
         key: 'control-retal',
         label: 'Control de Retal',
@@ -426,6 +423,13 @@ export const MENU_MODULOS: MenuItem[] = [
         label: 'Control de Crispetas',
         icon: 'fa-solid fa-box',
         ruta: '/produccion/crispetas',
+        modulo: 'produccion'
+    },
+    {
+        key: 'inventario-crispeta',
+        label: 'Inventario de Crispeta',
+        icon: 'fa-solid fa-warehouse',
+        ruta: '/produccion/control-crispeta/inventario-crispeta',
         modulo: 'produccion'
     },
 

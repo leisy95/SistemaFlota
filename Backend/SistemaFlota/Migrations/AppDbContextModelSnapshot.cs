@@ -3336,6 +3336,50 @@ namespace SistemaFlota.Migrations
                     b.ToTable("OrdenesProduccionExternas");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlCrispeta.InventariosCrispeta.InventarioCripeta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Densidad")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Material")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<decimal>("StockActualKg")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("TotalEntradasKg")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("TotalSalidasKg")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Material", "Densidad", "Color")
+                        .IsUnique()
+                        .HasDatabaseName("IX_InventarioCripeta_Material_Densidad_Color");
+
+                    b.ToTable("inventario_cripeta", (string)null);
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Produccion.ControlCrispeta.RegistroCrispeta", b =>
                 {
                     b.Property<int>("Id")

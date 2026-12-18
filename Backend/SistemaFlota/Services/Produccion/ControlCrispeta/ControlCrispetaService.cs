@@ -3,6 +3,7 @@ using SistemaFlota.DTOs.Produccion.ControlCrispeta;
 using SistemaFlota.Models.Costos.Inventario;
 using SistemaFlota.Models.Costos.Inventario.InventarioBultos;
 using SistemaFlota.Models.Produccion.ControlCrispeta;
+using SistemaFlota.Models.Produccion.ControlCrispeta.InventariosCrispeta;
 
 namespace SistemaFlota.Services.Produccion.ControlCrispeta
 {
@@ -35,7 +36,6 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                 })
                 .ToListAsync();
         }
-
 
         // REGISTRAR CRISPETA
         public async Task<bool> RegistrarCrispetaAsync(RegistrarCrispetaDto dto)
@@ -74,9 +74,6 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                             $"Solicitado: {dto.Peso:N3} kg.");
 
                     // IDENTIFICAR PROCEDENCIA
-                    // inventario.Material contiene directamente:
-                    // ORIGINAL, POSCONSUMO, POSTINDUSTRIAL o TORTA.
-
                     var procedencia = NormalizarTexto(inventario.Material);
 
                     if (procedencia == "POSINDUSTRIAL")
@@ -147,12 +144,10 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                         throw new InvalidOperationException(
                             "El proveedor PLANTA no existe o está inactivo.");
 
-                    // CONSTRUIR NOMBRE EN EL ORDEN CORRECTO
-                    // Ejemplo: CRISPETA POSINDUSTRIAL ALTA BLANCO
+                    // BUSCAR MATERIAL EN EL CATÁLOGO
                     var nombreEsperado =
                         $"CRISPETA {densidad} {color} {procedencia}";
 
-                    // BUSCAR MATERIAL EN EL CATÁLOGO
                     var materiales = await _context.Materiales
                         .Where(x =>
                             x.IdProveedor == proveedorPlanta.IdProveedor &&
@@ -180,7 +175,7 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
 
                     var materialEncontrado = coincidencias.First();
 
-                    // BLOQUEAR MATERIAL PARA SINCRONIZAR REGISTROS
+                    // BLOQUEAR MATERIAL
                     var materialesBloqueados = await _context.Materiales
                         .FromSqlInterpolated($@"
                     SELECT *
@@ -207,7 +202,7 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
 
                     var inventarioCostos = inventariosBloqueados.FirstOrDefault();
 
-                    // CREAR INVENTARIO SI NO EXISTE
+                    // Crear inventario de costos si no existe
                     if (inventarioCostos == null)
                     {
                         inventarioCostos = new Inventario
@@ -224,17 +219,72 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                         _context.Inventarios.Add(inventarioCostos);
                     }
 
-                    // SUMAR PESO AL INVENTARIO DE COSTOS
+                    // Sumar peso al inventario de costos
                     inventarioCostos.StockActual += dto.Peso;
 
-                    // CONSERVAR COSTO PROMEDIO Y RECALCULAR VALOR
                     inventarioCostos.ValorInventario =
                         inventarioCostos.StockActual *
                         inventarioCostos.CostoPromedio;
 
                     inventarioCostos.FechaActualizacion = DateTime.Now;
 
-                    // REGISTRAR CRISPETA
+
+                    // ACTUALIZAR INVENTARIO ACUMULADO
+
+                    // Guardar únicamente el tipo de material
+                    var materialInventario =
+                        procedencia == "POSTINDUSTRIAL"
+                            ? "POST-INDUSTRIAL"
+                            : procedencia;
+
+                    // Buscar inventario por tipo de material, densidad y color
+                    var inventariosCrispetaBloqueados =
+                        await _context.InventariosCripeta
+                            .FromSqlInterpolated($@"
+            SELECT *
+            FROM inventario_cripeta
+            WHERE Material = {materialInventario}
+              AND Densidad = {densidad}
+              AND Color = {color}
+            FOR UPDATE")
+                            .ToListAsync();
+
+                    var inventarioCrispeta =
+                        inventariosCrispetaBloqueados.FirstOrDefault();
+
+                    // Crear fila si todavía no existe
+                    if (inventarioCrispeta == null)
+                    {
+                        inventarioCrispeta = new InventarioCripeta
+                        {
+                            Material = materialInventario,
+                            Densidad = densidad,
+                            Color = color,
+                            TotalEntradasKg = 0,
+                            TotalSalidasKg = 0,
+                            StockActualKg = 0,
+                            Estado = "SIN STOCK"
+                        };
+
+                        _context.InventariosCripeta.Add(inventarioCrispeta);
+                    }
+
+                    // Acumular entrada de Crispeta
+                    inventarioCrispeta.TotalEntradasKg += dto.Peso;
+
+                    // Actualizar stock acumulado
+                    inventarioCrispeta.StockActualKg += dto.Peso;
+
+                    // Actualizar estado
+                    inventarioCrispeta.Estado =
+                        inventarioCrispeta.StockActualKg >= 200
+                            ? "OPTIMO"
+                            : inventarioCrispeta.StockActualKg > 0
+                                ? "CRITICO"
+                                : "SIN STOCK";
+
+
+                    // REGISTRAR PRODUCCIÓN INDIVIDUAL
                     var registro = new RegistroCrispeta
                     {
                         InventarioRetalId = dto.InventarioRetalId,
@@ -245,20 +295,22 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                         FechaIngreso = DateTime.Now
                     };
 
-                    // DESCONTAR INVENTARIO DE RETAL
+                    _context.RegistrosCrispeta.Add(registro);
+
+                    // 11. DESCONTAR INVENTARIO DE RETAL
                     inventario.StockActualKg -= dto.Peso;
                     inventario.TotalSalidasKg += dto.Peso;
 
-                    // ACTUALIZAR ESTADO
-                    inventario.Estado = inventario.StockActualKg >= 200
-                        ? "OPTIMO"
-                        : inventario.StockActualKg > 0
-                            ? "CRITICO"
-                            : "SIN STOCK";
+                    inventario.Estado =
+                        inventario.StockActualKg >= 200
+                            ? "OPTIMO"
+                            : inventario.StockActualKg > 0
+                                ? "CRITICO"
+                                : "SIN STOCK";
 
-                    _context.RegistrosCrispeta.Add(registro);
-
+                    // GUARDAR TODOS LOS CAMBIOS
                     await _context.SaveChangesAsync();
+
                     await transaction.CommitAsync();
 
                     return true;
@@ -270,7 +322,6 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
                 }
             });
         }
-
 
         // NORMALIZAR TEXTO
         private static string NormalizarTexto(string texto)

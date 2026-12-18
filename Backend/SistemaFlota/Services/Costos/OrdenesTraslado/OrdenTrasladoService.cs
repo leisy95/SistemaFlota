@@ -5,6 +5,7 @@ using SistemaFlota.Services.Auditorias.Base;
 using SistemaFlota.Services.Auth;
 using SistemaFlota.Services.Consecutivos;
 using SistemaFlota.Services.Costos.Inventario.InventarioKg;
+using SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal;
 
 namespace SistemaFlota.Services.Costos.OrdenesTraslado
 {
@@ -14,12 +15,14 @@ namespace SistemaFlota.Services.Costos.OrdenesTraslado
         private readonly ICurrentUserService _currentUser;
         private readonly IConsecutivoService _consecutivoService;
         private readonly IInventarioService _inventarioService;
+        private readonly IInventarioCrispetaService _inventarioCrispetaService;
 
         public OrdenTrasladoService(
             AppDbContext context,
             ICurrentUserService currentUser,
             IConsecutivoService consecutivoService,
             IInventarioService inventarioService,
+            IInventarioCrispetaService inventarioCrispetaService,
             SistemaFlota.AuditoriaService auditoria)
             : base(auditoria, currentUser)
         {
@@ -27,6 +30,7 @@ namespace SistemaFlota.Services.Costos.OrdenesTraslado
             _currentUser = currentUser;
             _consecutivoService = consecutivoService;
             _inventarioService = inventarioService;
+            _inventarioCrispetaService = inventarioCrispetaService;
         }
 
         public async Task<OrdenTrasladoDto> CrearAsync(CrearOrdenTrasladoDto dto)
@@ -418,6 +422,18 @@ namespace SistemaFlota.Services.Costos.OrdenesTraslado
                     inventario.StockActual * inventario.CostoPromedio;
 
                 inventario.FechaActualizacion = DateTime.Now;
+
+                // DESCONTAR DEL INVENTARIO DE CRISPETA
+                if (detalle.Material?.NombreMaterial?.StartsWith(
+                        "CRISPETA",
+                        StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    await _inventarioCrispetaService.DescontarStockAsync(
+                        detalle.Material.NombreMaterial,
+                        detalle.Densidad,
+                        detalle.Color,
+                        cantidadDescontar);
+                }
             }
 
             orden.Estado = "Confirmado";

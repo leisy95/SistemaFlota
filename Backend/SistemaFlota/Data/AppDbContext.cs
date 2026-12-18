@@ -26,6 +26,7 @@ using SistemaFlota.Models.InventariosBodega.EntradasBodega;
 using SistemaFlota.Models.InventariosBodega.Inventario;
 using SistemaFlota.Models.InventariosBodega.SalidasBodega;
 using SistemaFlota.Models.Produccion.ControlCrispeta;
+using SistemaFlota.Models.Produccion.ControlCrispeta.InventariosCrispeta;
 using SistemaFlota.Models.Produccion.ControlRetal;
 using SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal;
 using SistemaFlota.Models.Prov_Materiales.Materiales;
@@ -148,6 +149,7 @@ namespace SistemaFlota
 
         // Control de Crispeta
         public DbSet<RegistroCrispeta> RegistrosCrispeta { get; set; }
+        public DbSet<InventarioCripeta> InventariosCripeta { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -554,6 +556,7 @@ namespace SistemaFlota
                 .HasIndex(s => s.FechaCreacion);
 
             // Produccion
+
             // Control Retal
             modelBuilder.Entity<MovimientoRetal>(entity =>
             {
@@ -571,21 +574,21 @@ namespace SistemaFlota
 
                 entity.HasIndex(x => x.Referencia)
                     .HasDatabaseName("IX_MovimientosRetal_Referencia");
+            });
 
-                // Inventario Retal
-                modelBuilder.Entity<InventarioRetal>(entity =>
+            // Inventario Retal
+            modelBuilder.Entity<InventarioRetal>(entity =>
+            {
+                entity.ToTable("inventario_retal");
+
+                entity.HasIndex(x => new
                 {
-                    entity.ToTable("inventario_retal");
-
-                    entity.HasIndex(x => new
-                    {
-                        x.Material,
-                        x.Densidad,
-                        x.Color
-                    })
-                    .IsUnique()
-                    .HasDatabaseName("IX_InventarioRetal_Material_Densidad_Color");
-                });
+                    x.Material,
+                    x.Densidad,
+                    x.Color
+                })
+                .IsUnique()
+                .HasDatabaseName("IX_InventarioRetal_Material_Densidad_Color");
             });
 
             // Control Crispeta
@@ -606,6 +609,21 @@ namespace SistemaFlota
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasIndex(x => x.InventarioRetalId);
+            });
+
+            // Inventario Crispeta
+            modelBuilder.Entity<InventarioCripeta>(entity =>
+            {
+                entity.ToTable("inventario_cripeta");
+
+                entity.HasIndex(x => new
+                {
+                    x.Material,
+                    x.Densidad,
+                    x.Color
+                })
+                .IsUnique()
+                .HasDatabaseName("IX_InventarioCripeta_Material_Densidad_Color");
             });
         }
     }

@@ -44,4 +44,11 @@ export const PRODUCCION_ROUTES: Routes = [
                 .then(c => c.ListarCrispeta),
     },
 
+    {
+        path: 'control-crispeta/inventario-crispeta',
+        loadComponent: () =>
+            import('./control-crispetas/inventario-crispeta/inventario-crispeta')
+                .then(c => c.InventarioCrispeta)
+    }
+
 ];
