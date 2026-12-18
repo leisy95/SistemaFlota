@@ -238,7 +238,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
             if (!string.IsNullOrWhiteSpace(categoria))
             {
                 query = query.Where(i =>
-                    i.Material!.TipoProduccion == categoria);
+                    i.Material!.Categoria == categoria);
             }
 
             // FILTRO COLOR
