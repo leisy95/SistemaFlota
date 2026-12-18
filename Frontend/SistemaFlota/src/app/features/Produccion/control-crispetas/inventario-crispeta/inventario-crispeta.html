@@ -225,6 +225,7 @@
             {{ error }}
         </div>
 
+
         <!-- CONTENIDO TABLA -->
         <div class="tabla-responsive" *ngIf="!cargando && !error">
 
@@ -272,14 +273,12 @@
 
                         <td data-label="Estado">
                             <span class="estado" [ngClass]="obtenerClaseEstado(item.estado)">
-
                                 {{ item.estado }}
                             </span>
                         </td>
 
                     </tr>
 
-                    <!-- SIN REGISTROS -->
                     <tr *ngIf="inventario.length === 0">
                         <td colspan="7" class="sin-datos">
                             <i class="fas fa-box-open"></i>

@@ -60,7 +60,15 @@ export class CrearTraslado {
 
   cargarInventario(): void {
     this.cargandoInventario = true;
-    this.inventarioService.obtener(undefined, null, null, null, 1, 1000).subscribe({
+    this.inventarioService.obtener(
+      undefined,
+      null,
+      null,
+      null,
+      null,
+      1,
+      1000
+    ).subscribe({
       next: (respuesta) => {
         this.inventarios = respuesta.items ?? respuesta.data ?? respuesta;
         this.cargarOpciones();

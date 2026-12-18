@@ -197,13 +197,14 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
         }
 
         public async Task<InventarioPaginadoDto> ObtenerAsync(
-            string? search,
-            int? proveedorId,
-            string? categoria,
-            string? color,
-            int page,
-            int pageSize,
-            bool puedeVerDatosNumericos)
+    string? search,
+    int? proveedorId,
+    string? material,
+    string? densidad,
+    string? color,
+    int page,
+    int pageSize,
+    bool puedeVerDatosNumericos)
         {
             var query = _context.Inventarios
                 .AsNoTracking()
@@ -211,7 +212,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                     .ThenInclude(m => m.Proveedor)
                 .AsQueryable();
 
-            // BUSCADOR
+            // BUSCADOR GENERAL
             if (!string.IsNullOrWhiteSpace(search))
             {
                 search = search.Trim();
@@ -223,6 +224,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                     i.Material.Proveedor!.Nombre.Contains(search) ||
                     i.Color.Contains(search) ||
                     i.Material.Categoria.Contains(search) ||
+                    i.Material.Densidad.Contains(search) ||
                     (i.Material.TipoProduccion != null &&
                      i.Material.TipoProduccion.Contains(search)));
             }
@@ -234,11 +236,18 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                     i.Material!.IdProveedor == proveedorId.Value);
             }
 
-            // FILTRO TIPO MATERIAL
-            if (!string.IsNullOrWhiteSpace(categoria))
+            // FILTRO MATERIAL
+            if (!string.IsNullOrWhiteSpace(material))
             {
                 query = query.Where(i =>
-                    i.Material!.Categoria == categoria);
+                    i.Material!.NombreMaterial == material);
+            }
+
+            // FILTRO DENSIDAD
+            if (!string.IsNullOrWhiteSpace(densidad))
+            {
+                query = query.Where(i =>
+                    i.Material!.Densidad == densidad);
             }
 
             // FILTRO COLOR
@@ -248,23 +257,18 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                     i.Color == color);
             }
 
-            // TOTAL DE REGISTROS FILTRADOS
             var total = await query.CountAsync();
 
-            // TOTALES GLOBALES DE LOS REGISTROS FILTRADOS
             decimal? totalKg = null;
             decimal? totalValorInventario = null;
 
             if (puedeVerDatosNumericos)
             {
-                totalKg = await query
-                    .SumAsync(i => i.StockActual);
+                totalKg = await query.SumAsync(i => i.StockActual);
 
-                totalValorInventario = await query
-                    .SumAsync(i => i.ValorInventario);
+                totalValorInventario = await query.SumAsync(i => i.ValorInventario);
             }
 
-            // SOLO AQUÍ APLICAMOS PAGINACIÓN
             var items = await query
                 .OrderBy(i => i.Material!.NombreMaterial)
                 .ThenBy(i => i.Color)
@@ -292,7 +296,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                             d.Color == i.Color)
                         .Sum(d => (decimal?)d.CantidadKg) ?? 0m,
 
-                                        StockDisponible = Math.Max(
+                    StockDisponible = Math.Max(
                         i.StockActual -
                         (_context.OrdenesTraslado
                             .Where(o =>
@@ -305,11 +309,11 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                             .Sum(d => (decimal?)d.CantidadKg) ?? 0m),
                         0m),
 
-                                        CostoPromedio = puedeVerDatosNumericos
+                    CostoPromedio = puedeVerDatosNumericos
                         ? i.CostoPromedio
                         : null,
 
-                                        ValorInventario = puedeVerDatosNumericos
+                    ValorInventario = puedeVerDatosNumericos
                         ? i.ValorInventario
                         : null
                 })
@@ -413,23 +417,33 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                 .ToListAsync();
         }
 
-        public async Task<List<string>> ObtenerCategoriasInventarioAsync()
+        public async Task<List<string>> ObtenerMaterialesInventarioAsync()
         {
             return await _context.Inventarios
                 .AsNoTracking()
-                .Include(i => i.Material)
-                .Select(i => i.Material!.Categoria)
+                .Select(i => i.Material!.NombreMaterial)
                 .Distinct()
-                .OrderBy(c => c)
+                .OrderBy(m => m)
+                .ToListAsync();
+        }
+
+        public async Task<List<string>> ObtenerDensidadesInventarioAsync()
+        {
+            return await _context.Inventarios
+                .AsNoTracking()
+                .Select(i => i.Material!.Densidad)
+                .Distinct()
+                .OrderBy(d => d)
                 .ToListAsync();
         }
 
         public async Task<byte[]> ExportarExcelAsync(
-             string? search,
-             int? proveedorId,
-             string? categoria,
-             string? color,
-             bool puedeVerDatosNumericos)
+    string? search,
+    int? proveedorId,
+    string? material,
+    string? densidad,
+    string? color,
+    bool puedeVerDatosNumericos)
         {
             var query = _context.Inventarios
                 .AsNoTracking()
@@ -437,6 +451,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                     .ThenInclude(m => m.Proveedor)
                 .AsQueryable();
 
+            // BUSCADOR GENERAL
             if (!string.IsNullOrWhiteSpace(search))
             {
                 search = search.Trim();
@@ -448,18 +463,38 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                     i.Material.Proveedor!.Nombre.Contains(search) ||
                     i.Color.Contains(search) ||
                     i.Material.Categoria.Contains(search) ||
+                    i.Material.Densidad.Contains(search) ||
                     (i.Material.TipoProduccion != null &&
                      i.Material.TipoProduccion.Contains(search)));
             }
 
+            // FILTRO PROVEEDOR
             if (proveedorId.HasValue)
-                query = query.Where(i => i.Material!.IdProveedor == proveedorId.Value);
+            {
+                query = query.Where(i =>
+                    i.Material!.IdProveedor == proveedorId.Value);
+            }
 
-            if (!string.IsNullOrWhiteSpace(categoria))
-                query = query.Where(i => i.Material!.Categoria == categoria);
+            // FILTRO MATERIAL
+            if (!string.IsNullOrWhiteSpace(material))
+            {
+                query = query.Where(i =>
+                    i.Material!.NombreMaterial == material);
+            }
 
+            // FILTRO DENSIDAD
+            if (!string.IsNullOrWhiteSpace(densidad))
+            {
+                query = query.Where(i =>
+                    i.Material!.Densidad == densidad);
+            }
+
+            // FILTRO COLOR
             if (!string.IsNullOrWhiteSpace(color))
-                query = query.Where(i => i.Color == color);
+            {
+                query = query.Where(i =>
+                    i.Color == color);
+            }
 
             var inventario = await query
                 .OrderBy(i => i.Material!.NombreMaterial)
@@ -477,29 +512,38 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
             var ultimaColumna = puedeVerDatosNumericos ? "H" : "E";
             var cantidadColumnas = puedeVerDatosNumericos ? 8 : 5;
 
+            // ENCABEZADO
             ws.Range($"A1:{ultimaColumna}1").Merge();
             ws.Cell("A1").Value = empresa?.NombreEmpresa ?? "EMPRESA";
             ws.Cell("A1").Style.Font.Bold = true;
             ws.Cell("A1").Style.Font.FontSize = 18;
-            ws.Cell("A1").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            ws.Cell("A1").Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
 
             ws.Range($"A2:{ultimaColumna}2").Merge();
             ws.Cell("A2").Value = "REPORTE DE INVENTARIO";
             ws.Cell("A2").Style.Font.Bold = true;
             ws.Cell("A2").Style.Font.FontSize = 14;
-            ws.Cell("A2").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            ws.Cell("A2").Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
 
             ws.Range($"A3:{ultimaColumna}3").Merge();
-            ws.Cell("A3").Value = $"Fecha exportación: {DateTime.Now:dd/MM/yyyy HH:mm}";
+            ws.Cell("A3").Value =
+                $"Fecha exportación: {DateTime.Now:dd/MM/yyyy HH:mm}";
 
             ws.Range($"A4:{ultimaColumna}4").Merge();
-            ws.Cell("A4").Value = $"Usuario exportación: {usuario?.Username ?? "Sistema"}";
+            ws.Cell("A4").Value =
+                $"Usuario exportación: {usuario?.Username ?? "Sistema"}";
 
             ws.Range($"A5:{ultimaColumna}5").Merge();
             ws.Cell("A5").Value =
                 $"Filtros aplicados: Búsqueda={search ?? "Todos"} | " +
-                $"Categoría={categoria ?? "Todas"} | Color={color ?? "Todos"}";
+                $"Proveedor={proveedorId?.ToString() ?? "Todos"} | " +
+                $"Material={material ?? "Todos"} | " +
+                $"Densidad={densidad ?? "Todas"} | " +
+                $"Color={color ?? "Todos"}";
 
+            // COLUMNAS
             var filaInicio = 7;
 
             var headers = puedeVerDatosNumericos
@@ -514,25 +558,42 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                 };
 
             for (int i = 0; i < headers.Length; i++)
+            {
                 ws.Cell(filaInicio, i + 1).Value = headers[i];
+            }
 
-            var header = ws.Range(filaInicio, 1, filaInicio, cantidadColumnas);
-            header.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
+            var header = ws.Range(
+                filaInicio, 1,
+                filaInicio, cantidadColumnas);
+
+            header.Style.Fill.BackgroundColor =
+                XLColor.FromHtml("#1F4E78");
+
             header.Style.Font.FontColor = XLColor.White;
             header.Style.Font.Bold = true;
-            header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            header.Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
 
             int fila = filaInicio + 1;
+
             decimal totalStock = 0;
             decimal totalValor = 0;
 
             foreach (var item in inventario)
             {
-                ws.Cell(fila, 1).Value = item.Material?.DescripcionCompra;
-                ws.Cell(fila, 2).Value = item.Material?.Proveedor?.Nombre;
-                ws.Cell(fila, 3).Value = item.Material?.Categoria;
+                ws.Cell(fila, 1).Value =
+                    item.Material?.DescripcionCompra;
+
+                ws.Cell(fila, 2).Value =
+                    item.Material?.Proveedor?.Nombre;
+
+                ws.Cell(fila, 3).Value =
+                    item.Material?.Categoria;
+
                 ws.Cell(fila, 4).Value = item.Color;
-                ws.Cell(fila, 5).Value = item.Material?.Densidad;
+
+                ws.Cell(fila, 5).Value =
+                    item.Material?.Densidad;
 
                 if (puedeVerDatosNumericos)
                 {
@@ -547,9 +608,17 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioKg
                 fila++;
             }
 
-            var tabla = ws.Range(filaInicio, 1, fila - 1, cantidadColumnas);
-            tabla.CreateTable();
+            // TABLA
+            if (inventario.Any())
+            {
+                var tabla = ws.Range(
+                    filaInicio, 1,
+                    fila - 1, cantidadColumnas);
 
+                tabla.CreateTable();
+            }
+
+            // TOTALES
             if (puedeVerDatosNumericos)
             {
                 ws.Cell(fila + 1, 5).Value = "TOTAL";

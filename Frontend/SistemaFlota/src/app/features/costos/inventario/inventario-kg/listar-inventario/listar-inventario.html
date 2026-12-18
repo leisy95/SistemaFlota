@@ -152,8 +152,10 @@
                 </button>
             </div>
 
+
             <div class="filtros">
 
+                <!-- Buscar -->
                 <div class="form-group">
                     <label>Buscar</label>
 
@@ -164,6 +166,7 @@
                     </div>
                 </div>
 
+                <!-- Proveedor -->
                 <div class="form-group">
                     <label>Proveedor</label>
 
@@ -176,14 +179,28 @@
                     </select>
                 </div>
 
+                <!-- Material -->
                 <div class="form-group">
-                    <label>Tipo Material</label>
+                    <label>Material</label>
 
-                    <select [(ngModel)]="tipoMaterial" (ngModelChange)="filtrar()">
+                    <select [(ngModel)]="material" (ngModelChange)="filtrar()">
                         <option [ngValue]="null">Todos</option>
 
-                        <option *ngFor="let categoria of categorias" [ngValue]="categoria">
-                            {{ categoria }}
+                        <option *ngFor="let m of opcionesMateriales" [ngValue]="m">
+                            {{ m }}
+                        </option>
+                    </select>
+                </div>
+
+                <!-- Densidad -->
+                <div class="form-group">
+                    <label>Densidad</label>
+
+                    <select [(ngModel)]="densidad" (ngModelChange)="filtrar()">
+                        <option [ngValue]="null">Todas</option>
+
+                        <option *ngFor="let d of densidades" [ngValue]="d">
+                            {{ d }}
                         </option>
                     </select>
                 </div>

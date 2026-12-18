@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SistemaFlota.Authorization;
@@ -42,7 +43,8 @@ namespace SistemaFlota.Controllers.Costos.Inventario.InventarioKg
         public async Task<IActionResult> Obtener(
             string? search,
             int? proveedorId,
-            string? categoria,
+            string? material,
+            string? densidad,
             string? color,
             int page = 1,
             int pageSize = 20)
@@ -53,7 +55,8 @@ namespace SistemaFlota.Controllers.Costos.Inventario.InventarioKg
             var inventario = await _inventarioService.ObtenerAsync(
                 search,
                 proveedorId,
-                categoria,
+                material,
+                densidad,
                 color,
                 page,
                 pageSize,
@@ -71,13 +74,22 @@ namespace SistemaFlota.Controllers.Costos.Inventario.InventarioKg
                     .ObtenerProveedoresInventarioAsync());
         }
 
-        [HttpGet("categorias")]
+        [HttpGet("materiales")]
         [Permiso("inventario", "ver")]
-        public async Task<IActionResult> ObtenerCategorias()
+        public async Task<IActionResult> ObtenerMateriales()
         {
             return Ok(
                 await _inventarioService
-                    .ObtenerCategoriasInventarioAsync());
+                    .ObtenerMaterialesInventarioAsync());
+        }
+
+        [HttpGet("densidades")]
+        [Permiso("inventario", "ver")]
+        public async Task<IActionResult> ObtenerDensidades()
+        {
+            return Ok(
+                await _inventarioService
+                    .ObtenerDensidadesInventarioAsync());
         }
 
         [HttpGet("excel")]
@@ -85,7 +97,8 @@ namespace SistemaFlota.Controllers.Costos.Inventario.InventarioKg
         public async Task<IActionResult> ExportarExcel(
             string? search,
             int? proveedorId,
-            string? categoria,
+            string? material,
+            string? densidad,
             string? color)
         {
             var puedeVerDatosNumericos =
@@ -94,7 +107,8 @@ namespace SistemaFlota.Controllers.Costos.Inventario.InventarioKg
             var archivo = await _inventarioService.ExportarExcelAsync(
                 search,
                 proveedorId,
-                categoria,
+                material,
+                densidad,
                 color,
                 puedeVerDatosNumericos);
 
