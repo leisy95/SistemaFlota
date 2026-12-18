@@ -230,23 +230,23 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta
 
 
                     // ACTUALIZAR INVENTARIO ACUMULADO
+                    var materialInventario = NormalizarTexto(procedencia);
 
-                    // Guardar únicamente el tipo de material
-                    var materialInventario =
-                        procedencia == "POSTINDUSTRIAL"
-                            ? "POST-INDUSTRIAL"
-                            : procedencia;
+                    if (materialInventario == "POSINDUSTRIAL")
+                    {
+                        materialInventario = "POSTINDUSTRIAL";
+                    }
 
                     // Buscar inventario por tipo de material, densidad y color
                     var inventariosCrispetaBloqueados =
                         await _context.InventariosCripeta
                             .FromSqlInterpolated($@"
-            SELECT *
-            FROM inventario_cripeta
-            WHERE Material = {materialInventario}
-              AND Densidad = {densidad}
-              AND Color = {color}
-            FOR UPDATE")
+                                SELECT *
+                                FROM inventario_cripeta
+                                WHERE Material = {materialInventario}
+                                  AND Densidad = {densidad}
+                                  AND Color = {color}
+                                FOR UPDATE")
                             .ToListAsync();
 
                     var inventarioCrispeta =

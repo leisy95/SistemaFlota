@@ -200,7 +200,6 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal
                 Estados = estados
             };
         }
-
         public async Task DescontarStockAsync(
             string material,
             string densidad,
@@ -211,21 +210,56 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal
                 throw new InvalidOperationException(
                     "La cantidad a descontar debe ser mayor a cero.");
 
-            var inventario = await _context.InventariosCripeta
-                .FirstOrDefaultAsync(x =>
-                    x.Material == material &&
-                    x.Densidad == densidad &&
-                    x.Color == color);
+            static string Normalizar(string texto)
+            {
+                return texto
+                    .Trim()
+                    .ToUpperInvariant()
+                    .Replace("-", "")
+                    .Replace("_", "")
+                    .Replace(" ", "");
+            }
+
+            var materialNormalizado = Normalizar(material);
+            var densidadNormalizada = Normalizar(densidad);
+            var colorNormalizado = Normalizar(color);
+
+            var procedencias = new[]
+                    {
+                "POSTINDUSTRIAL",
+                "POSCONSUMO",
+                "ORIGINAL",
+                "TORTA"
+            };
+
+            var procedencia = procedencias.FirstOrDefault(p =>
+                materialNormalizado.EndsWith(p));
+
+            if (procedencia == null)
+                throw new InvalidOperationException(
+                    $"No fue posible identificar la procedencia del material '{material}'.");
+
+            // BUSCAR Y BLOQUEAR EL INVENTARIO
+            var inventariosBloqueados = await _context.InventariosCripeta
+                .FromSqlInterpolated($@"
+            SELECT *
+            FROM inventario_cripeta
+            WHERE UPPER(REPLACE(REPLACE(REPLACE(Material, '-', ''), '_', ''), ' ', '')) = {procedencia}
+              AND UPPER(REPLACE(REPLACE(REPLACE(Densidad, '-', ''), '_', ''), ' ', '')) = {densidadNormalizada}
+              AND UPPER(REPLACE(REPLACE(REPLACE(Color, '-', ''), '_', ''), ' ', '')) = {colorNormalizado}
+            FOR UPDATE")
+                .ToListAsync();
+
+            var inventario = inventariosBloqueados.FirstOrDefault();
 
             if (inventario == null)
                 throw new InvalidOperationException(
-                    $"No existe inventario de Crispeta para el material '{material}', " +
+                    $"No existe inventario de Crispeta para '{procedencia}', " +
                     $"densidad '{densidad}' y color '{color}'.");
 
             if (inventario.StockActualKg < cantidadKg)
                 throw new InvalidOperationException(
-                    $"Stock insuficiente de Crispeta para '{material}', " +
-                    $"densidad '{densidad}' y color '{color}'. " +
+                    $"Stock insuficiente de Crispeta para '{procedencia}'. " +
                     $"Disponible: {inventario.StockActualKg:N3} KG. " +
                     $"Solicitado: {cantidadKg:N3} KG.");
 
@@ -238,5 +272,6 @@ namespace SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal
                     ? "CRITICO"
                     : "OPTIMO";
         }
+
     }
 }
