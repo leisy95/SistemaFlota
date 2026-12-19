@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SistemaFlota.Authorization;
 using SistemaFlota.DTOs.Produccion.ControlRetal.MovimientoRetal;
 using SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal;
 using SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal.MovimientosRetalPdf;
@@ -22,8 +23,9 @@ namespace SistemaFlota.Controllers.Produccion.ControlRetal.MovimientoRetal
             _pdfService = pdfService;
         }
 
-        // POST: api/MovimientoRetal
+        // REGISTRAR MOVIMIENTO
         [HttpPost]
+        [Permiso("listar-retal", "crear")]
         public async Task<IActionResult> RegistrarMovimiento(
             [FromBody] RegistrarMovimientoRetalDto dto)
         {
@@ -55,8 +57,9 @@ namespace SistemaFlota.Controllers.Produccion.ControlRetal.MovimientoRetal
             }
         }
 
-        // GET: api/MovimientoRetal
+        // CONSULTAR MOVIMIENTOS
         [HttpGet]
+        [Permiso("listar-retal", "ver")]
         public async Task<IActionResult> ObtenerMovimientos(
             [FromQuery] ConsultarMovimientosRetalDto filtros)
         {
@@ -75,8 +78,9 @@ namespace SistemaFlota.Controllers.Produccion.ControlRetal.MovimientoRetal
             }
         }
 
-        // GET: api/MovimientoRetal/exportar-pdf
+        // EXPORTAR PDF
         [HttpGet("exportar-pdf")]
+        [Permiso("listar-retal", "ver")]
         public async Task<IActionResult> ExportarPdf(
             [FromQuery] ConsultarMovimientosRetalDto filtros)
         {

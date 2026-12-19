@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SistemaFlota.Authorization;
 using SistemaFlota.DTOs.Produccion.ControlCrispeta.InvetariosCrispeta;
 using SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal;
 
@@ -20,6 +21,7 @@ namespace SistemaFlota.Controllers.Produccion.ControlCrispeta.InventariosCrispet
 
         // CONSULTAR INVENTARIO CON FILTROS Y PAGINACIÓN
         [HttpGet]
+        [Permiso("inventario-crispeta", "ver")]
         public async Task<ActionResult<InventarioCrispetaPaginadoDto>>
             ObtenerInventario([FromQuery] ConsultarInventarioCrispetaDto filtros)
         {
@@ -41,6 +43,7 @@ namespace SistemaFlota.Controllers.Produccion.ControlCrispeta.InventariosCrispet
 
         // OBTENER RESUMEN PARA LAS CARDS
         [HttpGet("resumen")]
+        [Permiso("inventario-crispeta", "ver")]
         public async Task<ActionResult<ResumenInventarioCrispetaDto>>
             ObtenerResumen([FromQuery] ConsultarInventarioCrispetaDto filtros)
         {
@@ -62,6 +65,7 @@ namespace SistemaFlota.Controllers.Produccion.ControlCrispeta.InventariosCrispet
 
         // OBTENER OPCIONES PARA LOS FILTROS
         [HttpGet("filtros")]
+        [Permiso("inventario-crispeta", "ver")]
         public async Task<ActionResult<FiltrosInventarioCrispetaDto>>
             ObtenerFiltros()
         {

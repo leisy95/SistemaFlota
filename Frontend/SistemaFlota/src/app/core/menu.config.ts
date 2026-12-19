@@ -419,7 +419,7 @@ export const MENU_MODULOS: MenuItem[] = [
         modulo: 'produccion'
     },
     {
-        key: 'crispetas',
+        key: 'control-crispetas',
         label: 'Control de Crispetas',
         icon: 'fa-solid fa-box',
         ruta: '/produccion/crispetas',
