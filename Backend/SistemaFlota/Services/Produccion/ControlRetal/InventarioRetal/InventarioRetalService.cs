@@ -97,5 +97,102 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal
                 TotalPaginas = totalPaginas
             };
         }
+
+        // Cards
+        public async Task<ResumenInventarioRetalDto> ObtenerResumenAsync(
+            ConsultarInventarioRetalDto filtros)
+        {
+            var query = _context.InventariosRetal.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(filtros.Material))
+            {
+                var material = filtros.Material.Trim();
+
+                query = query.Where(x => x.Material.Contains(material));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filtros.Densidad))
+            {
+                var densidad = filtros.Densidad.Trim();
+
+                query = query.Where(x => x.Densidad.Contains(densidad));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filtros.Color))
+            {
+                var color = filtros.Color.Trim();
+
+                query = query.Where(x => x.Color.Contains(color));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filtros.Estado))
+            {
+                var estado = filtros.Estado.Trim();
+
+                query = query.Where(x => x.Estado == estado);
+            }
+
+            var resumen = await query
+                .GroupBy(x => 1)
+                .Select(g => new ResumenInventarioRetalDto
+                {
+                    TotalReferencias = g.Count(),
+
+                    TotalEntradasKg = g.Sum(x => x.TotalEntradasKg),
+
+                    TotalSalidasKg = g.Sum(x => x.TotalSalidasKg),
+
+                    StockActualKg = g.Sum(x => x.StockActualKg),
+
+                    Disponibles = g.Count(x => x.Estado == "DISPONIBLE"),
+
+                    Agotados = g.Count(x => x.Estado == "AGOTADO")
+                })
+                .FirstOrDefaultAsync();
+
+            return resumen ?? new ResumenInventarioRetalDto();
+        }
+
+        // PARA LOS FILTROS
+        public async Task<FiltrosInventarioRetalDto> ObtenerFiltrosAsync()
+        {
+            var query = _context.InventariosRetal.AsNoTracking();
+
+            var materiales = await query
+                .Where(x => !string.IsNullOrEmpty(x.Material))
+                .Select(x => x.Material)
+                .Distinct()
+                .OrderBy(x => x)
+                .ToListAsync();
+
+            var densidades = await query
+                .Where(x => !string.IsNullOrEmpty(x.Densidad))
+                .Select(x => x.Densidad)
+                .Distinct()
+                .OrderBy(x => x)
+                .ToListAsync();
+
+            var colores = await query
+                .Where(x => !string.IsNullOrEmpty(x.Color))
+                .Select(x => x.Color)
+                .Distinct()
+                .OrderBy(x => x)
+                .ToListAsync();
+
+            var estados = await query
+                .Where(x => !string.IsNullOrEmpty(x.Estado))
+                .Select(x => x.Estado)
+                .Distinct()
+                .OrderBy(x => x)
+                .ToListAsync();
+
+            return new FiltrosInventarioRetalDto
+            {
+                Materiales = materiales,
+                Densidades = densidades,
+                Colores = colores,
+                Estados = estados
+            };
+        }
     }
 }

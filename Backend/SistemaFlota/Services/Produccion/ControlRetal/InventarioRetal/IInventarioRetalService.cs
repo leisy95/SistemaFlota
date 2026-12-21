@@ -7,5 +7,10 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal
         Task<InventarioRetalPaginadoDto> ObtenerInventarioAsync(
             ConsultarInventarioRetalDto filtros
         );
+
+        Task<ResumenInventarioRetalDto> ObtenerResumenAsync(
+            ConsultarInventarioRetalDto filtros);
+
+        Task<FiltrosInventarioRetalDto> ObtenerFiltrosAsync();
     }
 }

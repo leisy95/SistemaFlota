@@ -133,7 +133,8 @@ export class UsuariosComponent implements OnInit {
     { key: 'control-retal', label: 'Control de Retal', grupo: 'PRODUCCIÓN' },
     { key: 'listar-retal', label: 'Movimientos de Retal', grupo: 'PRODUCCIÓN' },
     { key: 'inventario-retal', label: 'Inventario de Retal', grupo: 'PRODUCCIÓN' },
-    { key: 'crispetas', label: 'Crispetas', grupo: 'PRODUCCIÓN' },
+    { key: 'control-crispetas', label: 'Control de Crispetas', grupo: 'PRODUCCIÓN' },
+    { key: 'inventario-crispeta', label: 'Inventario de Crispeta', grupo: 'PRODUCCIÓN' },
 
     // HISTORIAL ODO
     { key: 'historial-odo-pedido-compra', label: 'pedido-compra', grupo: 'HISTORIAL-VERSION-ODO' },

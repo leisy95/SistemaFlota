@@ -12,10 +12,12 @@ export class InventarioService {
 
     constructor(private http: HttpClient) { }
 
+    // Obtener inventario con filtros y paginación
     obtener(
         search?: string,
         proveedorId?: number | null,
-        categoria?: string | null,
+        material?: string | null,
+        densidad?: string | null,
         color?: string | null,
         page: number = 1,
         pageSize: number = 20
@@ -25,40 +27,78 @@ export class InventarioService {
             .set('page', page)
             .set('pageSize', pageSize);
 
-        if (search) params = params.set('search', search);
-        if (proveedorId) params = params.set('proveedorId', proveedorId);
-        if (categoria) params = params.set('categoria', categoria);
-        if (color) params = params.set('color', color);
+        if (search) {
+            params = params.set('search', search);
+        }
+
+        if (proveedorId) {
+            params = params.set('proveedorId', proveedorId);
+        }
+
+        if (material) {
+            params = params.set('material', material);
+        }
+
+        if (densidad) {
+            params = params.set('densidad', densidad);
+        }
+
+        if (color) {
+            params = params.set('color', color);
+        }
 
         return this.http.get<any>(this.apiUrl, { params });
     }
 
-    obtenerProveedores() {
+    // Obtener proveedores
+    obtenerProveedores(): Observable<any[]> {
         return this.http.get<any[]>(`${this.apiUrl}/proveedores`);
     }
 
-    obtenerCategorias(): Observable<string[]> {
-        return this.http.get<string[]>(`${this.apiUrl}/categorias`);
+    // Obtener materiales
+    obtenerMateriales(): Observable<string[]> {
+        return this.http.get<string[]>(`${this.apiUrl}/materiales`);
     }
 
+    // Obtener densidades
+    obtenerDensidades(): Observable<string[]> {
+        return this.http.get<string[]>(`${this.apiUrl}/densidades`);
+    }
+
+    // Exportar inventario a Excel
     exportarExcel(
         search?: string,
         proveedorId?: number | null,
-        categoria?: string | null,
+        material?: string | null,
+        densidad?: string | null,
         color?: string | null
-    ) {
+    ): Observable<Blob> {
 
         let params = new HttpParams();
 
-        if (search) params = params.set('search', search);
-        if (proveedorId) params = params.set('proveedorId', proveedorId);
-        if (categoria) params = params.set('categoria', categoria);
-        if (color) params = params.set('color', color);
+        if (search) {
+            params = params.set('search', search);
+        }
+
+        if (proveedorId) {
+            params = params.set('proveedorId', proveedorId);
+        }
+
+        if (material) {
+            params = params.set('material', material);
+        }
+
+        if (densidad) {
+            params = params.set('densidad', densidad);
+        }
+
+        if (color) {
+            params = params.set('color', color);
+        }
 
         return this.http.get(`${this.apiUrl}/excel`, {
             params,
             responseType: 'blob'
         });
-
     }
 }

@@ -1,3 +1,4 @@
+
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,6 @@ import { AjusteInventario } from '../ajuste-inventario/ajuste-inventario';
 import { HistorialInventario } from '../historial-inventario/historial-inventario';
 import { HistorialCorteInventario } from '../historial-corte-inventario/historial-corte-inventario';
 import { PermisosService } from '../../../../../core/services/permisos.service';
-import { DialogRef } from '@angular/cdk/dialog';
 
 @Component({
   selector: 'app-listar-inventario',
@@ -35,13 +35,18 @@ export class ListarInventario {
 
   puedeVerDatosNumericos = false;
 
+  // Filtros
   buscar = '';
   proveedorId: number | null = null;
-  tipoMaterial: string | null = null;
+  material: string | null = null;
+  densidad: string | null = null;
 
+  // Opciones de filtros
   proveedores: ProveedorFiltro[] = [];
-  categorias: string[] = [];
+  opcionesMateriales: string[] = [];
+  densidades: string[] = [];
 
+  // Registros del inventario
   materiales: Inventario_Costos[] = [];
   materialSeleccionadoId = 0;
 
@@ -61,6 +66,7 @@ export class ListarInventario {
     nuevoStock: 0
   };
 
+  // Paginación
   page = 1;
   pageSize = 20;
   totalRegistros = 0;
@@ -84,61 +90,74 @@ export class ListarInventario {
   ) { }
 
   ngOnInit(): void {
+
     this.puedeVerDatosNumericos =
       this.permisos.puedeVerDatosNumericos('inventario');
 
-    this.cargarCategorias();
     this.cargarProveedores();
+    this.cargarMateriales();
+    this.cargarDensidades();
 
-    const estado = this.estado.obtener('inventario');
+    // Recuperar filtros y paginación
+    const estado: any = this.estado.obtener('inventario');
 
     if (estado) {
-      this.buscar = estado.buscar;
-      this.proveedorId = estado.proveedorId;
-      this.tipoMaterial = estado.tipoMaterial;
-      this.page = estado.page;
-      this.pageSize = estado.pageSize;
+      this.buscar = estado.buscar ?? '';
+      this.proveedorId = estado.proveedorId ?? null;
+      this.material = estado.material ?? null;
+      this.densidad = estado.densidad ?? null;
+      this.page = estado.page ?? 1;
+      this.pageSize = estado.pageSize ?? 20;
     }
 
     this.cargarInventario();
   }
 
+  // Guardar estado de los filtros
   private guardarEstado(): void {
 
     this.estado.guardar('inventario', {
       buscar: this.buscar,
       proveedorId: this.proveedorId,
-      tipoMaterial: this.tipoMaterial,
+      material: this.material,
+      densidad: this.densidad,
       page: this.page,
       pageSize: this.pageSize
-    });
+    } as any);
 
   }
 
+  // Consultar inventario
   cargarInventario(): void {
+
     this.inventarioService.obtener(
       this.buscar,
       this.proveedorId,
-      this.tipoMaterial,
+      this.material,
+      this.densidad,
       null,
       this.page,
       this.pageSize
     ).subscribe({
       next: (resp) => {
-        this.materiales = resp.items;
 
-        this.totalRegistros = resp.total;
-        this.totalItems = resp.total;
+        this.materiales = resp.items ?? [];
+
+        this.totalRegistros = resp.total ?? 0;
+        this.totalItems = resp.total ?? 0;
 
         this.totalKg = resp.totalKg ?? 0;
         this.valorInventario = resp.totalValorInventario ?? 0;
+
       },
       error: () => {
         this.toastr.error('No fue posible cargar el inventario');
       }
     });
+
   }
 
+  // Búsqueda general con espera
   buscarInventario(): void {
 
     clearTimeout(this.timeoutBusqueda);
@@ -153,6 +172,7 @@ export class ListarInventario {
 
   }
 
+  // Aplicar filtros
   filtrar(): void {
 
     this.page = 1;
@@ -161,11 +181,14 @@ export class ListarInventario {
 
   }
 
+  // Limpiar todos los filtros
   limpiarFiltros(): void {
 
     this.buscar = '';
     this.proveedorId = null;
-    this.tipoMaterial = null;
+    this.material = null;
+    this.densidad = null;
+
     this.page = 1;
 
     this.guardarEstado();
@@ -173,7 +196,51 @@ export class ListarInventario {
 
   }
 
+  // Cargar proveedores
+  cargarProveedores(): void {
+
+    this.inventarioService.obtenerProveedores().subscribe({
+      next: resp => {
+        this.proveedores = resp ?? [];
+      },
+      error: () => {
+        this.toastr.error('No fue posible cargar los proveedores');
+      }
+    });
+
+  }
+
+  // Cargar materiales disponibles
+  cargarMateriales(): void {
+
+    this.inventarioService.obtenerMateriales().subscribe({
+      next: resp => {
+        this.opcionesMateriales = resp ?? [];
+      },
+      error: () => {
+        this.toastr.error('No fue posible cargar los materiales');
+      }
+    });
+
+  }
+
+  // Cargar densidades disponibles
+  cargarDensidades(): void {
+
+    this.inventarioService.obtenerDensidades().subscribe({
+      next: resp => {
+        this.densidades = resp ?? [];
+      },
+      error: () => {
+        this.toastr.error('No fue posible cargar las densidades');
+      }
+    });
+
+  }
+
+  // Calcular costo promedio ponderado
   calcularCPP(): void {
+
     if (this.cpp.compraNueva <= 0 || this.cpp.precioNuevo <= 0) {
       this.mostrarResultado = false;
       return;
@@ -193,38 +260,35 @@ export class ListarInventario {
     };
 
     this.mostrarResultado = true;
+
   }
 
-  cargarProveedores(): void {
-    this.inventarioService.obtenerProveedores().subscribe({
-      next: resp => this.proveedores = resp
-    });
-  }
-
-  cargarCategorias(): void {
-    this.inventarioService.obtenerCategorias().subscribe({
-      next: resp => this.categorias = resp
-    });
-  }
-
+  // Seleccionar material para cálculo CPP
   seleccionarMaterial(): void {
-    const material = this.materiales.find(x => x.id === this.materialSeleccionadoId);
+
+    const material = this.materiales.find(
+      x => x.id === this.materialSeleccionadoId
+    );
+
     if (!material) return;
 
     this.cpp.stockActual = material.stockActual ?? 0;
     this.cpp.costoActual = material.costoPromedio ?? 0;
     this.cpp.compraNueva = 0;
     this.cpp.precioNuevo = 0;
+
     this.mostrarResultado = false;
+
   }
 
+  // Exportar Excel con los filtros aplicados
   exportarExcel(): void {
 
     this.inventarioService.exportarExcel(
       this.buscar,
       this.proveedorId,
-      this.tipoMaterial,
-      null
+      this.material,
+      this.densidad,
     ).subscribe({
 
       next: (archivo: Blob) => {
@@ -254,9 +318,12 @@ export class ListarInventario {
           'No fue posible exportar el inventario.'
         );
       }
+
     });
+
   }
 
+  // Realizar corte de mes
   corteMes(): void {
 
     const dialogRef = this.dialog.open(CorteInventario, {
@@ -283,13 +350,17 @@ export class ListarInventario {
 
   }
 
+  // Imprimir material
   imprimir(material: any): void {
+
     this.toastr.success(
       `Imprimiendo ${material.tipoProduccion}.`,
       'Inventario'
     );
+
   }
 
+  // Editar inventario
   editar(material: Inventario_Costos): void {
 
     const dialogRef = this.dialog.open(AjusteInventario, {
@@ -311,7 +382,7 @@ export class ListarInventario {
 
   }
 
-
+  // Consultar historial
   historial(material: Inventario_Costos): void {
 
     this.dialog.open(HistorialInventario, {
@@ -324,6 +395,7 @@ export class ListarInventario {
 
   }
 
+  // Cambiar página
   cambiarPagina(pagina: number): void {
 
     if (pagina < 1 || pagina > this.totalPaginas) return;
@@ -334,6 +406,7 @@ export class ListarInventario {
 
   }
 
+  // Cambiar cantidad de registros por página
   cambiarPageSize(): void {
 
     this.page = 1;
@@ -341,5 +414,5 @@ export class ListarInventario {
     this.cargarInventario();
 
   }
-}
 
+}

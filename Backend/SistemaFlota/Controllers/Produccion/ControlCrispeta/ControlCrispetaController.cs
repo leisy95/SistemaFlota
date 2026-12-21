@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SistemaFlota.Authorization;
 using SistemaFlota.DTOs.Produccion.ControlCrispeta;
 using SistemaFlota.Services.Produccion.ControlCrispeta;
 
@@ -19,6 +20,7 @@ namespace SistemaFlota.Controllers.Produccion.ControlCrispeta
 
         // CONSULTAR INVENTARIO DISPONIBLE
         [HttpGet("inventario-disponible")]
+        [Permiso("control-crispetas", "ver")]
         public async Task<IActionResult> ObtenerInventarioDisponible()
         {
             var resultado = await _service.ObtenerInventarioDisponibleAsync();
@@ -28,6 +30,7 @@ namespace SistemaFlota.Controllers.Produccion.ControlCrispeta
 
         // REGISTRAR CRISPETA
         [HttpPost("registrar")]
+        [Permiso("control-crispetas", "crear")]
         public async Task<IActionResult> RegistrarCrispeta(
             [FromBody] RegistrarCrispetaDto dto)
         {
@@ -51,6 +54,7 @@ namespace SistemaFlota.Controllers.Produccion.ControlCrispeta
 
         // CONSULTAR REGISTROS
         [HttpGet("registros")]
+        [Permiso("control-crispetas", "ver")]
         public async Task<IActionResult> ObtenerRegistros()
         {
             var resultado = await _service.ObtenerRegistrosAsync();

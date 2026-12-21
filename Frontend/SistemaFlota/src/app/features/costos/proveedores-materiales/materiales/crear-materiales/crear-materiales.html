@@ -130,11 +130,11 @@
             </div>
 
             <div class="grid3">
-
                 <div class="campo">
                     <label>Precio Base/KG (COP)</label>
 
-                    <input type="number" name="precioBaseKg" [(ngModel)]="material.precioBaseKg" placeholder="Ej. 3500">
+                    <input type="number" name="precioBaseKg" [(ngModel)]="material.precioBaseKg" placeholder="Ej. 3500"
+                        (wheel)="$event.target.blur()">
                 </div>
             </div>
 

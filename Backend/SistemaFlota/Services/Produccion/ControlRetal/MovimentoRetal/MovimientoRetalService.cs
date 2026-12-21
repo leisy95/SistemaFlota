@@ -140,7 +140,7 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
             string? material = tieneP
                 ? "POSCONSUMO"
                 : esRecuperado
-                    ? "POST-INDUSTRIAL"
+                    ? "POSTINDUSTRIAL"
                     : esOriginal
                         ? "ORIGINAL"
                         : null;

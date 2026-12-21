@@ -68,6 +68,7 @@ using SistemaFlota.Services.Notificaciones;
 using SistemaFlota.Services.Pdf.RecepcionMercancia;
 // Producción
 using SistemaFlota.Services.Produccion.ControlCrispeta;
+using SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal;
 using SistemaFlota.Services.Produccion.ControlRetal.ConsultaInformacion;
 using SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal;
 using SistemaFlota.Services.Produccion.ControlRetal.InventarioRetal.InventarioRetalPdf;
@@ -84,6 +85,15 @@ using SistemaFlota.Services.RecursosHumanos.RecursosHumanosPdf;
 using SistemaFlota.Services.Referencias;
 using System.Text;
 
+
+if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ||
+    Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") == "Development")
+{
+    Environment.SetEnvironmentVariable(
+        "ConnectionStrings__DefaultConnection",
+        null
+    );
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -141,6 +151,12 @@ builder.Services
 
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection");
+
+// DIAGNÓSTICO TEMPORAL
+var prueba = new MySqlConnector.MySqlConnectionStringBuilder(connectionString);
+
+Console.WriteLine("CONEXIÓN FINAL - USUARIO: " + prueba.UserID);
+Console.WriteLine("CONEXIÓN FINAL - BASE: " + prueba.Database);
 
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("Email"));
@@ -316,6 +332,7 @@ builder.Services.AddScoped<IInventarioRetalPdfService,
 
 // Control Crispeta
 builder.Services.AddScoped<IControlCrispetaService, ControlCrispetaService>();
+builder.Services.AddScoped<IInventarioCrispetaService, InventarioCrispetaService>();
 
 // Planos Mecanicos
 builder.Services.AddScoped<IPlanoMecanicoService, PlanoMecanicoService>();

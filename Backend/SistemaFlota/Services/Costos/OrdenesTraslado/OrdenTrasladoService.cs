@@ -5,6 +5,7 @@ using SistemaFlota.Services.Auditorias.Base;
 using SistemaFlota.Services.Auth;
 using SistemaFlota.Services.Consecutivos;
 using SistemaFlota.Services.Costos.Inventario.InventarioKg;
+using SistemaFlota.Services.Produccion.ControlCrispeta.InventariosRetal;
 
 namespace SistemaFlota.Services.Costos.OrdenesTraslado
 {
@@ -14,12 +15,14 @@ namespace SistemaFlota.Services.Costos.OrdenesTraslado
         private readonly ICurrentUserService _currentUser;
         private readonly IConsecutivoService _consecutivoService;
         private readonly IInventarioService _inventarioService;
+        private readonly IInventarioCrispetaService _inventarioCrispetaService;
 
         public OrdenTrasladoService(
             AppDbContext context,
             ICurrentUserService currentUser,
             IConsecutivoService consecutivoService,
             IInventarioService inventarioService,
+            IInventarioCrispetaService inventarioCrispetaService,
             SistemaFlota.AuditoriaService auditoria)
             : base(auditoria, currentUser)
         {
@@ -27,6 +30,7 @@ namespace SistemaFlota.Services.Costos.OrdenesTraslado
             _currentUser = currentUser;
             _consecutivoService = consecutivoService;
             _inventarioService = inventarioService;
+            _inventarioCrispetaService = inventarioCrispetaService;
         }
 
         public async Task<OrdenTrasladoDto> CrearAsync(CrearOrdenTrasladoDto dto)
@@ -352,92 +356,113 @@ namespace SistemaFlota.Services.Costos.OrdenesTraslado
                 ?? throw new Exception("No fue posible obtener la orden verificada.");
         }
 
+
         public async Task<OrdenTrasladoDto> ConfirmarAsync(int id)
         {
             if (!_currentUser.IdUsuario.HasValue)
                 throw new Exception("No fue posible identificar el usuario actual.");
 
-            var orden = await _context.OrdenesTraslado
-                .Include(x => x.Detalles)
-                    .ThenInclude(x => x.Material)
-                .FirstOrDefaultAsync(x => x.Id == id);
+            var estrategia = _context.Database.CreateExecutionStrategy();
 
-            if (orden == null)
-                throw new Exception("La orden de traslado no existe.");
-
-            if (orden.Estado != "Verificando")
-                throw new Exception(
-                    $"La orden no puede ser confirmada porque actualmente está en estado '{orden.Estado}'.");
-
-            var materialesIncompletos = orden.Detalles
-                .Where(x => x.EstadoVerificacion != "Completo")
-                .ToList();
-
-            if (materialesIncompletos.Any())
+            await estrategia.ExecuteAsync(async () =>
             {
-                throw new Exception(
-                    "No se puede confirmar la orden porque existen materiales parciales o no disponibles.");
-            }
+                await using var transaccion =
+                    await _context.Database.BeginTransactionAsync();
 
-            foreach (var detalle in orden.Detalles)
-            {
-                if (!detalle.MaterialId.HasValue)
+                try
                 {
-                    throw new Exception(
-                        $"El detalle de material {detalle.Id} no tiene un material asociado.");
+                    var orden = await _context.OrdenesTraslado
+                        .Include(x => x.Detalles)
+                            .ThenInclude(x => x.Material)
+                        .FirstOrDefaultAsync(x => x.Id == id);
+
+                    if (orden == null)
+                        throw new Exception("La orden de traslado no existe.");
+
+                    if (orden.Estado != "Verificando")
+                        throw new Exception(
+                            $"La orden no puede ser confirmada porque actualmente está en estado '{orden.Estado}'.");
+
+                    var materialesIncompletos = orden.Detalles
+                        .Where(x => x.EstadoVerificacion != "Completo")
+                        .ToList();
+
+                    if (materialesIncompletos.Any())
+                        throw new Exception(
+                            "No se puede confirmar la orden porque existen materiales parciales o no disponibles.");
+
+                    foreach (var detalle in orden.Detalles)
+                    {
+                        if (!detalle.MaterialId.HasValue)
+                            throw new Exception(
+                                $"El detalle de material {detalle.Id} no tiene un material asociado.");
+
+                        var inventario = await _context.Inventarios
+                            .FirstOrDefaultAsync(x =>
+                                x.MaterialId == detalle.MaterialId.Value &&
+                                x.Color == detalle.Color);
+
+                        if (inventario == null)
+                            throw new Exception(
+                                $"No existe inventario para el material '{detalle.Tipo}' " +
+                                $"con color '{detalle.Color}'.");
+
+                        var cantidadDescontar =
+                            detalle.CantidadVerificadaKg ?? 0m;
+
+                        if (inventario.StockActual < cantidadDescontar)
+                            throw new Exception(
+                                $"Inventario insuficiente para el material '{detalle.Tipo}' " +
+                                $"color '{detalle.Color}'. " +
+                                $"Disponible: {inventario.StockActual:N2} KG. " +
+                                $"Requerido: {cantidadDescontar:N2} KG.");
+
+                        // DESCONTAR INVENTARIO DE COSTOS
+                        inventario.StockActual -= cantidadDescontar;
+
+                        inventario.ValorInventario =
+                            inventario.StockActual * inventario.CostoPromedio;
+
+                        inventario.FechaActualizacion = DateTime.Now;
+
+                        // DESCONTAR INVENTARIO ACUMULADO DE CRISPETA
+                        if (detalle.Material?.NombreMaterial?.StartsWith(
+                                "CRISPETA",
+                                StringComparison.OrdinalIgnoreCase) == true)
+                        {
+                            await _inventarioCrispetaService.DescontarStockAsync(
+                                detalle.Material.NombreMaterial,
+                                detalle.Densidad,
+                                detalle.Color,
+                                cantidadDescontar);
+                        }
+                    }
+
+                    orden.Estado = "Confirmado";
+                    orden.FechaConfirmacion = DateTime.Now;
+                    orden.UsuarioConfirmacionId = _currentUser.IdUsuario.Value;
+
+                    await _context.SaveChangesAsync();
+
+                    await transaccion.CommitAsync();
                 }
-
-                var inventario = await _context.Inventarios
-                    .FirstOrDefaultAsync(x =>
-                        x.MaterialId == detalle.MaterialId.Value &&
-                        x.Color == detalle.Color);
-
-                if (inventario == null)
+                catch
                 {
-                    throw new Exception(
-                        $"No existe inventario para el material '{detalle.Tipo}' " +
-                        $"con color '{detalle.Color}'.");
+                    await transaccion.RollbackAsync();
+                    throw;
                 }
-
-                var cantidadDescontar =
-                    detalle.CantidadVerificadaKg ?? 0m;
-
-                if (inventario.StockActual < cantidadDescontar)
-                {
-                    throw new Exception(
-                        $"Inventario insuficiente para el material '{detalle.Tipo}' " +
-                        $"color '{detalle.Color}'. " +
-                        $"Disponible: {inventario.StockActual:N2} KG. " +
-                        $"Requerido: {cantidadDescontar:N2} KG."
-                    );
-                }
-
-                inventario.StockActual -= cantidadDescontar;
-
-                inventario.ValorInventario =
-                    inventario.StockActual * inventario.CostoPromedio;
-
-                inventario.FechaActualizacion = DateTime.Now;
-            }
-
-            orden.Estado = "Confirmado";
-            orden.FechaConfirmacion = DateTime.Now;
-            orden.UsuarioConfirmacionId = _currentUser.IdUsuario.Value;
-
-            await _context.SaveChangesAsync();
+            });
 
             await AuditarAsync(
                 "Confirmar",
                 "OrdenTraslado",
-                $"Se confirmó la orden de traslado {orden.NumeroOrden}. " +
-                $"Se descontó inventario por un total de " +
-                $"{orden.Detalles.Sum(x => x.CantidadVerificadaKg ?? 0m):N2} KG. " +
-                $"Nuevo estado: {orden.Estado}. " +
-                $"Usuario confirmador ID: {_currentUser.IdUsuario.Value}.",
-                orden.Id);
+                $"Se confirmó la orden de traslado. " +
+                $"ID: {id}.",
+                id);
 
-            return await ObtenerPorIdAsync(orden.Id)
-                ?? throw new Exception("No fue posible obtener la orden confirmada.");
+            return await ObtenerPorIdAsync(id)
+                ?? throw new Exception(
+                    "No fue posible obtener la orden confirmada.");
         }
 
         private static OrdenTrasladoDto MapearOrden(OrdenTraslado orden)
