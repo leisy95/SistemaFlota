@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace SistemaFlota.Models.Produccion.PlanosMecanicos
+namespace SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores
 {
     public class Perforador
     {

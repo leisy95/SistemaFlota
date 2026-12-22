@@ -33,6 +33,26 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
             _descripcionReferencia = descripcionReferencia;
         }
 
+        // BUSCAR REFERENCIAS DESEDE KASOFT PARA EL AUTOCOMPLETADO
+        public async Task<List<ReferenciasDto>> BuscarReferenciasAsync(string? prefijo)
+        {
+            if (string.IsNullOrWhiteSpace(prefijo))
+                return new List<ReferenciasDto>();
+
+            prefijo = prefijo.Trim();
+
+            var referencias = await _informacionKasoft.ObtenerReferenciasAsync();
+
+            return referencias
+                .Where(x => !string.IsNullOrWhiteSpace(x.Codigo) &&
+                            x.Codigo.Trim().StartsWith(
+                                prefijo,
+                                StringComparison.OrdinalIgnoreCase))
+                .OrderBy(x => x.Codigo)
+                .Take(10)
+                .ToList();
+        }
+
         // CONSULTAR Y DESCIFRAR REFERENCIA EN KASOFT
         public async Task<ReferenciaInterpretadaDto?> ObtenerPorReferenciaAsync(
             string referencia)
@@ -217,6 +237,21 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                                     Fija = p.Fija,
                                     Orientacion = p.Orientacion
                                 })
+                                .ToList(),
+
+                                                        Patrones = x.Detalle.Patrones
+                                .Where(p => p.Activo)
+                                .OrderBy(p => p.Orden)
+                                .Select(p => new PlanoMecanicoPatronDto
+                                {
+                                    Id = p.Id,
+                                    Nombre = p.Nombre,
+                                    Tipo = p.Tipo,
+                                    Modo = p.Modo,
+                                    ConfiguracionJson = p.ConfiguracionJson,
+                                    Orden = p.Orden,
+                                    Activo = p.Activo
+                                })
                                 .ToList()
                         },
 
@@ -318,7 +353,7 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
 
         // DETALLE PLANO
         private PlanoMecanicoDetalle CrearDetalle(
-    PlanoMecanicoDetalleDto dto)
+            PlanoMecanicoDetalleDto dto)
         {
             var detalle = new PlanoMecanicoDetalle
             {
@@ -340,10 +375,18 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                 FechaCreacion = DateTime.UtcNow
             };
 
+            // Agregar perforaciones individuales
             foreach (var perforacion in dto.Perforaciones)
             {
                 detalle.Perforaciones.Add(
                     CrearPerforacion(perforacion));
+            }
+
+            // Agregar patrones
+            foreach (var patron in dto.Patrones)
+            {
+                detalle.Patrones.Add(
+                    CrearPatron(patron));
             }
 
             return detalle;
@@ -358,6 +401,8 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                 .Include(x => x.Clientes)
                 .Include(x => x.Detalle)
                     .ThenInclude(x => x!.Perforaciones)
+                .Include(x => x.Detalle)
+                    .ThenInclude(x => x!.Patrones)
                 .FirstOrDefaultAsync(x => x.Id == id && x.Activo);
 
             if (plano == null)
@@ -459,6 +504,20 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                         detalle.Perforaciones.Add(
                             CrearPerforacion(perforacion));
                     }
+
+                    // Desactivar patrones anteriores
+                    foreach (var patronExistente in detalle.Patrones
+                        .Where(p => p.Activo))
+                    {
+                        patronExistente.Activo = false;
+                    }
+
+                    // Agregar los nuevos patrones
+                    foreach (var patron in dto.Detalle.Patrones)
+                    {
+                        detalle.Patrones.Add(
+                            CrearPatron(patron));
+                    }
                 }
             }
 
@@ -485,6 +544,8 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                 .Include(x => x.Clientes)
                 .Include(x => x.Detalle)
                     .ThenInclude(x => x!.Perforaciones)
+                .Include(x => x.Detalle)
+                    .ThenInclude(x => x!.Patrones)
                 .FirstOrDefaultAsync(x =>
                     x.Id == id && x.Activo);
 
@@ -574,6 +635,23 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                             SeparacionMicro = perforacion.SeparacionMicro,
                             Fija = perforacion.Fija,
                             Orientacion = perforacion.Orientacion,
+                            FechaCreacion = DateTime.UtcNow
+                        });
+                }
+
+                // Copiar patrones activos a la nueva versión
+                foreach (var patron in detalleAnterior.Patrones
+                    .Where(p => p.Activo))
+                {
+                    nuevoDetalle.Patrones.Add(
+                        new PlanoMecanicoPatron
+                        {
+                            Nombre = patron.Nombre,
+                            Tipo = patron.Tipo,
+                            Modo = patron.Modo,
+                            ConfiguracionJson = patron.ConfiguracionJson,
+                            Orden = patron.Orden,
+                            Activo = true,
                             FechaCreacion = DateTime.UtcNow
                         });
                 }
@@ -733,6 +811,22 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                 SeparacionMicro = dto.SeparacionMicro,
                 Fija = dto.Fija,
                 Orientacion = dto.Orientacion,
+                FechaCreacion = DateTime.UtcNow
+            };
+        }
+
+        // CONSTRUIR PATRÓN
+        private PlanoMecanicoPatron CrearPatron(
+            PlanoMecanicoPatronDto dto)
+        {
+            return new PlanoMecanicoPatron
+            {
+                Nombre = dto.Nombre,
+                Tipo = dto.Tipo,
+                Modo = dto.Modo,
+                ConfiguracionJson = dto.ConfiguracionJson,
+                Orden = dto.Orden,
+                Activo = dto.Activo,
                 FechaCreacion = DateTime.UtcNow
             };
         }

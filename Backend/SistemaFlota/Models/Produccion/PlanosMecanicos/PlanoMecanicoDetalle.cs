@@ -62,5 +62,7 @@ namespace SistemaFlota.Models.Produccion.PlanosMecanicos
         // Perforaciones del diseño
         public virtual ICollection<PlanoMecanicoPerforacion> Perforaciones { get; set; }
             = new List<PlanoMecanicoPerforacion>();
+        public virtual ICollection<PlanoMecanicoPatron> Patrones { get; set; }
+    = new List<PlanoMecanicoPatron>();
     }
 }

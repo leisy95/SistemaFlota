@@ -5,7 +5,9 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
 {
     public interface IPlanoMecanicoService
     {
-        // Referencia Kasoft
+        // Referencia Kasoft 
+        Task<List<ReferenciasDto>> BuscarReferenciasAsync(string? prefijo);
+
         Task<ReferenciaInterpretadaDto?> ObtenerPorReferenciaAsync(string referencia);
 
         Task<PlanoMecanicoPaginadoDto> ObtenerAsync(

@@ -77,6 +77,8 @@ using SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal.MovimientosRe
 using SistemaFlota.Services.Produccion.LecturaImagen;
 using SistemaFlota.Services.Produccion.PlanosMecanicos;
 using SistemaFlota.Services.Produccion.PlanosMecanicos.Perforadores;
+using SistemaFlota.Services.Produccion.PlanosMecanicos.Perforadores.DistribucionPerforadores;
+
 
 
 // Recursos Humanos
@@ -338,6 +340,7 @@ builder.Services.AddScoped<IInventarioCrispetaService, InventarioCrispetaService
 builder.Services.AddScoped<IPlanoMecanicoService, PlanoMecanicoService>();
 // Perforaciones
 builder.Services.AddScoped<IPerforadorService, PerforadorService>();
+builder.Services.AddScoped<IDistribucionPerforadoresService, DistribucionPerforadoresService>();
 
 // Zona horaria Colombia UTC-5
 builder.Services.AddScoped<ISalidaNoConformeRepository, SalidaNoConformeRepository>();

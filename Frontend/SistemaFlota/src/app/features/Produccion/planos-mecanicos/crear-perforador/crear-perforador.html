@@ -1,0 +1,91 @@
+<div class="modal-perforador">
+
+    <div class="modal-header">
+        <div class="header-icon">
+            <i class="fas fa-tools"></i>
+        </div>
+
+        <div class="header-text">
+            <h2>Nuevo perforador</h2>
+            <p>Registra un nuevo perforador en el catálogo</p>
+        </div>
+
+        <button type="button" class="btn-cerrar" (click)="cancelar()" [disabled]="guardando">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <form (ngSubmit)="guardar()">
+
+        <div class="modal-body">
+
+            <div class="form-group">
+                <label for="nombre">Nombre del perforador</label>
+                <input id="nombre" type="text" name="nombre" [(ngModel)]="nombre"
+                    placeholder="Ej. Perforador circular 5 mm" maxlength="100" required autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="tipo">Tipo de perforador</label>
+                <select id="tipo" name="tipo" [(ngModel)]="tipo">
+
+                    <option value="Circular">Circular</option>
+                    <option value="Media luna">Media luna</option>
+                    <option value="Microperforado">Microperforado</option>
+                </select>
+            </div>
+
+            <!-- CIRCULAR Y MEDIA LUNA -->
+            <div class="form-group" *ngIf="tipo === 'Circular' || tipo === 'Media luna'">
+
+                <label for="diametro">Diámetro (mm)</label>
+
+                <input id="diametro" type="number" name="diametro" [(ngModel)]="ancho" min="0.001" step="0.001"
+                    placeholder="Ingrese el diámetro">
+            </div>
+
+            <!-- MICROPERFORADO -->
+            <div class="form-row" *ngIf="tipo === 'Microperforado'">
+
+                <div class="form-group">
+                    <label for="ancho">Ancho (mm)</label>
+
+                    <input id="ancho" type="number" name="ancho" [(ngModel)]="ancho" min="0.001" step="0.001"
+                        placeholder="Ancho">
+                </div>
+
+                <div class="form-group">
+                    <label for="alto">Alto (mm)</label>
+
+                    <input id="alto" type="number" name="alto" [(ngModel)]="alto" min="0.001" step="0.001"
+                        placeholder="Alto">
+                </div>
+
+            </div>
+
+            <div class="form-group" *ngIf="tipo === 'Microperforado'">
+                <label for="separacionMicro">Separación entre perforaciones (mm)</label>
+                <input id="separacionMicro" type="number" name="separacionMicro" [(ngModel)]="separacionMicro" min="0"
+                    step="0.001" placeholder="Ingrese la separación">
+            </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+            <button type="button" class="btn-cancelar" (click)="cancelar()" [disabled]="guardando">
+                Cancelar
+            </button>
+
+            <button type="submit" class="btn-guardar" [disabled]="guardando">
+
+                <i class="fas" [ngClass]="guardando ? 'fa-spinner fa-spin' : 'fa-save'">
+                </i>
+
+                {{ guardando ? 'Guardando...' : 'Guardar perforador' }}
+            </button>
+
+        </div>
+
+    </form>
+</div>

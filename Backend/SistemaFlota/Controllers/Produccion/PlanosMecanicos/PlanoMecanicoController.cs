@@ -18,6 +18,18 @@ namespace SistemaFlota.Controllers.Produccion.PlanosMecanicos
             _service = service;
         }
 
+        // BUSCAR REFERENCIAS KASOFT PARA AUTOCOMPLETADO
+
+        [HttpGet("referencias/buscar")]
+        [Permiso("planos_mecanicos", "ver")]
+        public async Task<IActionResult> BuscarReferencias(
+            [FromQuery] string? prefijo)
+        {
+            var resultado = await _service.BuscarReferenciasAsync(prefijo);
+
+            return Ok(resultado);
+        }
+
         // OBTENER ORDEN DE PRODUCCIÓN POR REFERENCIA
 
         [HttpGet("referencia/{referencia}")]

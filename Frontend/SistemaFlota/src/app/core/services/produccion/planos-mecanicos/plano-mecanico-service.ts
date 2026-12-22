@@ -9,6 +9,7 @@ import { PlanoMecanicoPaginado } from '../../../models/produccion/planos-mecanic
 import { ActualizarPlanoMecanico } from '../../../models/produccion/planos-mecanicos/actualizar-plano-mecanico.model';
 import { OrdenesProduccion } from '../../../models/produccion/planos-mecanicos/ordenes-produccion.model';
 import { ReferenciaInterpretada } from '../../../models/produccion/planos-mecanicos/referencia-interpretada.model';
+import { ReferenciaKasoft } from '../../../models/produccion/planos-mecanicos/referencia-kasoft.model';
 
 @Injectable({
     providedIn: 'root'
@@ -24,6 +25,21 @@ export class PlanoMecanicoService {
         return this.http.post<PlanoMecanico>(
             this.apiUrl,
             datos
+        );
+    }
+
+    // BUSCAR REFERENCIAS KASOFT PARA AUTOCOMPLETADO
+    buscarReferencias(prefijo: string = ''): Observable<ReferenciaKasoft[]> {
+
+        let params = new HttpParams();
+
+        if (prefijo.trim()) {
+            params = params.set('prefijo', prefijo.trim());
+        }
+
+        return this.http.get<ReferenciaKasoft[]>(
+            `${this.apiUrl}/referencias/buscar`,
+            { params }
         );
     }
 

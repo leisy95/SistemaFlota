@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SistemaFlota.Models.Produccion.PlanosMecanicos

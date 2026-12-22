@@ -30,6 +30,7 @@ using SistemaFlota.Models.Produccion.ControlCrispeta.InventariosCrispeta;
 using SistemaFlota.Models.Produccion.ControlRetal;
 using SistemaFlota.Models.Produccion.ControlRetal.InventariosRetal;
 using SistemaFlota.Models.Produccion.PlanosMecanicos;
+using SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores;
 using SistemaFlota.Models.Prov_Materiales.Materiales;
 using SistemaFlota.Models.Proveedores;
 
@@ -158,9 +159,13 @@ namespace SistemaFlota
         public DbSet<PlanoMecanicoCliente> PlanosMecanicosClientes { get; set; }
         public DbSet<PlanoMecanicoArchivo> PlanosMecanicosArchivos { get; set; }
         public DbSet<PlanoMecanicoPerforacion> PlanosMecanicosPerforaciones { get; set; }
+        public DbSet<PlanoMecanicoPatron> PlanosMecanicosPatrones { get; set; }
 
         // Catálogo global de perforadores
         public DbSet<Perforador> Perforadores { get; set; }
+        // Distribuciones para reutilizar perforadores
+        public DbSet<DistribucionPerforadores> DistribucionesPerforadores { get; set; }
+        public DbSet<DistribucionPerforadorDetalle> DistribucionesPerforadoresDetalles { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -700,6 +705,23 @@ namespace SistemaFlota
                     .IsUnique();
             });
 
+            // Patrones de perforación de los planos
+            modelBuilder.Entity<PlanoMecanicoPatron>(entity =>
+            {
+                entity.ToTable("PlanosMecanicosPatrones");
+
+                entity.HasIndex(x => x.PlanoMecanicoDetalleId);
+
+                entity.Property(x => x.ConfiguracionJson)
+                    .HasColumnType("json")
+                    .IsRequired();
+
+                entity.HasOne(x => x.PlanoMecanicoDetalle)
+                    .WithMany(x => x.Patrones)
+                    .HasForeignKey(x => x.PlanoMecanicoDetalleId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<PlanoMecanicoPerforacion>(entity =>
             {
                 entity.ToTable("PlanosMecanicosPerforaciones");
@@ -744,6 +766,49 @@ namespace SistemaFlota
                 .HasForeignKey(x => x.PerforadorId)
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Distribuciones reutilizables de perforadores
+            modelBuilder.Entity<DistribucionPerforadores>(entity =>
+            {
+                entity.ToTable("DistribucionesPerforadores");
+
+                entity.Property(x => x.AnchoReferencia)
+                    .HasPrecision(12, 3);
+
+                entity.Property(x => x.LargoReferencia)
+                    .HasPrecision(12, 3);
+
+                entity.HasMany(x => x.Perforaciones)
+                    .WithOne(x => x.Distribucion)
+                    .HasForeignKey(x => x.DistribucionPerforadoresId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(x => x.Nombre);
+            });
+
+            // Detalles de las distribuciones
+            modelBuilder.Entity<DistribucionPerforadorDetalle>(entity =>
+            {
+                entity.ToTable("DistribucionesPerforadoresDetalles");
+
+                entity.Property(x => x.PosicionX).HasPrecision(12, 6);
+                entity.Property(x => x.PosicionY).HasPrecision(12, 6);
+
+                entity.Property(x => x.Ancho).HasPrecision(12, 3);
+                entity.Property(x => x.Alto).HasPrecision(12, 3);
+                entity.Property(x => x.SeparacionMicro).HasPrecision(12, 3);
+
+                entity.Property(x => x.DistanciaX).HasPrecision(12, 3);
+                entity.Property(x => x.DistanciaY).HasPrecision(12, 3);
+
+                entity.HasIndex(x => x.DistribucionPerforadoresId);
+
+                entity.HasOne(x => x.Perforador)
+                    .WithMany()
+                    .HasForeignKey(x => x.PerforadorId)
+                    .IsRequired(false)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             // Inventario Crispeta
             modelBuilder.Entity<InventarioCripeta>(entity =>

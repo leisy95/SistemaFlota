@@ -3574,7 +3574,123 @@ namespace SistemaFlota.Migrations
                     b.ToTable("MovimientosRetal");
                 });
 
-            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforador", b =>
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.DistribucionPerforadorDetalle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Alto")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("Ancho")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("DistanciaX")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("DistanciaY")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<int>("DistribucionPerforadoresId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("Fija")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("MedirDesdeX")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("MedirDesdeY")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Orientacion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<int?>("PerforadorId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PosicionX")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<decimal>("PosicionY")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<decimal>("SeparacionMicro")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DistribucionPerforadoresId");
+
+                    b.HasIndex("PerforadorId");
+
+                    b.ToTable("DistribucionesPerforadoresDetalles", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.DistribucionPerforadores", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("AnchoReferencia")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal>("LargoReferencia")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre");
+
+                    b.ToTable("DistribucionesPerforadores", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.Perforador", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3845,6 +3961,50 @@ namespace SistemaFlota.Migrations
                         .IsUnique();
 
                     b.ToTable("PlanosMecanicosDetalles", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoPatron", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("ConfiguracionJson")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Modo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlanoMecanicoDetalleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanoMecanicoDetalleId");
+
+                    b.ToTable("PlanosMecanicosPatrones", (string)null);
                 });
 
             modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoPerforacion", b =>
@@ -5546,6 +5706,24 @@ namespace SistemaFlota.Migrations
                     b.Navigation("InventarioRetal");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.DistribucionPerforadorDetalle", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.DistribucionPerforadores", "Distribucion")
+                        .WithMany("Perforaciones")
+                        .HasForeignKey("DistribucionPerforadoresId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.Perforador", "Perforador")
+                        .WithMany()
+                        .HasForeignKey("PerforadorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Distribucion");
+
+                    b.Navigation("Perforador");
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", b =>
                 {
                     b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", "PlanoAnterior")
@@ -5609,9 +5787,20 @@ namespace SistemaFlota.Migrations
                     b.Navigation("PlanoMecanico");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoPatron", b =>
+                {
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoDetalle", "PlanoMecanicoDetalle")
+                        .WithMany("Patrones")
+                        .HasForeignKey("PlanoMecanicoDetalleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PlanoMecanicoDetalle");
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoPerforacion", b =>
                 {
-                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforador", "Perforador")
+                    b.HasOne("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.Perforador", "Perforador")
                         .WithMany()
                         .HasForeignKey("PerforadorId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5849,6 +6038,11 @@ namespace SistemaFlota.Migrations
                     b.Navigation("Detalles");
                 });
 
+            modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores.DistribucionPerforadores", b =>
+                {
+                    b.Navigation("Perforaciones");
+                });
+
             modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanico", b =>
                 {
                     b.Navigation("Archivos");
@@ -5860,6 +6054,8 @@ namespace SistemaFlota.Migrations
 
             modelBuilder.Entity("SistemaFlota.Models.Produccion.PlanosMecanicos.PlanoMecanicoDetalle", b =>
                 {
+                    b.Navigation("Patrones");
+
                     b.Navigation("Perforaciones");
                 });
 

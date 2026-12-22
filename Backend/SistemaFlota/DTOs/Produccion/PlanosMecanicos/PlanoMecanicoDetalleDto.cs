@@ -38,5 +38,6 @@
 
         public List<PlanoMecanicoPerforacionDto> Perforaciones { get; set; }
             = new();
+        public List<PlanoMecanicoPatronDto> Patrones { get; set; } = new();
     }
 }

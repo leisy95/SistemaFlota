@@ -1,7 +1,7 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
 using SistemaFlota.DTOs.Produccion.PlanosMecanicos.Perforadores;
-using SistemaFlota.Models.Produccion.PlanosMecanicos;
+using SistemaFlota.Models.Produccion.PlanosMecanicos.Perforadores;
 
 namespace SistemaFlota.Services.Produccion.PlanosMecanicos.Perforadores
 {

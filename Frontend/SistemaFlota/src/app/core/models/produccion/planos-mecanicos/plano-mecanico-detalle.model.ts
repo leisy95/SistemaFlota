@@ -1,4 +1,6 @@
+
 import { PlanoMecanicoPerforacion } from './plano-mecanico-perforacion.model';
+import { PatronPlano } from './plano-mecanico-patron.model';
 
 export interface PlanoMecanicoDetalle {
     id?: number | null;
@@ -27,4 +29,5 @@ export interface PlanoMecanicoDetalle {
     notasAntesDeMontar?: string | null;
 
     perforaciones: PlanoMecanicoPerforacion[];
+    patrones: PatronPlano[];
 }

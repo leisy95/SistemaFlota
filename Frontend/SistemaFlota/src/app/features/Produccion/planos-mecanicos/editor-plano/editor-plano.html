@@ -38,7 +38,7 @@
                 </div>
 
                 <div class="lienzo-scroll">
-                    <div class="bolsa-lienzo" [style.aspect-ratio]="anchoBolsa + ' / ' + largoBolsa"
+                    <div #bolsaLienzo class="bolsa-lienzo" [style.aspect-ratio]="anchoBolsa + ' / ' + largoBolsa"
                         (click)="colocarPerforacion($event)" (pointermove)="moverPerforacion($event)"
                         (pointerup)="finalizarArrastre()" (pointerleave)="finalizarArrastre()">
 
@@ -76,14 +76,31 @@
                             <span>{{ orientacionGancho === 'Derecha' ? '↪' : '↩' }}</span>
                         </div>
 
-                        <!-- PERFORACIONES -->
                         <div *ngFor="let p of perforaciones" class="perforacion" [ngClass]="obtenerClasePerforacion(p)"
-                            [ngStyle]="obtenerPosicion(p)" (pointerdown)="iniciarArrastre(p.id, $event)"
+                            [class.orientacion-arriba]="p.orientacion === 'Arriba'"
+                            [class.orientacion-abajo]="p.orientacion === 'Abajo'"
+                            [class.orientacion-izquierda]="p.orientacion === 'Izquierda'"
+                            [class.orientacion-derecha]="p.orientacion === 'Derecha'" [ngStyle]="{
+                                            ...obtenerPosicion(p),
+                                            ...obtenerEstiloMicroperforado(p)
+                                        }" (pointerdown)="iniciarArrastre(p.id, $event)"
                             (click)="seleccionarPerforacion(p.id, $event)"
-                            [title]="getEtiquetaPerforacion(p) + ' - X: ' + p.x + ' mm / Y: ' + p.y + ' mm'">
+                            [title]="getEtiquetaPerforacion(p) + ' - ' + p.orientacion + ' - X: ' + p.x + ' mm / Y: ' + p.y + ' mm'">
 
                             <span>{{ getEtiquetaPerforacion(p) }}</span>
                             <i *ngIf="p.fija" class="fa-solid fa-lock"></i>
+                        </div>
+
+                        <!-- PERFORACIONES GENERADAS POR PATRONES -->
+                        <div *ngFor="let p of perforacionesPatron" class="perforacion patron-generado"
+                            [ngClass]="obtenerClasePerforacion(p)"
+                            [class.orientacion-arriba]="p.orientacion === 'Arriba'"
+                            [class.orientacion-abajo]="p.orientacion === 'Abajo'"
+                            [class.orientacion-izquierda]="p.orientacion === 'Izquierda'"
+                            [class.orientacion-derecha]="p.orientacion === 'Derecha'" [ngStyle]="obtenerPosicion(p)"
+                            title="{{ p.nombre }} - X: {{ p.x }} mm / Y: {{ p.y }} mm">
+
+                            <span>{{ p.nombre }}</span>
                         </div>
 
                     </div>
@@ -194,11 +211,37 @@
                     </div>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group referencia-container">
                     <label>Referencia</label>
+
                     <input type="text" [(ngModel)]="referencia" name="referencia"
-                        placeholder="Ingrese la referencia de Kasoft" (keyup.enter)="consultarReferencia()"
-                        (blur)="consultarReferencia()" [disabled]="consultandoReferencia">
+                        placeholder="Ingrese la referencia de Kasoft" (ngModelChange)="buscarReferencias($event)"
+                        (focus)="buscarReferencias(referencia)" (blur)="cerrarSugerencias()"
+                        (keyup.enter)="consultarReferencia()" [disabled]="consultandoReferencia" autocomplete="off">
+
+                    <!-- SUGERENCIAS DE KASOFT -->
+                    <div class="referencias-sugeridas" *ngIf="mostrarSugerencias">
+
+                        <div class="referencia-cargando" *ngIf="buscandoReferencias">
+                            Buscando referencias...
+                        </div>
+
+                        <ng-container *ngIf="!buscandoReferencias">
+
+                            <button type="button" class="referencia-opcion" *ngFor="let ref of referenciasSugeridas"
+                                (mousedown)="seleccionarReferencia(ref)">
+
+                                <i class="fa-solid fa-barcode"></i>
+                                {{ ref.codigo }}
+
+                            </button>
+
+                            <div class="referencia-sin-resultados" *ngIf="referenciasSugeridas.length === 0">
+                                No se encontraron referencias.
+                            </div>
+
+                        </ng-container>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -412,7 +455,6 @@
                 </label>
             </div>
 
-
             <!-- PERFORADORES -->
             <div class="panel-card">
                 <div class="panel-heading">
@@ -424,92 +466,227 @@
                 <!-- PERFORADORES PREDEFINIDOS -->
                 <div class="perforadores-lista">
                     <button type="button" *ngFor="let perf of perforadores"
-                        [class.activo]="perf.id === perforadorSeleccionadoId" (click)="agregarPerforadorAlPlano(perf)">
+                        [class.activo]="perf.id === perforadorSeleccionadoId" (click)="seleccionarPerforador(perf.id)">
                         {{ perf.nombre }}
                     </button>
 
                     <button type="button" class="btn-secundario" (click)="mostrarFormularioNuevoPerforador()">
-                        + Nuevo
+                        <i class="fa-solid fa-plus"></i>
+                        Nuevo
                     </button>
                 </div>
 
-                <!-- CONFIGURACIÓN DEL PERFORADOR SELECCIONADO -->
-                <ng-container *ngIf="perforadorSeleccionado as perf">
-                    <div class="form-group">
-                        <label>Nombre</label>
-                        <input type="text" [(ngModel)]="perf.nombre" name="nombrePerforador">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Tipo</label>
-                        <select [(ngModel)]="perf.tipo" name="tipoPerforador">
-                            <option value="Circular">Circular</option>
-                            <option value="Media luna">Media luna</option>
-                            <option value="Microperforado">Microperforado</option>
-                        </select>
-                    </div>
-
-                    <div class="medidas-grid">
-                        <div class="form-group">
-                            <label>Zona ancho</label>
-                            <input type="number" min="1" [(ngModel)]="perf.ancho" name="anchoPerforador">
-                        </div>
-
-                        <div class="form-group">
-                            <label>Zona alto</label>
-                            <input type="number" min="1" [(ngModel)]="perf.alto" name="altoPerforador">
-                        </div>
-
-                        <div class="form-group" *ngIf="perf.tipo === 'Microperforado'">
-                            <label>Separación</label>
-                            <input type="number" min="0" step="0.5" [(ngModel)]="perf.separacionMicro"
-                                name="separacionPerforador">
-                        </div>
-                    </div>
-                </ng-container>
-
-                <!-- FORMULARIO PARA CREAR UNO NUEVO -->
-                <ng-container *ngIf="creandoPerforador">
-                    <div class="form-group">
-                        <label>Nombre del nuevo perforador</label>
-                        <input type="text" [(ngModel)]="nuevoNombrePerforador" name="nuevoNombrePerforador"
-                            placeholder="Ej. Circular 10 mm">
-                    </div>
-
-                    <div class="medidas-grid">
-                        <div class="form-group">
-                            <label>Tipo</label>
-                            <select [(ngModel)]="nuevoTipoPerforador" name="nuevoTipoPerforador">
-                                <option value="Circular">Circular</option>
-                                <option value="Media luna">Media luna</option>
-                                <option value="Microperforado">Microperforado</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Zona ancho (mm)</label>
-                            <input type="number" min="1" [(ngModel)]="nuevoAnchoPerforador" name="nuevoAnchoPerforador">
-                        </div>
-
-                        <div class="form-group">
-                            <label>Zona alto (mm)</label>
-                            <input type="number" min="1" [(ngModel)]="nuevoAltoPerforador" name="nuevoAltoPerforador">
-                        </div>
-                    </div>
-
-                    <div class="form-group" *ngIf="nuevoTipoPerforador === 'Microperforado'">
-                        <label>Separación entre micros (mm)</label>
-                        <input type="number" min="0" step="0.5" [(ngModel)]="nuevaSeparacionMicro"
-                            name="nuevaSeparacionMicro">
-                    </div>
-
-                    <button type="button" class="btn-secundario btn-block" (click)="agregarPerforador()">
-                        <i class="fa-solid fa-plus"></i>
-                        Crear perforador
-                    </button>
-                </ng-container>
             </div>
 
+            <!-- PERFORADORES -->
+            <!-- Aquí termina tu sección actual de perforadores -->
+
+            <!-- CONFIGURACIÓN DE DISTRIBUCIÓN -->
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Distribución de perforaciones</h3>
+                        <small>Selecciona cómo deseas diseñar las perforaciones.</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Tipo de distribución</label>
+
+                    <select [(ngModel)]="modoDistribucion" name="modoDistribucion">
+                        <option value="Manual">Manual</option>
+                        <option value="Automatico">Automática</option>
+                        <option value="Hibrido">Híbrida</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- CONFIGURACIÓN DE PATRONES -->
+            <div class="panel-card" *ngIf="modoDistribucion !== 'Manual'">
+
+                <div class="panel-heading">
+                    <div>
+                        <h3>Distribución automática</h3>
+                        <small>Configura varios tipos de perforadores en una misma bolsa.</small>
+                    </div>
+                </div>
+
+                <!-- PATRONES AGREGADOS -->
+                <div class="patrones-lista">
+
+                    <details class="patron-item" *ngFor="let patron of patrones; let i = index">
+
+                        <summary class="patron-resumen">
+                            <div class="patron-titulo">
+                                <strong>
+                                    <i class="fa-solid fa-circle-dot"></i>
+                                    Patrón {{ i + 1 }} - {{ patron.nombre }}
+                                </strong>
+
+                                <small>{{ patron.tipo }}</small>
+                            </div>
+
+                            <div class="patron-acciones">
+                                <span>Ver configuración</span>
+                                <i class="fa-solid fa-chevron-down flecha-patron"></i>
+                            </div>
+                        </summary>
+
+                        <div class="patron-detalle">
+                            <div class="patron-dato">
+                                <span>Tipo</span>
+                                <strong>{{ patron.tipo }}</strong>
+                            </div>
+
+                            <div class="patron-dato">
+                                <span>Nombre</span>
+                                <strong>{{ patron.nombre }}</strong>
+                            </div>
+                        </div>
+
+                    </details>
+
+                    <div class="sin-seleccion" *ngIf="patrones.length === 0">
+                        Todavía no has agregado patrones.
+                    </div>
+
+                </div>
+
+                <div class="divider-patron"></div>
+
+                <!-- FORMULARIO PARA AGREGAR PATRÓN -->
+                <div class="panel-heading">
+                    <div>
+                        <h3>Agregar perforador</h3>
+                        <small>Configura una nueva distribución independiente.</small>
+                    </div>
+                </div>
+
+                <!-- TIPO DE PERFORACIÓN -->
+                <div class="form-group">
+                    <label>Tipo de perforación</label>
+
+                    <select [(ngModel)]="tipoPerforacionSeleccionado" name="tipoPerforacionPatron"
+                        (ngModelChange)="cambiarTipoPerforacion($event)">
+
+                        <option [ngValue]="null">Seleccione un tipo</option>
+
+                        <option *ngFor="let tipo of tiposPerforacion" [ngValue]="tipo">
+                            {{ tipo }}
+                        </option>
+                    </select>
+                </div>
+
+                <!-- PERFORADOR -->
+                <div class="form-group">
+                    <label>Perforador del catálogo</label>
+
+                    <select [(ngModel)]="perforadorPatronId" name="perforadorPatronId"
+                        [disabled]="!tipoPerforacionSeleccionado" (ngModelChange)="seleccionarPerforadorPatron($event)">
+
+                        <option [ngValue]="null">Seleccione un perforador</option>
+
+                        <option *ngFor="let perf of perforadoresDelTipo" [ngValue]="perf.id">
+                            {{ perf.nombre }}
+                        </option>
+                    </select>
+                </div>
+
+                <!-- DIMENSIONES -->
+                <div class="medidas-grid" *ngIf="perforadorPatronSeleccionado as perf">
+                    <div class="form-group">
+                        <label>Ancho (mm)</label>
+                        <input type="number" [value]="perf.ancho" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Alto (mm)</label>
+                        <input type="number" [value]="perf.alto" readonly>
+                    </div>
+                </div>
+
+                <!-- NOMBRE -->
+                <div class="form-group">
+                    <label>Nombre del patrón</label>
+                    <input type="text" [(ngModel)]="nombrePatron" name="nombrePatron">
+                </div>
+
+                <!-- FILAS -->
+                <div class="form-group">
+                    <label>Distribución por filas</label>
+                    <input type="text" [(ngModel)]="distribucionFilas" name="distribucionFilas"
+                        placeholder="Ejemplo: 2-1-2-1">
+                    <small>Indica cuántas perforaciones tendrá cada fila.</small>
+                </div>
+
+                <!-- SEPARACIONES -->
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Separación horizontal (mm)</label>
+                        <input type="number" [(ngModel)]="separacionHorizontalPatron" name="separacionHorizontalPatron">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Separación vertical (mm)</label>
+                        <input type="number" [(ngModel)]="separacionVerticalPatron" name="separacionVerticalPatron">
+                    </div>
+                </div>
+
+                <!-- ÁREA -->
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Ancho del área (mm)</label>
+                        <input type="number" [(ngModel)]="anchoAreaPatron" name="anchoAreaPatron">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Alto del área (mm)</label>
+                        <input type="number" [(ngModel)]="altoAreaPatron" name="altoAreaPatron">
+                    </div>
+                </div>
+
+                <!-- POSICIÓN -->
+                <div class="medidas-grid">
+                    <div class="form-group">
+                        <label>Posición X (mm)</label>
+                        <input type="number" [(ngModel)]="posicionXPatron" name="posicionXPatron">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Posición Y (mm)</label>
+                        <input type="number" [(ngModel)]="posicionYPatron" name="posicionYPatron">
+                    </div>
+                </div>
+
+                <!-- ORIENTACIÓN -->
+                <div class="form-group">
+                    <label>Orientación</label>
+                    <select [(ngModel)]="orientacionPatron" name="orientacionPatron">
+                        <option value="Abajo">Abajo</option>
+                        <option value="Arriba">Arriba</option>
+                        <option value="Izquierda">Izquierda</option>
+                        <option value="Derecha">Derecha</option>
+                    </select>
+                </div>
+
+                <!-- ACCIONES DEL PATRÓN -->
+                <div class="acciones-patron">
+
+                    <button type="button" class="btn-secundario btn-block" (click)="generarVistaPreviaPatron()">
+
+                        <i class="fa-solid fa-eye"></i>
+                        Vista previa
+                    </button>
+
+                    <button type="button" class="btn-agregar btn-block" (click)="agregarPatron()">
+
+                        <i class="fa-solid fa-plus"></i>
+                        Agregar patrón a la bolsa
+                    </button>
+
+                </div>
+
+            </div>
 
             <!-- LISTA DE PERFORACIONES -->
             <div class="panel-card">
@@ -555,6 +732,55 @@
                     <label>Perforador</label>
                     <select [(ngModel)]="p.perforadorId" name="perfSelect" [disabled]="p.fija">
                         <option *ngFor="let perf of perforadores" [ngValue]="perf.id">{{ perf.nombre }}</option>
+                    </select>
+                </div>
+
+                <!-- CONFIGURACIÓN INDIVIDUAL DE LA PERFORACIÓN -->
+                <div class="form-group">
+                    <label>Tipo de perforación</label>
+                    <select [(ngModel)]="p.tipo" name="tipoPerforacion" [disabled]="p.fija"
+                        (change)="actualizarTipoPerforacion(p)">
+                        <option value="Circular">Circular</option>
+                        <option value="Media luna">Media luna</option>
+                        <option value="Microperforado">Microperforado</option>
+                    </select>
+                </div>
+
+                <!-- CIRCULAR: SOLO DIÁMETRO -->
+                <div class="form-group" *ngIf="p.tipo === 'Circular'">
+                    <label>Diámetro (mm)</label>
+                    <input type="number" min="0.001" step="0.001" [(ngModel)]="p.ancho" name="diametroPerforacion"
+                        [disabled]="p.fija" (change)="actualizarDimensionesPerforacion(p)">
+                </div>
+
+                <!-- MEDIA LUNA Y MICROPERFORADO: ANCHO Y ALTO -->
+                <div class="medidas-grid" *ngIf="p.tipo !== 'Circular'">
+                    <div class="form-group">
+                        <label>Ancho (mm)</label>
+                        <input type="number" min="0.001" step="0.001" [(ngModel)]="p.ancho" name="anchoPerforacion"
+                            [disabled]="p.fija" (change)="actualizarDimensionesPerforacion(p)">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Alto (mm)</label>
+                        <input type="number" min="0.001" step="0.001" [(ngModel)]="p.alto" name="altoPerforacion"
+                            [disabled]="p.fija" (change)="actualizarDimensionesPerforacion(p)">
+                    </div>
+                </div>
+
+                <div class="form-group" *ngIf="p.tipo === 'Microperforado'">
+                    <label>Separación (mm)</label>
+                    <input type="number" min="0" step="0.5" [(ngModel)]="p.separacionMicro" name="separacionPerforacion"
+                        [disabled]="p.fija">
+                </div>
+
+                <div class="form-group">
+                    <label>Orientación</label>
+                    <select [(ngModel)]="p.orientacion" name="orientacionPerforacion" [disabled]="p.fija">
+                        <option value="Arriba">Arriba</option>
+                        <option value="Abajo">Abajo</option>
+                        <option value="Izquierda">Izquierda</option>
+                        <option value="Derecha">Derecha</option>
                     </select>
                 </div>
 
