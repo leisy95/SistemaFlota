@@ -92,6 +92,66 @@
 
     </section>
 
+    <!-- RESUMEN GENERAL -->
+    <section class="resumen-container">
+
+        <!-- TOTAL MOVIMIENTOS -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-referencias">
+                <i class="fas fa-clipboard-list"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Total movimientos</span>
+                <h3>{{ totalRegistros | number:'1.0-0' }}</h3>
+                <small>Movimientos registrados</small>
+            </div>
+        </div>
+
+        <!-- TOTAL KILOGRAMOS -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-stock">
+                <i class="fas fa-weight-hanging"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Total kilogramos</span>
+                <h3>
+                    {{ totalKilogramos | number:'1.2-3' }}
+                    <small>Kg</small>
+                </h3>
+                <small>Acumulado de retal registrado</small>
+            </div>
+        </div>
+
+        <!-- TOTAL ÓRDENES -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-entradas">
+                <i class="fas fa-industry"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Total órdenes</span>
+                <h3>{{ totalOrdenes | number:'1.0-0' }}</h3>
+                <small>Órdenes de producción distintas</small>
+            </div>
+        </div>
+
+        <!-- TOTAL OPERARIOS -->
+        <div class="resumen-card">
+            <div class="resumen-icon icon-salidas">
+                <i class="fas fa-users"></i>
+            </div>
+
+            <div class="resumen-info">
+                <span>Total operarios</span>
+                <h3>{{ totalOperarios | number:'1.0-0' }}</h3>
+                <small>Operarios distintos</small>
+            </div>
+        </div>
+
+    </section>
+
     <!-- TABLA -->
     <section class="tabla-card">
 

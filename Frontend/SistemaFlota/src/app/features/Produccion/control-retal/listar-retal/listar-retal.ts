@@ -29,6 +29,10 @@ export class ListarRetal implements OnInit {
   pagina = 1;
   pageSize = 10;
 
+  totalKilogramos = 0;
+  totalOrdenes = 0;
+  totalOperarios = 0;
+
   filtros: ConsultarMovimientosRetal = {
     numeroOrden: undefined,
     proceso: '',
@@ -63,6 +67,10 @@ export class ListarRetal implements OnInit {
         this.totalPaginas = respuesta.totalPaginas;
         this.pagina = respuesta.pagina;
 
+        this.totalKilogramos = respuesta.totalKilogramos;
+        this.totalOrdenes = respuesta.totalOrdenes;
+        this.totalOperarios = respuesta.totalOperarios;
+
         this.cargando = false;
       },
       error: (err) => {
@@ -72,6 +80,10 @@ export class ListarRetal implements OnInit {
         this.movimientos = [];
         this.totalRegistros = 0;
         this.totalPaginas = 0;
+
+        this.totalKilogramos = 0;
+        this.totalOrdenes = 0;
+        this.totalOperarios = 0;
 
         this.cargando = false;
       }

@@ -12,6 +12,13 @@
 
         public int TotalPaginas { get; set; }
 
+        // INDICADORES
+        public decimal TotalKilogramos { get; set; }
+
+        public int TotalOrdenes { get; set; }
+
+        public int TotalOperarios { get; set; }
+
         public bool TienePaginaAnterior => Pagina > 1;
 
         public bool TienePaginaSiguiente => Pagina < TotalPaginas;

@@ -86,6 +86,10 @@ export interface MovimientoRetalPaginado {
     totalPaginas: number;
     tienePaginaAnterior: boolean;
     tienePaginaSiguiente: boolean;
+
+    totalKilogramos: number;
+    totalOrdenes: number;
+    totalOperarios: number;
 }
 
 export interface RegistrarMovimientoManualRetal {

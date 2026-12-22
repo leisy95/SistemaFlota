@@ -264,8 +264,22 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
                     x.FechaRegistro < fechaFin);
             }
 
-            // TOTAL DE REGISTROS
+            // INDICADORES GENERALES DE LOS RESULTADOS FILTRADOS
             var totalRegistros = await query.CountAsync();
+
+            var totalKilogramos = await query
+                .SumAsync(x => (decimal?)x.CantidadKg) ?? 0;
+
+            var totalOrdenes = await query
+                .Select(x => x.NumeroOrden)
+                .Distinct()
+                .CountAsync();
+
+            var totalOperarios = await query
+                .Where(x => !string.IsNullOrWhiteSpace(x.NombreOperario))
+                .Select(x => x.NombreOperario)
+                .Distinct()
+                .CountAsync();
 
             // PAGINACIÓN
             var pagina = Math.Max(1, filtros.Pagina);
@@ -324,7 +338,11 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
                 TotalRegistros = totalRegistros,
                 Pagina = pagina,
                 PageSize = pageSize,
-                TotalPaginas = totalPaginas
+                TotalPaginas = totalPaginas,
+
+                TotalKilogramos = totalKilogramos,
+                TotalOrdenes = totalOrdenes,
+                TotalOperarios = totalOperarios
             };
         }
 
