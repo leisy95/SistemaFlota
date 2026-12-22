@@ -33,7 +33,8 @@ namespace SistemaFlota.Services.Referencias.CodigosReferencias
                 ["MA"] = "Magenta",
                 ["GR"] = "Gris",
                 ["81"] = "Amarillo panadería",
-                ["82"] = "Beige panadería"
+                ["82"] = "Beige panadería",
+                ["SA"] = "Salmon"
             };
 
         
