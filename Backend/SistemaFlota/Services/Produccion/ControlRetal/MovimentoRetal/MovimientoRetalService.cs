@@ -328,7 +328,6 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
             };
         }
 
-
         public async Task<MovimientoRetalRespuestaDto> RegistrarMovimientoManualAsync(
             RegistrarMovimientoManualRetalDto dto)
         {
@@ -408,8 +407,8 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
                     var movimiento = new MovimientoRetal
                     {
                         NumeroOrden = 11111,
-                        Proceso = "Otros procesos",
-                        Referencia = "OTROS PROCESOS",
+                        Proceso = "Registro manual de retal",
+                        Referencia = "REGISTRO MANUAL DE RETAL",
 
                         Tipo = dto.Tipo?.Trim(),
                         Origen = material,

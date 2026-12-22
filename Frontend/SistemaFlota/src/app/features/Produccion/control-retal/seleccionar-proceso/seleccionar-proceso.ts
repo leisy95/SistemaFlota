@@ -55,6 +55,12 @@ export class SeleccionarProceso {
       color: 'rojo'
     },
     {
+      nombre: 'Registro manual de retal',
+      descripcion: 'Registrar retal manualmente sin asociarlo a una orden de producción.',
+      icono: 'fa-solid fa-clipboard-list',
+      color: 'gris'
+    },
+    {
       nombre: 'Otros procesos',
       descripcion: 'Registrar retal generado en otros procesos de producción.',
       icono: 'fa-solid fa-gears',
@@ -70,8 +76,8 @@ export class SeleccionarProceso {
 
   seleccionarProceso(proceso: Proceso): void {
 
-    // OTROS PROCESOS: abrir formulario independiente
-    if (proceso.nombre === 'Otros procesos') {
+    // REGISTRO MANUAL DE RETAL: abrir formulario independiente
+    if (proceso.nombre === 'Registro manual de retal') {
 
       this.dialog.open(RegistrarMovimientoManual, {
         width: '850px',
@@ -85,7 +91,6 @@ export class SeleccionarProceso {
       return;
     }
 
-    // LOS DEMÁS PROCESOS: conservar navegación actual
     this.router.navigate(
       ['/produccion/control-retal/registrar-movimientos'],
       {
