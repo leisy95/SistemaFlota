@@ -10,5 +10,11 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
 
         Task<MovimientoRetalPaginadoDto> ObtenerMovimientosAsync(
             ConsultarMovimientosRetalDto filtros);
+
+        // Para otros procesos
+
+        Task<MovimientoRetalRespuestaDto> RegistrarMovimientoManualAsync(
+            RegistrarMovimientoManualRetalDto dto);
+
     }
 }

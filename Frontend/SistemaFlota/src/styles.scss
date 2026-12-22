@@ -727,3 +727,9 @@ tbody td {
     margin-left: 0 !important;
   }
 }
+
+.dialog-registro-retal .mat-mdc-dialog-surface {
+  border-radius: 16px !important;
+  overflow-y: auto !important;
+  background: var(--fondo) !important;
+}

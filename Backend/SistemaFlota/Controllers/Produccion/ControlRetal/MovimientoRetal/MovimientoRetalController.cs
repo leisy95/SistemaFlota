@@ -102,5 +102,38 @@ namespace SistemaFlota.Controllers.Produccion.ControlRetal.MovimientoRetal
                 });
             }
         }
+
+
+        [HttpPost("manual")]
+        [Permiso("listar-retal", "crear")]
+        public async Task<IActionResult> RegistrarMovimientoManual(
+            [FromBody] RegistrarMovimientoManualRetalDto dto)
+        {
+            try
+            {
+                var resultado =
+                    await _service.RegistrarMovimientoManualAsync(dto);
+
+                return Ok(resultado);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
+                {
+                    mensaje = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                // Registrar el error para diagnóstico.
+                Console.WriteLine(
+                    $"Error al registrar movimiento manual: {ex}");
+
+                return StatusCode(500, new
+                {
+                    mensaje = "Error al registrar el movimiento manual de retal."
+                });
+            }
+        }
     }
 }

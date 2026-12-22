@@ -1,0 +1,198 @@
+<div class="pagina-container">
+
+    <!-- ENCABEZADO -->
+    <header class="pagina-header">
+        <div class="header-info">
+            <div class="header-icon">
+                <i class="fa-solid fa-recycle"></i>
+            </div>
+
+            <div>
+                <span class="section-label">CONTROL DE PRODUCCIÓN</span>
+                <h2>Registro manual de retal</h2>
+                <p>Ingreso de material sobrante generado en otros procesos.</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <div class="referencia-manual">
+                <span>ORDEN DE PRODUCCIÓN</span>
+                <strong>11111</strong>
+                <small>Otros procesos</small>
+            </div>
+
+            <button type="button" class="btn-cerrar" (click)="cerrarDialogo()" title="Cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </header>
+
+    <form #formulario="ngForm" (ngSubmit)="registrarMovimiento()">
+
+        <!-- INFORMACIÓN DEL MATERIAL -->
+        <section class="panel-card">
+
+            <div class="panel-heading">
+                <div class="heading-icon material-icon">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </div>
+
+                <div>
+                    <h3>Información del material</h3>
+                    <p>Identifica las características del retal que deseas ingresar.</p>
+                </div>
+            </div>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="material">Material <span>*</span></label>
+
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-layer-group input-icon"></i>
+
+                        <select id="material" name="material" [(ngModel)]="dto.material" required>
+                            <option value="" disabled>Seleccionar material</option>
+                            <option *ngFor="let material of materiales" [value]="material">
+                                {{ material }}
+                            </option>
+                        </select>
+
+                        <i class="fa-solid fa-chevron-down select-arrow"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="densidad">Densidad <span>*</span></label>
+
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-weight-hanging input-icon"></i>
+
+                        <select id="densidad" name="densidad" [(ngModel)]="dto.densidad" required>
+                            <option value="" disabled>Seleccionar densidad</option>
+                            <option *ngFor="let densidad of densidades" [value]="densidad">
+                                {{ densidad }}
+                            </option>
+                        </select>
+
+                        <i class="fa-solid fa-chevron-down select-arrow"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="color">Color <span>*</span></label>
+
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-palette input-icon"></i>
+
+                        <select id="color" name="color" [(ngModel)]="dto.color" required>
+                            <option value="" disabled>Seleccionar color</option>
+                            <option *ngFor="let color of colores" [value]="color">
+                                {{ color }}
+                            </option>
+                        </select>
+
+                        <i class="fa-solid fa-chevron-down select-arrow"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tipo">Tipo <span>*</span></label>
+
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-tags input-icon"></i>
+
+                        <input type="text" id="tipo" name="tipo" [(ngModel)]="dto.tipo" maxlength="50"
+                            placeholder="Escribe el tipo" required>
+                    </div>
+                </div>
+
+                <div class="form-group cantidad-group">
+                    <label for="cantidadKg">Cantidad de retal <span>*</span></label>
+
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-weight-scale input-icon"></i>
+
+                        <input type="number" id="cantidadKg" name="cantidadKg" [(ngModel)]="dto.cantidadKg" min="0.001"
+                            step="0.001" placeholder="Ej. 25.500" required>
+
+                        <span class="input-suffix">KG</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- INFORMACIÓN DEL OPERARIO -->
+        <section class="panel-card">
+
+            <div class="panel-heading">
+                <div class="heading-icon operario-icon">
+                    <i class="fa-solid fa-user-gear"></i>
+                </div>
+
+                <div>
+                    <h3>Información del operario</h3>
+                    <p>Datos de la persona responsable del registro.</p>
+                </div>
+            </div>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="nombreOperario">Nombre del operario <span>*</span></label>
+
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user input-icon"></i>
+
+                        <input type="text" id="nombreOperario" name="nombreOperario" [(ngModel)]="dto.nombreOperario"
+                            maxlength="100" placeholder="Nombre completo" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="turno">Turno <span>*</span></label>
+
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-clock input-icon"></i>
+
+                        <input type="text" id="turno" name="turno" [(ngModel)]="dto.turno" maxlength="20"
+                            placeholder="Escribe el turno" required>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- MENSAJES -->
+        <div class="mensaje mensaje-exito" *ngIf="mensajeExito">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>{{ mensajeExito }}</span>
+        </div>
+
+        <div class="mensaje mensaje-error" *ngIf="mensajeError">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span>{{ mensajeError }}</span>
+        </div>
+
+        <!-- ACCIONES -->
+        <footer class="acciones-formulario">
+
+            <button type="button" class="btn-limpiar" (click)="limpiarFormulario()" [disabled]="cargando">
+
+                <i class="fa-solid fa-eraser"></i>
+                Limpiar formulario
+            </button>
+
+            <button type="submit" class="btn-guardar" [disabled]="cargando || formulario.invalid">
+
+                <i class="fa-solid" [ngClass]="cargando ? 'fa-spinner fa-spin' : 'fa-floppy-disk'">
+                </i>
+
+                {{ cargando ? 'Registrando...' : 'Registrar movimiento' }}
+            </button>
+
+        </footer>
+
+    </form>
+</div>

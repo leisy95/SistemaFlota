@@ -327,5 +327,184 @@ namespace SistemaFlota.Services.Produccion.ControlRetal.MovimentoRetal
                 TotalPaginas = totalPaginas
             };
         }
+
+
+        public async Task<MovimientoRetalRespuestaDto> RegistrarMovimientoManualAsync(
+            RegistrarMovimientoManualRetalDto dto)
+        {
+            var strategy = _context.Database.CreateExecutionStrategy();
+
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
+
+                try
+                {
+                    // NORMALIZAR DATOS
+                    var material = dto.Material.Trim().ToUpperInvariant();
+                    var densidad = dto.Densidad.Trim().ToUpperInvariant();
+                    var color = dto.Color.Trim().ToUpperInvariant();
+
+                    // VALIDAR CLASIFICACIÓN
+                    var materialesPermitidos = new[]
+                    {
+                "ORIGINAL",
+                "POSCONSUMO",
+                "POSTINDUSTRIAL"
+            };
+
+                    var densidadesPermitidas = new[]
+                    {
+                "ALTA",
+                "BAJA"
+            };
+
+                    var coloresPermitidos = new[]
+                    {
+                "BLANCO",
+                "NEGRO",
+                "TRANSPARENTE"
+            };
+
+                    if (!materialesPermitidos.Contains(material))
+                    {
+                        throw new InvalidOperationException(
+                            "El material seleccionado no es válido.");
+                    }
+
+                    if (!densidadesPermitidas.Contains(densidad))
+                    {
+                        throw new InvalidOperationException(
+                            "La densidad seleccionada no es válida.");
+                    }
+
+                    if (!coloresPermitidos.Contains(color))
+                    {
+                        throw new InvalidOperationException(
+                            "El color seleccionado no es válido.");
+                    }
+
+                    if (dto.CantidadKg <= 0)
+                    {
+                        throw new InvalidOperationException(
+                            "La cantidad de kilogramos debe ser mayor que cero.");
+                    }
+
+                    // BUSCAR INVENTARIO EXISTENTE
+                    var inventario = await _context.InventariosRetal
+                        .FirstOrDefaultAsync(x =>
+                            x.Material == material &&
+                            x.Densidad == densidad &&
+                            x.Color == color);
+
+                    if (inventario == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"No existe inventario para {material}, {densidad} y {color}.");
+                    }
+
+                    // CREAR MOVIMIENTO
+                    var movimiento = new MovimientoRetal
+                    {
+                        NumeroOrden = 11111,
+                        Proceso = "Otros procesos",
+                        Referencia = "OTROS PROCESOS",
+
+                        Tipo = dto.Tipo?.Trim(),
+                        Origen = material,
+                        Densidad = densidad,
+
+                        ColorCodigo = null,
+                        ColorNombre = color,
+
+                        Impreso = false,
+
+                        Ancho = null,
+                        Largo = null,
+                        Calibre = null,
+
+                        Sufijo = null,
+                        SufijoNombre = null,
+
+                        SufijoReconocido = false,
+                        EsPosconsumo = material == "POSCONSUMO",
+                        EsBiodegradable = false,
+                        EsCompostable = false,
+
+                        CantidadKg = dto.CantidadKg,
+                        NombreOperario = dto.NombreOperario.Trim(),
+                        Turno = dto.Turno.Trim(),
+
+                        UsuarioRegistro = _currentUserService.Usuario,
+                        FechaRegistro = DateTime.Now
+                    };
+
+                    _context.MovimientosRetal.Add(movimiento);
+
+                    // ACTUALIZAR INVENTARIO
+                    inventario.TotalEntradasKg += dto.CantidadKg;
+
+                    inventario.StockActualKg =
+                        inventario.TotalEntradasKg -
+                        inventario.TotalSalidasKg;
+
+                    inventario.Estado = inventario.StockActualKg >= 200
+                        ? "OPTIMO"
+                        : inventario.StockActualKg > 0
+                            ? "CRITICO"
+                            : "SIN STOCK";
+
+                    // GUARDAR
+                    await _context.SaveChangesAsync();
+
+                    await transaction.CommitAsync();
+
+                    // RESPUESTA
+                    return new MovimientoRetalRespuestaDto
+                    {
+                        Id = movimiento.Id,
+
+                        NumeroOrden = movimiento.NumeroOrden,
+                        Proceso = movimiento.Proceso,
+                        Referencia = movimiento.Referencia,
+
+                        Tipo = movimiento.Tipo,
+                        Origen = movimiento.Origen,
+                        Densidad = movimiento.Densidad,
+
+                        ColorCodigo = movimiento.ColorCodigo,
+                        ColorNombre = movimiento.ColorNombre,
+
+                        Impreso = movimiento.Impreso,
+
+                        Ancho = movimiento.Ancho,
+                        Largo = movimiento.Largo,
+                        Calibre = movimiento.Calibre,
+
+                        Sufijo = movimiento.Sufijo,
+                        SufijoNombre = movimiento.SufijoNombre,
+
+                        SufijoReconocido = movimiento.SufijoReconocido,
+                        EsPosconsumo = movimiento.EsPosconsumo,
+                        EsBiodegradable = movimiento.EsBiodegradable,
+                        EsCompostable = movimiento.EsCompostable,
+
+                        CantidadKg = movimiento.CantidadKg,
+                        NombreOperario = movimiento.NombreOperario,
+                        Turno = movimiento.Turno,
+
+                        FechaRegistro = movimiento.FechaRegistro,
+                        UsuarioRegistro = movimiento.UsuarioRegistro
+                    };
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            });
+        }
+
     }
 }

@@ -31,6 +31,13 @@ export const PRODUCCION_ROUTES: Routes = [
     },
 
     {
+        path: 'control-retal/registrar-movimientos-manual',
+        loadComponent: () =>
+            import('./control-retal/registrar-movimiento-manual/registrar-movimiento-manual')
+                .then(c => c.RegistrarMovimientoManual)
+    },
+
+    {
         path: 'control-retal/inventario-retal/listar-inventario',
         loadComponent: () =>
             import('./control-retal/inventario-retal/listar-inventario/listar-inventario')

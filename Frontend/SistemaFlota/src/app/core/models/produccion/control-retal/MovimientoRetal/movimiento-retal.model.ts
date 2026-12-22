@@ -87,3 +87,14 @@ export interface MovimientoRetalPaginado {
     tienePaginaAnterior: boolean;
     tienePaginaSiguiente: boolean;
 }
+
+export interface RegistrarMovimientoManualRetal {
+    tipo: string;
+    material: string;
+    densidad: string;
+    color: string;
+    cantidadKg: number;
+    nombreOperario: string;
+    turno: string;
+}
+

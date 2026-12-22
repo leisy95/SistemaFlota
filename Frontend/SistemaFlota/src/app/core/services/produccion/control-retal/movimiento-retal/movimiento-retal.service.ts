@@ -9,6 +9,7 @@ import {
     ConsultarMovimientosRetal,
     MovimientoRetalPaginado,
     MovimientoRetalRespuesta,
+    RegistrarMovimientoManualRetal,
     RegistrarMovimientoRetal
 } from '../../../../models/produccion/control-retal/MovimientoRetal/movimiento-retal.model';
 
@@ -125,6 +126,17 @@ export class MovimientoRetalService {
                 params,
                 responseType: 'blob'
             }
+        );
+    }
+
+    // Registrar movimiento manual de retal (Otros procesos)
+    registrarMovimientoManual(
+        dto: RegistrarMovimientoManualRetal
+    ): Observable<MovimientoRetalRespuesta> {
+
+        return this.http.post<MovimientoRetalRespuesta>(
+            `${this.apiUrl}/manual`,
+            dto
         );
     }
 }

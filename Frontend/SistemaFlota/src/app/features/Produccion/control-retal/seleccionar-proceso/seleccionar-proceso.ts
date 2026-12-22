@@ -1,7 +1,8 @@
-
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { RegistrarMovimientoManual } from '../registrar-movimiento-manual/registrar-movimiento-manual';
 
 interface Proceso {
   nombre: string;
@@ -13,7 +14,10 @@ interface Proceso {
 @Component({
   selector: 'app-seleccionar-proceso',
   standalone: true,
-  imports: [CommonModule],
+  imports: [
+    CommonModule,
+    MatDialogModule
+  ],
   templateUrl: './seleccionar-proceso.html',
   styleUrl: './seleccionar-proceso.scss'
 })
@@ -58,9 +62,30 @@ export class SeleccionarProceso {
     }
   ];
 
-  constructor(private router: Router) { }
+  constructor(
+    private router: Router,
+    private dialog: MatDialog
+
+  ) { }
 
   seleccionarProceso(proceso: Proceso): void {
+
+    // OTROS PROCESOS: abrir formulario independiente
+    if (proceso.nombre === 'Otros procesos') {
+
+      this.dialog.open(RegistrarMovimientoManual, {
+        width: '850px',
+        maxWidth: '95vw',
+        maxHeight: '92vh',
+        autoFocus: false,
+        disableClose: true,
+        panelClass: 'dialog-registro-retal'
+      });
+
+      return;
+    }
+
+    // LOS DEMÁS PROCESOS: conservar navegación actual
     this.router.navigate(
       ['/produccion/control-retal/registrar-movimientos'],
       {
