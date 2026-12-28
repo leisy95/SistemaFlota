@@ -13,7 +13,7 @@ namespace SistemaFlota.Services.Referencias
         private static readonly Regex Patron = new(
             @"^(?<tipo>[1-5])(?<origen>[RV])(?<dens>[0A])(?<color>[A-Z0-9]{2}(?:/[A-Z0-9]{2})?)(?<imp>[0-9])" +
             @"(?<ancho>\d{1,3}(?:\.\d{1,2})?)\*(?<largo>\d{1,3}(?:\.\d{1,2})?)\*(?<cal>\d{1,2}\.\d{1,2})" +
-            @"(?<suf>[A-Z]{0,3})$",
+            @"(?<suf>[A-Z0-9]{0,3})$",
             RegexOptions.Compiled | RegexOptions.CultureInvariant,
             TimeSpan.FromMilliseconds(100));
 
@@ -54,13 +54,27 @@ namespace SistemaFlota.Services.Referencias
                 advertencias.Add($"El carácter 6 es {marcaImpreso}; se esperaba 0 o 9.");
 
             var sufijo = m.Groups["suf"].Value;
+
             string? sufijoNombre = null;
             var sufijoReconocido = false;
+
             if (sufijo.Length > 0)
             {
-                sufijoReconocido = CatalogoReferencias.Sufijos.TryGetValue(sufijo, out sufijoNombre);
-                if (!sufijoReconocido)
-                    advertencias.Add($"El sufijo {sufijo} no está en el catálogo.");
+                // Los códigos de fuelles y solapas son configuraciones,
+                // no sufijos comerciales.
+                if (Regex.IsMatch(sufijo, @"^(FL|FF|FS|SL)\d+$"))
+                {
+                    sufijoReconocido = true;
+                    sufijoNombre = "Configuración de fuelle o solapa";
+                }
+                else
+                {
+                    sufijoReconocido = CatalogoReferencias.Sufijos.TryGetValue(
+                        sufijo, out sufijoNombre);
+
+                    if (!sufijoReconocido)
+                        advertencias.Add($"El sufijo {sufijo} no está en el catálogo.");
+                }
             }
 
             return new ReferenciaDecodificada
