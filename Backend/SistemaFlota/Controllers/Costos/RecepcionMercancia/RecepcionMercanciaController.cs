@@ -192,6 +192,31 @@ namespace SistemaFlota.Controllers.Costos.RecepcionMercancia
             });
         }
 
+        // Confirmar parcialmente y cerrar orden de compra
+        [HttpPut("{id:int}/confirmar-parcialmente")]
+        [Permiso("recepcion-mercancia", "editar")]
+        public async Task<IActionResult> ConfirmarParcialmente(
+            int id,
+            [FromBody] ConfirmarParcialmenteDto dto)
+        {
+            try
+            {
+                await _service.ConfirmarParcialmenteAsync(id, dto.Motivo);
+
+                return Ok(new
+                {
+                    mensaje = "Recepción confirmada parcialmente y orden cerrada correctamente."
+                });
+            }
+            catch (Exception ex)
+            {
+                return Conflict(new
+                {
+                    mensaje = ex.Message
+                });
+            }
+        }
+
         // Actualizar Recepcion
         [HttpPut("{id:int}")]
         [Permiso("recepcion-mercancia", "editar")]

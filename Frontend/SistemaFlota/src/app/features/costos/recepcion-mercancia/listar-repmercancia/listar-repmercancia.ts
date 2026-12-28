@@ -53,6 +53,7 @@ export class ListarRepmercancia {
       'Parcial',
       'Recepcionada',
       'Confirmada',
+      'Confirmada parcialmente',
       'Anulada'
     ];
 
@@ -89,7 +90,22 @@ export class ListarRepmercancia {
       this.pageSize
     ).subscribe({
       next: (resp) => {
-        this.ordenes = resp.items;
+        const resultados = resp.items ?? [];
+
+        this.ordenes = resultados.filter(orden => {
+          const estadoOrden = orden.estado?.trim().toLowerCase();
+
+          if (
+            estadoOrden === 'confirmada parcialmente' &&
+            !this.estado &&
+            !this.buscar.trim()
+          ) {
+            return false;
+          }
+
+          return true;
+        });
+
         this.total = resp.total;
       },
       error: () => {
@@ -249,6 +265,14 @@ export class ListarRepmercancia {
       return;
     }
 
+    if (estado === 'confirmada parcialmente') {
+      this.toastr.info(
+        'Esta orden fue cerrada con una confirmación parcial.',
+        'Recepción'
+      );
+      return;
+    }
+
     const dialogRef = this.dialog.open(IniciarRepmercancia, {
       width: '1200px',
       maxWidth: '95vw',
@@ -314,6 +338,7 @@ export class ListarRepmercancia {
       case 'parcial': return 'estado-parcial';
       case 'recepcionada': return 'estado-recepcionada';
       case 'confirmada': return 'estado-confirmada';
+      case 'confirmada parcialmente': return 'estado-confirmada';
       case 'anulada': return 'estado-anulada';
       default: return 'estado-default';
     }
@@ -325,6 +350,7 @@ export class ListarRepmercancia {
       case 'parcial': return 'fa-truck-ramp-box';
       case 'recepcionada': return 'fa-circle-check';
       case 'confirmada': return 'fa-circle-check';
+      case 'confirmada parcialmente': return 'fa-lock';
       case 'anulada': return 'fa-ban';
       default: return 'fa-circle-info';
     }
@@ -349,6 +375,10 @@ export class ListarRepmercancia {
   }
 
   puedeAccionar(orden: OrdenCompra): boolean {
-    return orden.estado?.toLowerCase() !== 'confirmada';
+    const estado = orden.estado?.trim().toLowerCase();
+
+    return estado !== 'confirmada' &&
+      estado !== 'confirmada parcialmente' &&
+      estado !== 'anulada';
   }
 }

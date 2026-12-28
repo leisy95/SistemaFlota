@@ -270,6 +270,14 @@
 
         </button>
 
+        <button *ngIf="hayEntregasPendientes" class="btn-cerrar-parcial" (click)="confirmarParcialmente()"
+            [disabled]="confirmando">
+
+            <i class="fa-solid fa-lock"></i>
+
+            Confirmar parcialmente y cerrar orden
+        </button>
+
         <span class="recepcion-confirmada" *ngIf="!hayEntregasPendientes">
 
             <i class="fa-solid fa-circle-check"></i>

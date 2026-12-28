@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
+import { ConfirmarParcialmente } from '../../../models/costos/recepcion-mercancia/confirmar-parcialmente.model';
 
 
 @Injectable({
@@ -64,6 +65,17 @@ export class RecepcionMercanciaService {
         return this.http.put(
             `${this.apiUrl}/${id}/confirmar`,
             {}
+        );
+    }
+
+    // Confirmar parcialmente y cerrar orden de compra
+    confirmarParcialmente(
+        id: number,
+        data: ConfirmarParcialmente
+    ): Observable<any> {
+        return this.http.put(
+            `${this.apiUrl}/${id}/confirmar-parcialmente`,
+            data
         );
     }
 }

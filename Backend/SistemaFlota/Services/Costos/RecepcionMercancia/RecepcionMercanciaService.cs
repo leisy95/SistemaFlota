@@ -664,6 +664,97 @@ namespace SistemaFlota.Services.Costos.RecepcionMercancia
                 recepcion.Id);
         }
 
+        // CONFIRMAR PARCIALMENTE Y CERRAR ORDEN
+        public async Task ConfirmarParcialmenteAsync(int id, string motivo)
+        {
+            if (string.IsNullOrWhiteSpace(motivo))
+                throw new InvalidOperationException(
+                    "Debe ingresar el motivo del cierre parcial.");
+
+            var usuarioId = _currentUser.IdUsuario;
+
+            if (usuarioId == null)
+                throw new UnauthorizedAccessException(
+                    "No se pudo identificar al usuario autenticado.");
+
+            var recepcion = await _context.RecepcionesMercancias
+                .Include(r => r.OrdenCompra)
+                    .ThenInclude(o => o.Detalles)
+                .Include(r => r.Detalles)
+                    .ThenInclude(d => d.OrdenCompraDetalle)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recepcion == null)
+                throw new Exception("La recepción no existe.");
+
+            var orden = recepcion.OrdenCompra;
+
+            if (orden == null)
+                throw new Exception("La orden de compra no existe.");
+
+            if (string.Equals(orden.Estado, "Anulada",
+                StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(orden.Estado, "Confirmada",
+                StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(orden.Estado, "Confirmada parcialmente",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    $"No se puede cerrar parcialmente una orden en estado '{orden.Estado}'.");
+            }
+
+            if (!recepcion.Detalles.Any())
+                throw new InvalidOperationException(
+                    "No existen materiales recibidos para cerrar la orden.");
+
+            // Verificar que realmente falten cantidades por recibir.
+            var ordenCompleta = orden.Detalles.All(d =>
+            {
+                var recibidos = recepcion.Detalles
+                    .Where(x => x.OrdenCompraDetalleId == d.Id)
+                    .ToList();
+
+                if (ObtenerUnidad(d.UnidadMedida) == "KG")
+                {
+                    return recibidos.Sum(x => x.CantidadRecibida) >= d.CantidadKg &&
+                           recibidos.Sum(x => x.BultosRecibidos) >= d.Bultos;
+                }
+
+                return recibidos.Sum(x => x.UnidadesRecibidas) >= d.CantidadUnidades;
+            });
+
+            if (ordenCompleta)
+                throw new InvalidOperationException(
+                    "La orden está completa. Debe utilizar la confirmación normal.");
+
+            // Ingresar únicamente los lotes que todavía no han sido procesados.
+            var detallesPendientes = recepcion.Detalles
+                .Where(d => !d.ProcesadoInventario)
+                .ToList();
+
+            if (detallesPendientes.Any())
+                await _inventarioService.ProcesarRecepcionAsync(id);
+
+            // Cerrar definitivamente la orden.
+            orden.Estado = "Confirmada parcialmente";
+            orden.MotivoCierreParcial = motivo.Trim();
+            orden.FechaCierreParcial = DateTime.Now;
+            orden.UsuarioCierreParcialId = usuarioId.Value;
+
+            recepcion.FechaConfirmacion = DateTime.Now;
+            recepcion.UsuarioConfirmacionId = usuarioId.Value;
+
+            await _context.SaveChangesAsync();
+
+            await AuditarAsync(
+                "Confirmar parcialmente",
+                "RecepcionMercancia",
+                $"Se confirmó parcialmente y se cerró la orden de compra " +
+                $"{orden.Numero}. Motivo: {motivo.Trim()}. " +
+                $"Lotes ingresados al inventario: {detallesPendientes.Count}.",
+                recepcion.Id);
+        }
+
         public async Task<bool> ActualizarAsync(
             int id,
             ActualizarRecepcionMercanciaDto dto)

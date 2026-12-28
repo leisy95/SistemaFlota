@@ -203,6 +203,97 @@ export class DetalleRepmercancia implements OnInit {
 
   }
 
+  // CONFIRMAR PARCIALMENTE Y CERRAR ORDEN
+  confirmarParcialmente(): void {
+
+    if (this.confirmando || !this.hayEntregasPendientes) {
+      return;
+    }
+
+    const motivoIngresado = window.prompt(
+      'Ingrese el motivo por el cual se cerrará la orden con recepción parcial:'
+    );
+
+    if (motivoIngresado === null) {
+      return;
+    }
+
+    const motivo = motivoIngresado.trim();
+
+    if (!motivo) {
+      this.toastr.warning(
+        'Debe ingresar un motivo para cerrar la orden parcialmente.',
+        'Motivo obligatorio'
+      );
+      return;
+    }
+
+    const dialogRef = this.dialog.open(DialogConfirmacion, {
+
+      width: '450px',
+
+      maxWidth: '90vw',
+
+      disableClose: true,
+
+      data: {
+
+        titulo: '¿Confirmar parcialmente y cerrar orden?',
+
+        mensaje: 'Se ingresarán al inventario únicamente las entregas pendientes. La orden quedará cerrada definitivamente y no permitirá registrar nuevas entregas.',
+
+        textoConfirmar: 'Sí, cerrar orden',
+
+        textoCancelar: 'Cancelar',
+
+        tipo: 'warning'
+
+      }
+
+    });
+
+    dialogRef.afterClosed().subscribe(confirmada => {
+
+      if (!confirmada) {
+        return;
+      }
+
+      this.confirmando = true;
+
+      this.recepcionService.confirmarParcialmente(
+        this.recepcion.id,
+        { motivo: motivo }
+      ).subscribe({
+
+        next: () => {
+
+          this.toastr.success(
+            'La recepción fue ingresada al inventario y la orden quedó cerrada parcialmente.',
+            'Recepción'
+          );
+
+          this.dialogRef.close(true);
+
+        },
+
+        error: error => {
+
+          this.confirmando = false;
+
+          this.toastr.error(
+            error.error?.mensaje ??
+            'No fue posible cerrar parcialmente la orden.',
+            'Recepción'
+          );
+
+        }
+
+      });
+
+    });
+
+  }
+
   cerrar(): void {
 
     if (this.confirmando) {

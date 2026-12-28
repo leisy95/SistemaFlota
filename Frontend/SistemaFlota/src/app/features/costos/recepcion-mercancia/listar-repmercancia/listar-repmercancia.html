@@ -72,57 +72,84 @@
 
             <div class="orden-acciones">
 
-                <button *ngIf="ordenSeleccionada.estado?.trim()?.toLowerCase() === 'confirmada'" type="button"
-                    class="btn btn-ver" (click)="verPdfRecepcion(ordenSeleccionada)">
-                    <i class="fa-solid fa-file-pdf"></i>
-                    Ver PDF
-                </button>
-
-                <button *ngIf="ordenSeleccionada.estado?.trim()?.toLowerCase() === 'confirmada'" type="button"
-                    class="btn btn-pdf" (click)="reimprimirTodasLasEtiquetas(ordenSeleccionada)">
-                    <i class="fa-solid fa-print"></i>
-                    Reimprimir todas las etiquetas
-                </button>
-
+                <!-- CONFIRMADA O CONFIRMADA PARCIALMENTE -->
                 <ng-container *ngIf="
-                    ordenSeleccionada.estado?.trim()?.toLowerCase() === 'parcial' ||
-                    ordenSeleccionada.estado?.trim()?.toLowerCase() === 'recepcionada';
-                    else accionNormal
-                ">
-                    <button class="btn btn-ver" (click)="verPdfRecepcion(ordenSeleccionada)">
+                        ordenSeleccionada.estado?.trim()?.toLowerCase() === 'confirmada' ||
+                        ordenSeleccionada.estado?.trim()?.toLowerCase() === 'confirmada parcialmente';
+                        else recepcionEnProceso
+                    ">
+
+                    <button type="button" class="btn btn-ver" (click)="verPdfRecepcion(ordenSeleccionada)">
                         <i class="fa-solid fa-file-pdf"></i>
-                        Ver recepción
+                        Ver PDF
                     </button>
 
-                    <button class="btn btn-pdf" (click)="generarEtiquetas(ordenSeleccionada)">
-                        <i class="fa-solid fa-qrcode"></i>
-                        Generar etiquetas
+                    <button type="button" class="btn btn-pdf" (click)="reimprimirTodasLasEtiquetas(ordenSeleccionada)">
+                        <i class="fa-solid fa-print"></i>
+                        Reimprimir todas las etiquetas
                     </button>
 
-                    <ng-container
-                        *ngIf="ordenSeleccionada.estado?.trim()?.toLowerCase() === 'parcial'; else recepcionada">
-                        <button class="btn btn-agregar" [disabled]="!puedeAccionar(ordenSeleccionada)"
-                            (click)="iniciarRecepcion()">
-                            <i class="fa-solid fa-truck-ramp-box"></i>
-                            Continuar Recepción
-                        </button>
+                    <!-- INDICADOR DE CIERRE PARCIAL -->
+                    <button *ngIf="
+                            ordenSeleccionada.estado?.trim()?.toLowerCase() === 'confirmada parcialmente'
+                        " type="button" class="btn btn-confirmar" disabled>
+                        <i class="fa-solid fa-lock"></i>
+                        Confirmada parcialmente
+                    </button>
 
-                        <button class="btn btn-confirmar" [disabled]="!puedeAccionar(ordenSeleccionada)"
-                            (click)="verRecepcion(ordenSeleccionada)">
-                            <i class="fa-solid fa-clipboard-check"></i>
-                            Revisar entrega
-                        </button>
-                    </ng-container>
-
-                    <ng-template #recepcionada>
-                        <button class="btn btn-agregar" [disabled]="!puedeAccionar(ordenSeleccionada)"
-                            (click)="verRecepcion(ordenSeleccionada)">
-                            <i class="fa-solid fa-clipboard-check"></i>
-                            Revisar y Confirmar Recepción
-                        </button>
-                    </ng-template>
                 </ng-container>
 
+                <!-- RECEPCIONES EN PROCESO -->
+                <ng-template #recepcionEnProceso>
+
+                    <ng-container *ngIf="
+                            ordenSeleccionada.estado?.trim()?.toLowerCase() === 'parcial' ||
+                            ordenSeleccionada.estado?.trim()?.toLowerCase() === 'recepcionada';
+                            else accionNormal
+                        ">
+
+                        <button class="btn btn-ver" (click)="verPdfRecepcion(ordenSeleccionada)">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            Ver recepción
+                        </button>
+
+                        <button class="btn btn-pdf" (click)="generarEtiquetas(ordenSeleccionada)">
+                            <i class="fa-solid fa-qrcode"></i>
+                            Generar etiquetas
+                        </button>
+
+                        <ng-container *ngIf="
+                                ordenSeleccionada.estado?.trim()?.toLowerCase() === 'parcial';
+                                else recepcionada
+                            ">
+
+                            <button class="btn btn-agregar" [disabled]="!puedeAccionar(ordenSeleccionada)"
+                                (click)="iniciarRecepcion()">
+                                <i class="fa-solid fa-truck-ramp-box"></i>
+                                Continuar Recepción
+                            </button>
+
+                            <button class="btn btn-confirmar" [disabled]="!puedeAccionar(ordenSeleccionada)"
+                                (click)="verRecepcion(ordenSeleccionada)">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                                Revisar entrega
+                            </button>
+
+                        </ng-container>
+
+                        <ng-template #recepcionada>
+                            <button class="btn btn-agregar" [disabled]="!puedeAccionar(ordenSeleccionada)"
+                                (click)="verRecepcion(ordenSeleccionada)">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                                Revisar y Confirmar Recepción
+                            </button>
+                        </ng-template>
+
+                    </ng-container>
+
+                </ng-template>
+
+                <!-- ACCIÓN NORMAL -->
                 <ng-template #accionNormal>
                     <button class="btn btn-agregar" [disabled]="!puedeAccionar(ordenSeleccionada)"
                         (click)="iniciarRecepcion()">
@@ -130,6 +157,7 @@
                         {{ getTextoBoton(ordenSeleccionada) }}
                     </button>
                 </ng-template>
+
             </div>
         </div>
 
@@ -151,6 +179,7 @@
                 'orden-parcial': orden.estado === 'Parcial',
                 'orden-recepcionada': orden.estado === 'Recepcionada',
                 'orden-confirmada': orden.estado === 'Confirmada',
+                'orden-confirmada-parcial': orden.estado.trim().toLowerCase() === 'confirmada parcialmente',
                 'orden-anulada': orden.estado === 'Anulada'
             }" *ngFor="let orden of ordenes" (click)="abrirOrden(orden)">
 

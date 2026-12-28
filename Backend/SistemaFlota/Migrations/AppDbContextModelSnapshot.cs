@@ -2399,6 +2399,9 @@ namespace SistemaFlota.Migrations
                     b.Property<DateTime?>("FechaActualizacion")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("FechaCierreParcial")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime(6)");
 
@@ -2417,6 +2420,9 @@ namespace SistemaFlota.Migrations
 
                     b.Property<string>("LugarEntrega")
                         .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("MotivoCierreParcial")
                         .HasColumnType("longtext");
 
                     b.Property<string>("Numero")
@@ -2457,6 +2463,9 @@ namespace SistemaFlota.Migrations
                     b.Property<int?>("UsuarioActualizacionId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("UsuarioCierreParcialId")
+                        .HasColumnType("int");
+
                     b.Property<int>("UsuarioCreacionId")
                         .HasColumnType("int");
 
@@ -2471,6 +2480,8 @@ namespace SistemaFlota.Migrations
                     b.HasIndex("ProveedorId");
 
                     b.HasIndex("UsuarioActualizacionId");
+
+                    b.HasIndex("UsuarioCierreParcialId");
 
                     b.HasIndex("UsuarioCreacionId");
 
@@ -4950,6 +4961,10 @@ namespace SistemaFlota.Migrations
                         .HasForeignKey("UsuarioActualizacionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SistemaFlota.Usuario", "UsuarioCierreParcial")
+                        .WithMany()
+                        .HasForeignKey("UsuarioCierreParcialId");
+
                     b.HasOne("SistemaFlota.Usuario", "UsuarioCreacion")
                         .WithMany()
                         .HasForeignKey("UsuarioCreacionId")
@@ -4964,6 +4979,8 @@ namespace SistemaFlota.Migrations
                     b.Navigation("Proveedor");
 
                     b.Navigation("UsuarioActualizacion");
+
+                    b.Navigation("UsuarioCierreParcial");
 
                     b.Navigation("UsuarioCreacion");
                 });

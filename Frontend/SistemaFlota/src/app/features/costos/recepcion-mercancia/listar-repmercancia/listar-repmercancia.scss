@@ -461,7 +461,9 @@
     }
 }
 
-.orden-confirmada {
+// ORDEN CONFIRMADA Y CONFIRMADA PARCIALMENTE
+.orden-confirmada,
+.orden-confirmada-parcial {
     border: 2px solid #22c55e;
     background: #f0fdf4;
 

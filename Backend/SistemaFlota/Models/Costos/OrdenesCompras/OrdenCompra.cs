@@ -67,6 +67,16 @@ namespace SistemaFlota.Models.Costos.OrdenesCompras
         public DateTime? FechaEnvioCorreo { get; set; }
         public int? UsuarioEnvioCorreoId { get; set; }
 
+        // Cierre por recepción parcial
+        public string? MotivoCierreParcial { get; set; }
+
+        public DateTime? FechaCierreParcial { get; set; }
+
+        public int? UsuarioCierreParcialId { get; set; }
+
+        [ForeignKey(nameof(UsuarioCierreParcialId))]
+        public virtual Usuario? UsuarioCierreParcial { get; set; }
+
         public virtual ICollection<OrdenCompraDetalle> Detalles { get; set; }
             = new List<OrdenCompraDetalle>();
 

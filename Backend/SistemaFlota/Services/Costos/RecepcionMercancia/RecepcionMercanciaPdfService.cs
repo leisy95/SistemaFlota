@@ -26,6 +26,8 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
             .AsNoTracking()
             .Include(r => r.OrdenCompra)
                 .ThenInclude(o => o.Proveedor)
+            .Include(r => r.OrdenCompra)
+                .ThenInclude(o => o.UsuarioCierreParcial)
             .Include(r => r.Detalles)
                 .ThenInclude(d => d.OrdenCompraDetalle)
                     .ThenInclude(od => od.Material)
@@ -586,33 +588,67 @@ public class RecepcionMercanciaPdfService : IRecepcionMercanciaPdfService
                         });
                     });
 
-                    // CONFIRMACIÓN
+                    // CONFIRMACIÓN Y CIERRE
                     contenido.Item()
                         .LineHorizontal(1)
                         .LineColor(PdfColors.GrisClaro);
 
                     contenido.Item()
-                        .Text("CONFIRMACIÓN DE LA RECEPCIÓN")
+                        .Text("CONFIRMACIÓN Y CIERRE DE LA RECEPCIÓN")
                         .Bold()
                         .FontSize(9)
                         .FontColor(PdfColors.AzulOscuro);
 
                     contenido.Item().Column(c =>
                     {
-                        bool confirmada = recepcion.FechaConfirmacion.HasValue;
-
                         c.Spacing(5);
 
-                        c.Item().Text(
-                            $"Estado: {(confirmada ? "Confirmada" : "Pendiente")}");
+                        bool cierreParcial = string.Equals(
+                            recepcion.OrdenCompra?.Estado,
+                            "Confirmada parcialmente",
+                            StringComparison.OrdinalIgnoreCase);
 
-                        c.Item().Text(
-                            $"Usuario: {recepcion.UsuarioConfirmacion?.Username ?? "---"}");
+                        if (cierreParcial)
+                        {
+                            c.Item().Text("Estado: Confirmada parcialmente")
+                                .Bold()
+                                .FontColor(PdfColors.VerdePrincipal);
 
-                        c.Item().Text(
-                            $"Fecha: {(recepcion.FechaConfirmacion.HasValue
-                                ? recepcion.FechaConfirmacion.Value.ToString("dd/MM/yyyy HH:mm")
-                                : "---")}");
+                            c.Item().Text(
+                                $"Usuario del cierre: {recepcion.OrdenCompra?.UsuarioCierreParcial?.Username ?? "---"}");
+
+                            c.Item().Text(
+                                $"Fecha del cierre: {(recepcion.OrdenCompra?.FechaCierreParcial.HasValue == true
+                                    ? recepcion.OrdenCompra.FechaCierreParcial.Value.ToString("dd/MM/yyyy HH:mm")
+                                    : "---")}");
+
+                            c.Item().Text("Motivo del cierre parcial:")
+                                .Bold();
+
+                            c.Item()
+                                .Background(PdfColors.GrisClaro)
+                                .CornerRadius(5)
+                                .Padding(8)
+                                .Text(
+                                    recepcion.OrdenCompra?.MotivoCierreParcial
+                                    ?? "Sin motivo registrado.")
+                                .FontSize(8);
+                        }
+                        else
+                        {
+                            bool confirmada = recepcion.FechaConfirmacion.HasValue;
+
+                            c.Item().Text(
+                                $"Estado: {(confirmada ? "Confirmada" : "Pendiente")}");
+
+                            c.Item().Text(
+                                $"Usuario: {recepcion.UsuarioConfirmacion?.Username ?? "---"}");
+
+                            c.Item().Text(
+                                $"Fecha: {(recepcion.FechaConfirmacion.HasValue
+                                    ? recepcion.FechaConfirmacion.Value.ToString("dd/MM/yyyy HH:mm")
+                                    : "---")}");
+                        }
                     });
                 });
             });
