@@ -64,8 +64,8 @@
                         <td>{{ item.numeroAjuste }}</td>
 
                         <td>
-                            <span class="badge" [class.entrada]="item.tipo?.trim() === 'Entrada'"
-                                [class.salida]="item.tipo?.trim() === 'Salida'">
+                            <span class="badge" [class.entrada]="item.tipo.trim() === 'Entrada'"
+                                [class.salida]="item.tipo.trim() === 'Salida'">
                                 {{ item.tipo }}
                             </span>
                         </td>
