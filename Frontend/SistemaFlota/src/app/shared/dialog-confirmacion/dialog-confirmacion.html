@@ -8,6 +8,13 @@
     <div class="contenido">
         <h2>{{ data.titulo }}</h2>
         <p>{{ data.mensaje }}</p>
+
+        <!-- Solo aparece cuando se solicita capturar texto -->
+        <div class="fg" *ngIf="data.label">
+            <label>{{ data.label }}</label>
+
+            <input type="text" [(ngModel)]="valor" [placeholder]="data.placeholder || ''" autofocus>
+        </div>
     </div>
 
     <div class="acciones">
@@ -16,7 +23,9 @@
             {{ data.textoCancelar || 'Cancelar' }}
         </button>
 
-        <button class="btn-confirmar" [class.danger]="data.tipo === 'danger'" (click)="confirmar()">
+        <button class="btn-confirmar" [class.danger]="data.tipo === 'danger'" [disabled]="data.label && !valor.trim()"
+            (click)="confirmar()">
+
             <i class="fa-solid fa-check"></i>
             {{ data.textoConfirmar || 'Confirmar' }}
         </button>

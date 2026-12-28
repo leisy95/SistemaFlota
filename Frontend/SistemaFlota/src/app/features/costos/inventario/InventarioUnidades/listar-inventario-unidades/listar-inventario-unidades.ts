@@ -10,6 +10,8 @@ import { InventarioUnidadesService } from '../../../../../core/services/costos/i
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { RegistrarSalidaUnidad } from '../registrar-salida-unidad/registrar-salida-unidad';
 import { MovimientoInventarioUnidad } from '../movimiento-inventario-unidad/movimiento-inventario-unidad';
+import { HistorialInventarioUnidades } from '../historial-inventario-unidades/historial-inventario-unidades';
+import { AjusteInventarioUnidades } from '../ajuste-inventario-unidades/ajuste-inventario-unidades';
 
 @Component({
   selector: 'app-listar-inventario-unidades',
@@ -225,6 +227,41 @@ export class ListarInventarioUnidades implements OnInit, OnDestroy {
 
     this.inventarioService.obtenerProveedores().subscribe({
       next: resp => this.proveedores = resp
+    });
+
+  }
+
+  // Editar inventario
+  editar(material: InventarioUnidades): void {
+
+    const dialogRef = this.dialog.open(AjusteInventarioUnidades, {
+      width: '650px',
+      maxWidth: '95vw',
+      maxHeight: '95vh',
+      disableClose: true,
+      panelClass: 'ajuste-dialog',
+      data: material.id
+    });
+
+    dialogRef.afterClosed().subscribe(resultado => {
+
+      if (resultado === true) {
+        this.cargarInventario();
+      }
+
+    });
+
+  }
+
+  // Consultar movimientos
+  historial(material: InventarioUnidades): void {
+
+    this.dialog.open(HistorialInventarioUnidades, {
+      width: '1100px',
+      maxWidth: '95vw',
+      maxHeight: '95vh',
+      disableClose: true,
+      data: material.id
     });
 
   }

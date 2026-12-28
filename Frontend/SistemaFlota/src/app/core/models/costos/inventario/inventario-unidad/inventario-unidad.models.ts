@@ -66,3 +66,35 @@ export interface ResultadoMovimientosInventarioUnidad {
     pageSize: number;
     totalPaginas: number;
 }
+
+// Para ajuste
+export interface AjusteInventarioUnidad {
+    id: number;
+    numeroAjuste: string;
+    fecha: string;
+    material: string;
+    color: string;
+    tipo: string;
+    cantidad: number;
+    stockAnterior: number;
+    stockNuevo: number;
+    motivo: string;
+    observaciones?: string;
+    usuario?: string;
+}
+
+export interface CrearAjusteInventarioUnidad {
+    inventarioUnidadId: number;
+    tipo: string;
+    cantidad: number;
+    motivo: string;
+    observaciones?: string;
+}
+
+export interface InventarioUnidadAjuste {
+    inventarioUnidadId: number;
+    material: string;
+    color: string;
+    stockActual: number;
+    costoPromedio: number;
+}

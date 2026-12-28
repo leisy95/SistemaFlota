@@ -45,6 +45,44 @@
     line-height: 1.6;
 }
 
+/* CAMPO DE TEXTO */
+.fg {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 20px;
+    text-align: left;
+}
+
+.fg label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.fg input {
+    width: 100%;
+    height: 44px;
+    box-sizing: border-box;
+    padding: 0 13px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: #1f2937;
+    font-size: 14px;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.fg input::placeholder {
+    color: #9ca3af;
+}
+
+.fg input:focus {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, .12);
+}
+
 .acciones {
     display: flex;
     justify-content: flex-end;
@@ -77,12 +115,17 @@
     color: white;
 }
 
-.btn-confirmar:hover {
+.btn-confirmar:hover:not(:disabled) {
     filter: brightness(.95);
 }
 
 .btn-confirmar.danger {
     background: #dc2626;
+}
+
+.btn-confirmar:disabled {
+    opacity: .5;
+    cursor: not-allowed;
 }
 
 @media (max-width: 500px) {

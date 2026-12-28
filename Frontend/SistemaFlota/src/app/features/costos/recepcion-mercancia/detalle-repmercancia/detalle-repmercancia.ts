@@ -210,51 +210,36 @@ export class DetalleRepmercancia implements OnInit {
       return;
     }
 
-    const motivoIngresado = window.prompt(
-      'Ingrese el motivo por el cual se cerrará la orden con recepción parcial:'
-    );
-
-    if (motivoIngresado === null) {
-      return;
-    }
-
-    const motivo = motivoIngresado.trim();
-
-    if (!motivo) {
-      this.toastr.warning(
-        'Debe ingresar un motivo para cerrar la orden parcialmente.',
-        'Motivo obligatorio'
-      );
-      return;
-    }
-
     const dialogRef = this.dialog.open(DialogConfirmacion, {
-
       width: '450px',
-
       maxWidth: '90vw',
-
       disableClose: true,
 
       data: {
-
         titulo: '¿Confirmar parcialmente y cerrar orden?',
-
         mensaje: 'Se ingresarán al inventario únicamente las entregas pendientes. La orden quedará cerrada definitivamente y no permitirá registrar nuevas entregas.',
-
+        label: 'Motivo del cierre parcial',
+        placeholder: 'Escriba el motivo del cierre...',
         textoConfirmar: 'Sí, cerrar orden',
-
         textoCancelar: 'Cancelar',
-
         tipo: 'warning'
-
       }
-
     });
 
-    dialogRef.afterClosed().subscribe(confirmada => {
+    dialogRef.afterClosed().subscribe(resultado => {
 
-      if (!confirmada) {
+      // Si cancela, no continúa.
+      if (resultado === false || resultado === null || resultado === undefined) {
+        return;
+      }
+
+      const motivo = String(resultado).trim();
+
+      if (!motivo) {
+        this.toastr.warning(
+          'Debe ingresar un motivo para cerrar la orden parcialmente.',
+          'Motivo obligatorio'
+        );
         return;
       }
 
@@ -262,22 +247,19 @@ export class DetalleRepmercancia implements OnInit {
 
       this.recepcionService.confirmarParcialmente(
         this.recepcion.id,
-        { motivo: motivo }
+        { motivo }
       ).subscribe({
 
         next: () => {
-
           this.toastr.success(
             'La recepción fue ingresada al inventario y la orden quedó cerrada parcialmente.',
             'Recepción'
           );
 
           this.dialogRef.close(true);
-
         },
 
         error: error => {
-
           this.confirmando = false;
 
           this.toastr.error(
@@ -285,7 +267,6 @@ export class DetalleRepmercancia implements OnInit {
             'No fue posible cerrar parcialmente la orden.',
             'Recepción'
           );
-
         }
 
       });

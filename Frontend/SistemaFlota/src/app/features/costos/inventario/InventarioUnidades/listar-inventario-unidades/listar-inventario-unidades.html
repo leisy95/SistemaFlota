@@ -192,6 +192,7 @@
                         </th>
 
                         <th>Última actualización</th>
+                        <th class="text-center">Acciones</th>
                     </tr>
                 </thead>
 
@@ -229,6 +230,20 @@
 
                         <td>
                             {{ material.fechaActualizacion | date:'dd/MM/yyyy HH:mm' }}
+                        </td>
+
+                        <td class="acciones">
+
+                            <button *ngIf="permisos.puedeEditar('inventario')" class="btn-editar" title="Editar"
+                                (click)="editar(material)">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+
+                            <button *ngIf="permisos.puedeVer('inventario')" class="btn-icon warning" title="Movimientos"
+                                (click)="historial(material)">
+                                <i class="fa-solid fa-chart-line"></i>
+                            </button>
+
                         </td>
 
                     </tr>

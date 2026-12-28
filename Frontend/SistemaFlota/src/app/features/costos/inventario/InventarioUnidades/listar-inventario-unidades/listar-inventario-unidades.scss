@@ -279,11 +279,81 @@
 .table-card table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 750px;
+    min-width: 850px;
+}
+
+.table-card tbody td {
+    padding: 15px 14px;
+    border-bottom: 1px solid var(--gris-claro);
+    color: var(--gris-oscuro);
+    font-size: .9rem;
+    vertical-align: middle;
+}
+
+.table-card tbody tr {
+    transition: background .2s ease;
 }
 
 .table-card tbody tr:hover {
     background: #f8fafc;
+}
+
+.text-right {
+    text-align: right !important;
+}
+
+.text-center {
+    text-align: center !important;
+}
+
+/* ACCIONES */
+
+.table-card td.acciones {
+    display: table-cell;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.table-card td.acciones button {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin: 0 3px;
+    transition: all .2s ease;
+    font-size: 14px;
+}
+
+.table-card td.acciones button:hover {
+    transform: translateY(-2px);
+}
+
+/* EDITAR */
+
+.table-card .btn-editar {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.table-card .btn-editar:hover {
+    background: #2563eb;
+    color: white;
+}
+
+/* MOVIMIENTOS */
+
+.table-card .btn-icon.warning {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.table-card .btn-icon.warning:hover {
+    background: #d97706;
+    color: white;
 }
 
 .text-right {
