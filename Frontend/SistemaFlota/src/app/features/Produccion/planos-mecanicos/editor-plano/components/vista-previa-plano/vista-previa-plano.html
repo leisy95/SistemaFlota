@@ -1,0 +1,98 @@
+<div class="panel-card lienzo-card">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Diseño de la bolsa</h3>
+            <small>Selecciona un perforador y haz clic sobre la bolsa para colocarlo.</small>
+        </div>
+
+        <span class="unidad-badge">Medidas en mm</span>
+    </div>
+
+    <div class="medidas-lienzo">
+        <span><strong>Ancho:</strong> {{ anchoBolsa }} mm</span>
+        <span><strong>Largo:</strong> {{ largoBolsa }} mm</span>
+    </div>
+
+    <div class="lienzo-scroll">
+
+        <div #bolsaLienzo class="bolsa-lienzo" [style.aspect-ratio]="anchoBolsa + ' / ' + largoBolsa"
+            (click)="colocarPerforacion($event)" (pointermove)="moverPerforacion($event)"
+            (pointerup)="terminarArrastre()" (pointerleave)="terminarArrastre()">
+
+            <!-- IMAGEN DEL ARTE -->
+            <img *ngIf="mostrarArte && arteUrl" class="imagen-arte" [src]="arteUrl"
+                [style.opacity]="transparenciaArte / 100" alt="Arte de impresión">
+
+            <!-- FUELLE LATERAL -->
+            <div class="fuelle lateral-izquierdo" *ngIf="fuelleLateral > 0"
+                [style.width.%]="(fuelleLateral / anchoBolsa) * 100">
+            </div>
+
+            <div class="fuelle lateral-derecho" *ngIf="fuelleLateral > 0"
+                [style.width.%]="(fuelleLateral / anchoBolsa) * 100">
+            </div>
+
+            <!-- FUELLE SUPERIOR -->
+            <div class="fuelle fuelle-superior" *ngIf="fuelleSuperior > 0"
+                [style.height.%]="(fuelleSuperior / largoBolsa) * 100">
+            </div>
+
+            <!-- FUELLE DE FONDO -->
+            <div class="fuelle fuelle-fondo" *ngIf="fuelleFondo > 0"
+                [style.height.%]="(fuelleFondo / largoBolsa) * 100">
+            </div>
+
+            <!-- CINTA -->
+            <div class="cinta-dibujo" *ngIf="cinta !== 'Sin cinta'" [class.cinta-seguridad]="cinta === 'Seguridad'"
+                [class.cinta-pega]="cinta === 'Pega y despega'" [class.cinta-arriba]="ubicacionCinta === 'Arriba'"
+                [class.cinta-abajo]="ubicacionCinta === 'Abajo'" [style.height.%]="(anchoCinta / largoBolsa) * 100"
+                [style.opacity]="0.75">
+            </div>
+
+            <!-- GANCHO -->
+            <div class="gancho-dibujo" *ngIf="gancho !== 'Sin gancho'" [class.gancho-abajo]="gancho === 'Abajo'"
+                [class.gancho-izquierda]="gancho === 'Izquierda'" [class.gancho-derecha]="gancho === 'Derecha'">
+
+                <span>
+                    {{ orientacionGancho === 'Derecha' ? '↪' : '↩' }}
+                </span>
+            </div>
+
+            <!-- PERFORACIONES DEL PLANO -->
+            <div *ngFor="let p of (mostrarVistaPreviaPatrones ? perforacionesPatron : perforaciones)"
+                class="perforacion" [ngClass]="obtenerClasePerforacion(p)"
+                [class.orientacion-arriba]="p.orientacion === 'Arriba'"
+                [class.orientacion-abajo]="p.orientacion === 'Abajo'"
+                [class.orientacion-izquierda]="p.orientacion === 'Izquierda'"
+                [class.orientacion-derecha]="p.orientacion === 'Derecha'" [ngStyle]="{
+                        ...obtenerPosicion(p),
+                        ...obtenerEstiloMicroperforado(p)
+                    }" (pointerdown)="iniciarMovimiento(p.id, $event)" (click)="seleccionarPerforacion(p.id, $event)"
+                [title]="etiquetaPerforacion(p) + ' - ' + p.orientacion + ' - X: ' + p.x + ' mm / Y: ' + p.y + ' mm'">
+
+                <span>{{ etiquetaPerforacion(p) }}</span>
+
+                <i *ngIf="p.fija" class="fa-solid fa-lock"></i>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- LEYENDA -->
+    <div class="leyenda">
+        <span><i class="leyenda-circular"></i> Circular</span>
+        <span><i class="leyenda-media"></i> Media luna</span>
+        <span><i class="leyenda-micro"></i> Microperforado</span>
+        <span><i class="leyenda-error"></i> Error</span>
+    </div>
+
+    <!-- ADVERTENCIAS -->
+    <div class="advertencia" *ngIf="hayAdvertencias">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+
+        Hay perforaciones fuera de la bolsa o que se tocan entre sí.
+        Corrige las posiciones marcadas en rojo.
+    </div>
+
+</div>

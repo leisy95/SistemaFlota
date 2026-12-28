@@ -1,0 +1,110 @@
+<div class="panel-card">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Características de la bolsa</h3>
+            <small>Configura fuelles, gancho, asa y cinta.</small>
+        </div>
+
+        <button type="button" class="btn-secundario" (click)="alternar.emit()">
+            {{ abierta ? 'Listo' : 'Editar' }}
+        </button>
+    </div>
+
+    <div *ngIf="abierta">
+
+        <div class="medidas-grid">
+            <div class="form-group">
+                <label>Fuelle lateral (mm)</label>
+                <input type="number" min="0" [ngModel]="fuelleLateral"
+                    (ngModelChange)="fuelleLateralChange.emit($event)">
+            </div>
+
+            <div class="form-group">
+                <label>Fuelle de fondo (mm)</label>
+                <input type="number" min="0" [ngModel]="fuelleFondo" (ngModelChange)="fuelleFondoChange.emit($event)">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Fuelle superior (mm)</label>
+            <input type="number" min="0" [ngModel]="fuelleSuperior" (ngModelChange)="fuelleSuperiorChange.emit($event)">
+        </div>
+
+        <div class="medidas-grid">
+            <div class="form-group">
+                <label>Gancho y su orientación</label>
+                <select [ngModel]="gancho" (ngModelChange)="ganchoChange.emit($event)">
+                    <option value="Sin gancho">Sin gancho</option>
+                    <option value="Arriba">Arriba</option>
+                    <option value="Abajo">Abajo</option>
+                    <option value="Izquierda">Izquierda</option>
+                    <option value="Derecha">Derecha</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>La curva mira hacia</label>
+                <select [ngModel]="orientacionGancho" (ngModelChange)="orientacionGanchoChange.emit($event)">
+                    <option value="Derecha">Derecha</option>
+                    <option value="Izquierda">Izquierda</option>
+                    <option value="Arriba">Arriba</option>
+                    <option value="Abajo">Abajo</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="medidas-grid">
+            <div class="form-group">
+                <label>Manija o asa</label>
+                <select [ngModel]="asa" (ngModelChange)="cambiarAsa($event)">
+                    <option value="Sin asa">Sin asa</option>
+                    <option value="Loop">Loop (asa flexible)</option>
+                    <option value="Óvalo">Óvalo</option>
+                    <option value="Moneda">Moneda</option>
+                    <option value="Redondo">Redondo</option>
+                </select>
+            </div>
+
+            <div class="form-group" *ngIf="asa !== 'Sin asa'">
+                <label>Distancia al borde superior (mm)</label>
+                <input type="number" min="0" [ngModel]="distanciaAsaBorde"
+                    (ngModelChange)="distanciaAsaBordeChange.emit($event)">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Cinta</label>
+            <select [ngModel]="cinta" (ngModelChange)="cambiarCinta($event)">
+                <option value="Sin cinta">Sin cinta</option>
+                <option value="Pega y despega">Pega y despega</option>
+                <option value="Seguridad">Seguridad</option>
+            </select>
+        </div>
+
+        <div class="medidas-grid" *ngIf="cinta !== 'Sin cinta'">
+            <div class="form-group">
+                <label>Ubicación</label>
+                <select [ngModel]="ubicacionCinta" (ngModelChange)="ubicacionCintaChange.emit($event)">
+                    <option value="Arriba">Arriba</option>
+                    <option value="Abajo">Abajo</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Ancho (mm)</label>
+                <input type="number" min="0" [ngModel]="anchoCinta" (ngModelChange)="anchoCintaChange.emit($event)">
+            </div>
+        </div>
+
+        <div class="form-group" *ngIf="cinta !== 'Sin cinta'">
+            <label>Al borde (mm)</label>
+            <input type="number" min="0" [ngModel]="distanciaCinta" (ngModelChange)="distanciaCintaChange.emit($event)">
+        </div>
+
+        <small class="help-text">
+            Todo esto se dibuja en el plano y el operario lo ve junto a las perforaciones.
+        </small>
+
+    </div>
+</div>

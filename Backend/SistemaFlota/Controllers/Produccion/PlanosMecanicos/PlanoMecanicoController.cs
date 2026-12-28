@@ -181,6 +181,58 @@ namespace SistemaFlota.Controllers.Produccion.PlanosMecanicos
             }
         }
 
+        // CONSULTAR PLANO POR ORDEN DE PRODUCCIÓN
+        [HttpGet("orden/{numeroOrden:int}")]
+        [Permiso("planos_mecanicos", "ver")]
+        public async Task<IActionResult> ObtenerPlanoPorOrden(int numeroOrden)
+        {
+            if (numeroOrden <= 0)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "El número de orden no es válido."
+                });
+            }
+
+            var resultado = await _service.ObtenerPlanoPorOrdenAsync(numeroOrden);
+
+            if (resultado == null)
+            {
+                return NotFound(new
+                {
+                    mensaje = "No se encontró la orden o no existe un plano liberado para su referencia."
+                });
+            }
+
+            return Ok(resultado);
+        }
+
+        // CONSULTAR PLANO POR PALABRA CLAVE
+        [HttpGet("palabra-clave/{palabraClave}")]
+        [Permiso("planos_mecanicos", "ver")]
+        public async Task<IActionResult> ObtenerPorPalabraClave(string palabraClave)
+        {
+            if (string.IsNullOrWhiteSpace(palabraClave))
+            {
+                return BadRequest(new
+                {
+                    mensaje = "La palabra clave es obligatoria."
+                });
+            }
+
+            var resultado = await _service.ObtenerPorPalabraClaveAsync(palabraClave);
+
+            if (resultado == null)
+            {
+                return NotFound(new
+                {
+                    mensaje = "No se encontró un plano liberado con esa palabra clave."
+                });
+            }
+
+            return Ok(resultado);
+        }
+
         // ELIMINAR PLANO
 
         [HttpDelete("{id}")]

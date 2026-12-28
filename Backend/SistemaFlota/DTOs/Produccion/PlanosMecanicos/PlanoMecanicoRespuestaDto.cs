@@ -15,6 +15,8 @@ namespace SistemaFlota.DTOs.Produccion.PlanosMecanicos
 
         public string? Observaciones { get; set; }
 
+        public string? PalabraClave { get; set; }
+
         public string Estado { get; set; } = string.Empty;
 
         public int Version { get; set; }

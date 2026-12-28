@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,22 +16,16 @@ import { ReferenciaKasoft } from '../../../../core/models/produccion/planos-meca
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { CrearPerforador } from '../crear-perforador/crear-perforador';
 import { ConfiguracionPatronCircular, PatronPlano } from '../../../../core/models/produccion/planos-mecanicos/plano-mecanico-patron.model';
+import { VistaPreviaPlano } from './components/vista-previa-plano/vista-previa-plano';
+import { InformacionBolsa } from './components/informacion-bolsa/informacion-bolsa';
+import { ConfiguracionFuelles } from './components/configuracion-fuelles/configuracion-fuelles';
 
-export type OrientacionCurva =
-  | 'Arriba'
-  | 'Abajo'
-  | 'Izquierda'
-  | 'Derecha';
+import { OrientacionCurva } from '../../../../core/models/produccion/planos-mecanicos/Perforadores/perforacion.model';
+import { BordeY, TipoAsa, TipoCinta } from '../../../../core/models/produccion/planos-mecanicos/configuracion-fuelles.model';
+import { ClientesAsociados } from './components/clientes-asociados/clientes-asociados';
+import { ConfiguracionPerforaciones } from './components/configuracion-perforaciones/configuracion-perforaciones';
 
 export type BordeX = 'Izquierda' | 'Derecha';
-export type BordeY = 'Arriba' | 'Abajo';
-
-export type TipoAsa =
-  | 'Sin asa'
-  | 'Loop'
-  | 'Óvalo'
-  | 'Moneda'
-  | 'Redondo';
 
 export type EstadoDiseno = 'Borrador' | 'Liberado';
 
@@ -57,7 +50,16 @@ interface Perforacion {
 @Component({
   selector: 'app-editor-plano',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatDialogModule,
+    VistaPreviaPlano,
+    InformacionBolsa,
+    ConfiguracionFuelles,
+    ClientesAsociados,
+    ConfiguracionPerforaciones
+  ],
   templateUrl: './editor-plano.html',
   styleUrl: './editor-plano.scss',
 })
@@ -68,8 +70,32 @@ export class EditorPlano implements OnInit, OnDestroy {
   planoId: number | null = null;
   esEdicion = false;
 
+  // CONTROL DEL FLUJO PROGRESIVO Y DEL ACORDEÓN
+  seccionActiva: string | null = null;
+
+  get puedeConfigurar(): boolean {
+    return this.esEdicion || this.referenciaConsultada;
+  }
+
+  abrirSeccion(seccion: string): void {
+    if (!this.puedeConfigurar) return;
+    this.seccionActiva = seccion;
+  }
+
+  finalizarSeccion(): void {
+    this.seccionActiva = null;
+  }
+
+  seccionAbierta(seccion: string): boolean {
+    return this.seccionActiva === seccion;
+  }
+
   cargando = false;
   guardando = false;
+
+  patrones: PatronPlano[] = [];
+
+  indicePatronEditando: number | null = null;
 
   estado: EstadoDiseno = 'Borrador';
 
@@ -120,7 +146,7 @@ export class EditorPlano implements OnInit, OnDestroy {
   asa: TipoAsa = 'Sin asa';
   distanciaAsaBorde = 0;
 
-  cinta: 'Sin cinta' | 'Seguridad' | 'Pega y despega' = 'Sin cinta';
+  cinta: TipoCinta = 'Sin cinta';
 
   ubicacionCinta: BordeY = 'Abajo';
   anchoCinta = 0;
@@ -157,8 +183,6 @@ export class EditorPlano implements OnInit, OnDestroy {
 
   perforaciones: Perforacion[] = [];
 
-  patrones: PatronPlano[] = [];
-
   // PERFORACIONES AUTOMÁTICAMENTE
 
   perforacionesPatron: Perforacion[] = [];
@@ -167,7 +191,7 @@ export class EditorPlano implements OnInit, OnDestroy {
 
   private arrastrandoId: number | null = null;
 
-  modoDistribucion: 'Manual' | 'Automatico' | 'Hibrido' = 'Manual';
+  modoDistribucion: 'Todas' | 'Hibrido' = 'Todas';
 
   // Configuración del patrón circular
   nombrePatron: string = 'Distribución circular';
@@ -187,6 +211,10 @@ export class EditorPlano implements OnInit, OnDestroy {
   altoPerforacionPatron: number = 12;
 
   orientacionPatron: string = 'Abajo';
+
+  vistaPreviaPatrones = false;
+  // Para clientes
+  palabraClave = '';
 
 
   @ViewChild('bolsaLienzo')
@@ -240,6 +268,7 @@ export class EditorPlano implements OnInit, OnDestroy {
   // CARGAR PLANO PARA EDICIÓN
 
   cargarPlano(id: number): void {
+    this.seccionActiva = null;
     this.cargando = true;
 
     this.planoService.obtenerPorId(id).subscribe({
@@ -256,6 +285,10 @@ export class EditorPlano implements OnInit, OnDestroy {
         this.cancelar();
       }
     });
+  }
+
+  cambiarUnidad(valor: 'CM' | 'MM'): void {
+    this.unidad = valor;
   }
 
   // CONSULTAR REFERENCIA EN KASOFT
@@ -296,10 +329,12 @@ export class EditorPlano implements OnInit, OnDestroy {
 
         // MEDIDAS
 
+        // MEDIDAS
+
         this.unidad = 'MM';
 
-        this.anchoBolsa = Number(decodificada.ancho ?? 0);
-        this.largoBolsa = Number(decodificada.largo ?? 0);
+        this.anchoBolsa = Number(decodificada.ancho ?? 0) * 10;
+        this.largoBolsa = Number(decodificada.largo ?? 0) * 10;
 
         // FUELLES
 
@@ -368,6 +403,9 @@ export class EditorPlano implements OnInit, OnDestroy {
         this.referenciaConsultada = true;
         this.consultandoReferencia = false;
 
+        // Al validar la referencia, abrir primero los datos de la bolsa.
+        this.abrirSeccion('bolsa');
+
         this.toastr.success(
           'Se cargaron los datos disponibles de Kasoft.',
           'Referencia consultada'
@@ -397,6 +435,22 @@ export class EditorPlano implements OnInit, OnDestroy {
     });
   }
 
+  cambioReferencia(): void {
+    this.referenciaConsultada = false;
+    this.seccionActiva = null;
+
+    this.descripcion = '';
+  }
+
+  alternarSeccion(seccion: string): void {
+    if (!this.puedeConfigurar) {
+      return;
+    }
+
+    this.seccionActiva =
+      this.seccionActiva === seccion ? null : seccion;
+  }
+
   // BUSCAR REFERENCIAS KASOFT PARA AUTOCOMPLETADO
   buscarReferencias(prefijo: string): void {
 
@@ -407,7 +461,8 @@ export class EditorPlano implements OnInit, OnDestroy {
 
     const texto = (prefijo ?? '').trim();
 
-    if (texto.length < 2) {
+    // Buscar desde la primera letra.
+    if (texto.length < 1) {
       this.referenciasSugeridas = [];
       this.mostrarSugerencias = false;
       this.buscandoReferencias = false;
@@ -464,6 +519,118 @@ export class EditorPlano implements OnInit, OnDestroy {
       this.mostrarSugerencias = false;
     }, 150);
 
+  }
+
+  editarPatron(patron: PatronPlano, indice: number): void {
+
+    try {
+
+      const config = JSON.parse(
+        patron.configuracionJson
+      ) as ConfiguracionPatronCircular & {
+        perforadorId?: number;
+        nombrePerforador?: string;
+        tipoPerforacion?: Perforacion['tipo'];
+      };
+
+      this.indicePatronEditando = indice;
+
+      // DATOS GENERALES
+      this.nombrePatron = patron.nombre;
+      this.modoDistribucion = patron.modo as typeof this.modoDistribucion;
+
+      // DISTRIBUCIÓN
+      this.distribucionFilas =
+        config.distribucionFilas.join('-');
+
+      // SEPARACIONES
+      this.separacionHorizontalPatron =
+        Number(config.separacionHorizontal);
+
+      this.separacionVerticalPatron =
+        Number(config.separacionVertical);
+
+      // ÁREA
+      this.anchoAreaPatron = Number(config.anchoArea);
+      this.altoAreaPatron = Number(config.altoArea);
+
+      this.posicionXPatron = Number(config.posicionX);
+      this.posicionYPatron = Number(config.posicionY);
+
+      // PERFORACIÓN
+      this.anchoPerforacionPatron =
+        Number(config.anchoPerforacion);
+
+      this.altoPerforacionPatron =
+        Number(config.altoPerforacion);
+
+      this.orientacionPatron =
+        config.orientacion ?? 'Abajo';
+
+      // PERFORADOR
+      this.perforadorPatronId =
+        config.perforadorId ?? null;
+
+      const perforador = this.perforadorPatronSeleccionado;
+
+      this.tipoPerforacionSeleccionado =
+        config.tipoPerforacion ?? perforador?.tipo ?? null;
+
+      // Abrir la sección de distribución.
+      this.abrirSeccion('distribucion');
+
+      this.toastr.info(
+        `Editando el patrón: ${patron.nombre}`,
+        'Editar patrón'
+      );
+
+    } catch (error) {
+
+      console.error('Error al cargar el patrón:', error);
+
+      this.toastr.error(
+        'No fue posible cargar la configuración del patrón.'
+      );
+
+    }
+  }
+
+  eliminarPatron(indice: number): void {
+
+    if (indice < 0 || indice >= this.patrones.length) {
+      return;
+    }
+
+    const nombre = this.patrones[indice].nombre;
+
+    this.patrones = this.patrones.filter(
+      (_, i) => i !== indice
+    );
+
+    // Actualizar el orden de los patrones.
+    this.patrones = this.patrones.map((patron, i) => ({
+      ...patron,
+      orden: i + 1
+    }));
+
+    // Si se estaba editando el patrón eliminado,
+    // cancelar la edición.
+    if (this.indicePatronEditando === indice) {
+      this.indicePatronEditando = null;
+    } else if (
+      this.indicePatronEditando !== null &&
+      this.indicePatronEditando > indice
+    ) {
+      this.indicePatronEditando--;
+    }
+
+    // Reconstruir las perforaciones automáticas.
+    this.generarPerforacionesDePatrones();
+
+    this.toastr.success(
+      `Se eliminó el patrón "${nombre}".`,
+      'Patrón eliminado'
+    );
   }
 
   // CARGAR CATÁLOGO GLOBAL
@@ -542,6 +709,7 @@ export class EditorPlano implements OnInit, OnDestroy {
   private cargarDatosPlano(plano: PlanoMecanico): void {
     this.referencia = plano.referencia ?? '';
     this.observacion = plano.observaciones ?? '';
+    this.palabraClave = plano.palabraClave ?? '';
 
     this.estado = plano.estado as EstadoDiseno;
 
@@ -787,6 +955,7 @@ export class EditorPlano implements OnInit, OnDestroy {
           }
         );
 
+
       } catch (error) {
         console.error(
           `No se pudo reconstruir el patrón ${patron.nombre}:`,
@@ -798,7 +967,6 @@ export class EditorPlano implements OnInit, OnDestroy {
 
   generarVistaPreviaPatron(): void {
 
-    // Validar dimensiones de la bolsa
     if (this.anchoBolsa <= 0 || this.largoBolsa <= 0) {
       this.toastr.warning(
         'Primero debes configurar el ancho y largo de la bolsa.'
@@ -806,7 +974,6 @@ export class EditorPlano implements OnInit, OnDestroy {
       return;
     }
 
-    // Validar distribución
     const filas = this.distribucionFilas
       .split('-')
       .map(valor => Number(valor.trim()));
@@ -823,7 +990,6 @@ export class EditorPlano implements OnInit, OnDestroy {
       return;
     }
 
-    // Validar dimensiones del patrón
     if (
       this.anchoAreaPatron <= 0 ||
       this.altoAreaPatron <= 0 ||
@@ -841,7 +1007,9 @@ export class EditorPlano implements OnInit, OnDestroy {
     const perforador = this.perforadorPatronSeleccionado;
 
     if (!perforador) {
-      this.toastr.warning('Selecciona un perforador del catálogo.');
+      this.toastr.warning(
+        'Selecciona un perforador del catálogo.'
+      );
       return;
     }
 
@@ -871,30 +1039,59 @@ export class EditorPlano implements OnInit, OnDestroy {
     };
 
     const patronTemporal: PatronPlano = {
-      id: null,
-      nombre: this.nombrePatron,
+      id: this.indicePatronEditando !== null
+        ? this.patrones[this.indicePatronEditando]?.id ?? null
+        : null,
+
+      nombre: this.nombrePatron.trim() || 'Distribución circular',
       tipo: 'Circular',
       modo: this.modoDistribucion,
       configuracionJson: JSON.stringify(configuracion),
-      orden: this.patrones.length + 1,
+      orden: this.indicePatronEditando !== null
+        ? this.patrones[this.indicePatronEditando]?.orden ?? this.patrones.length + 1
+        : this.patrones.length + 1,
       activo: true
     };
 
-    // Actualizar el patrón de vista previa sin duplicarlo.
-    this.patrones.push(patronTemporal);
+    // Conservar el estado anterior por si falla la generación.
+    const patronesAnteriores = [...this.patrones];
+
+    if (this.indicePatronEditando !== null) {
+
+      // ACTUALIZAR el patrón existente.
+      this.patrones = [...this.patrones];
+      this.patrones[this.indicePatronEditando] = patronTemporal;
+
+    } else {
+
+      // AGREGAR solamente un patrón nuevo.
+      this.patrones = [...this.patrones, patronTemporal];
+
+    }
 
     this.generarPerforacionesDePatrones();
 
     if (this.perforacionesPatron.length === 0) {
+
+      this.patrones = patronesAnteriores;
+      this.generarPerforacionesDePatrones();
+
       this.toastr.warning(
         'No se generaron perforaciones. Verifica la configuración.'
       );
+
       return;
     }
 
+    const estabaEditando = this.indicePatronEditando !== null;
+
+    this.indicePatronEditando = null;
+
     this.toastr.success(
-      `Se generaron ${this.perforacionesPatron.length} perforaciones.`,
-      'Vista previa generada'
+      estabaEditando
+        ? 'El patrón se actualizó correctamente.'
+        : `Se generaron ${this.perforacionesPatron.length} perforaciones.`,
+      estabaEditando ? 'Patrón actualizado' : 'Vista previa generada'
     );
   }
 
@@ -918,8 +1115,15 @@ export class EditorPlano implements OnInit, OnDestroy {
     );
   }
 
+  get perforacionesParaGuardar(): Perforacion[] {
+    return [
+      ...this.perforaciones,
+      ...this.perforacionesPatron
+    ];
+  }
+
   get perforacionFueraDeBolsa(): number[] {
-    return this.perforaciones
+    return this.perforacionesParaGuardar
       .filter(p =>
         p.x < 0 ||
         p.y < 0 ||
@@ -931,11 +1135,12 @@ export class EditorPlano implements OnInit, OnDestroy {
 
   get perforacionesEnConflicto(): number[] {
     const conflictos = new Set<number>();
+    const perforaciones = this.perforacionesParaGuardar;
 
-    for (let i = 0; i < this.perforaciones.length; i++) {
-      for (let j = i + 1; j < this.perforaciones.length; j++) {
-        const a = this.perforaciones[i];
-        const b = this.perforaciones[j];
+    for (let i = 0; i < perforaciones.length; i++) {
+      for (let j = i + 1; j < perforaciones.length; j++) {
+        const a = perforaciones[i];
+        const b = perforaciones[j];
 
         const solapaX =
           a.x <= b.x + b.ancho &&
@@ -1148,7 +1353,8 @@ export class EditorPlano implements OnInit, OnDestroy {
 
   // COLOCAR PERFORACIONES EN EL PLANO
 
-  colocarPerforacion(event: MouseEvent): void {
+
+  colocarPerforacion(posicion: { x: number; y: number }): void {
     if (this.arrastrandoId !== null) return;
 
     const perforador = this.perforadorSeleccionado;
@@ -1158,36 +1364,21 @@ export class EditorPlano implements OnInit, OnDestroy {
       return;
     }
 
-    const elemento = event.currentTarget as HTMLElement;
-    const rect = elemento.getBoundingClientRect();
-
-    if (
-      !rect.width ||
-      !rect.height ||
-      this.anchoBolsa <= 0 ||
-      this.largoBolsa <= 0
-    ) {
+    if (this.anchoBolsa <= 0 || this.largoBolsa <= 0) {
       return;
     }
 
-    // Posición del clic en milímetros
-    const xRaw =
-      ((event.clientX - rect.left) / rect.width) * this.anchoBolsa;
-
-    const yRaw =
-      ((event.clientY - rect.top) / rect.height) * this.largoBolsa;
-
-    // Centrar la perforación donde se hizo clic
+    // Posición recibida del componente hijo.
     const x = this.redondear(
       Math.max(0, Math.min(
-        xRaw - perforador.ancho / 2,
+        posicion.x - perforador.ancho / 2,
         this.anchoBolsa - perforador.ancho
       ))
     );
 
     const y = this.redondear(
       Math.max(0, Math.min(
-        yRaw - perforador.alto / 2,
+        posicion.y - perforador.alto / 2,
         this.largoBolsa - perforador.alto
       ))
     );
@@ -1239,21 +1430,9 @@ export class EditorPlano implements OnInit, OnDestroy {
     this.arrastrandoId = id;
   }
 
-  moverPerforacion(event: PointerEvent): void {
+
+  moverPerforacion(posicion: { x: number; y: number }): void {
     if (this.arrastrandoId === null) return;
-
-    const elemento = event.currentTarget as HTMLElement;
-    const rect = elemento.getBoundingClientRect();
-
-    if (!rect.width || !rect.height) return;
-
-    const xRaw =
-      ((event.clientX - rect.left) / rect.width) *
-      this.anchoBolsa;
-
-    const yRaw =
-      ((event.clientY - rect.top) / rect.height) *
-      this.largoBolsa;
 
     const p = this.perforaciones.find(
       x => x.id === this.arrastrandoId
@@ -1261,11 +1440,12 @@ export class EditorPlano implements OnInit, OnDestroy {
 
     if (!p || p.fija) return;
 
-    p.x = this.redondear(xRaw - p.ancho / 2);
-    p.y = this.redondear(yRaw - p.alto / 2);
+    p.x = this.redondear(posicion.x - p.ancho / 2);
+    p.y = this.redondear(posicion.y - p.alto / 2);
 
     this.sincronizarReferenciasDesdeXY(p);
   }
+
 
   finalizarArrastre(): void {
     if (this.arrastrandoId !== null) {
@@ -1601,7 +1781,7 @@ export class EditorPlano implements OnInit, OnDestroy {
         this.notasAntesDeMontar.join('\n'),
 
       // SE GUARDAN LOS SNAPSHOTS DE CADA PERFORACIÓN
-      perforaciones: this.perforaciones.map(p => ({
+      perforaciones: this.perforacionesParaGuardar.map(p => ({
         id: Number.isInteger(p.id) &&
           p.id > 0 &&
           p.id <= 2147483647
@@ -1666,6 +1846,9 @@ export class EditorPlano implements OnInit, OnDestroy {
 
         observaciones:
           this.observacion.trim() || null,
+
+        palabraClave:
+          this.palabraClave.trim().replace(/^#+/, '').toUpperCase() || null,
 
         clientes: [...this.clientes],
 

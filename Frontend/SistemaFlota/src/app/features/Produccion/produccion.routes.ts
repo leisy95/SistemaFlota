@@ -73,6 +73,13 @@ export const PRODUCCION_ROUTES: Routes = [
                 .then(c => c.ConsultaOperario)
     },
 
+    {
+        path: 'planos-mecanicos/consulta/:orden',
+        loadComponent: () =>
+            import('./planos-mecanicos/consulta-operario/consulta-operario')
+                .then(c => c.ConsultaOperario)
+    },
+
     // Inventario Crispeta
     {
         path: 'control-crispeta/inventario-crispeta',

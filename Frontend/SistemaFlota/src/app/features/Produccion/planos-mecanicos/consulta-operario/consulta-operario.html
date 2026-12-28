@@ -1,1 +1,207 @@
-<p>consulta-operario works!</p>
+<div class="layout-container">
+
+    <!-- Panel izquierdo: Orden de producción y Cliente -->
+    <aside class="sidebar-card">
+
+        <!-- BUSCAR POR ORDEN -->
+        <div class="form-group">
+            <label for="orden-input">Orden de producción</label>
+
+            <input id="orden-input" type="text" class="orden-input" [value]="ordenProduccion"
+                (input)="ordenProduccion = $any($event.target).value" (keyup.enter)="consultarOrden()" />
+
+            <p class="helper-text">
+                Ingrese el número de orden de producción para consultar la información del cliente y su plano.
+            </p>
+
+            <button type="button" class="btn-primary full-width" (click)="consultarOrden()" [disabled]="consultando">
+                {{ consultando ? 'Consultando...' : 'Consultar orden' }}
+            </button>
+        </div>
+
+        <!-- BUSCAR POR PALABRA CLAVE -->
+        <div class="form-group">
+            <label for="palabra-clave-input">Palabra clave</label>
+
+            <input id="palabra-clave-input" type="text" class="orden-input" placeholder="Ejemplo: VGS"
+                [value]="palabraClave" (input)="palabraClave = $any($event.target).value"
+                (keyup.enter)="consultarPalabraClave()" />
+
+            <p class="helper-text">
+                Ingrese la palabra clave registrada en el plano.
+            </p>
+
+            <button type="button" class="btn-primary full-width" (click)="consultarPalabraClave()"
+                [disabled]="consultando">
+                {{ consultando ? 'Consultando...' : 'Buscar palabra clave' }}
+            </button>
+        </div>
+
+        <!-- INFORMACIÓN DEL RESULTADO -->
+        @if (consulta; as resultado) {
+        <div class="cliente-box">
+            <span class="cliente-label">Cliente reconocido</span>
+
+            <h3 class="cliente-nombre">
+                {{ resultado.orden.nombrecliente }}
+            </h3>
+
+            <p class="cliente-ref">
+                Referencia {{ resultado.referenciaDecodificada }}
+            </p>
+
+            <p class="cliente-desc">
+                {{ resultado.orden.descrip }}
+            </p>
+        </div>
+        }
+
+        <!-- MENSAJES -->
+        @if (mensajeError) {
+        <div class="cliente-box">
+            <p class="cliente-desc">{{ mensajeError }}</p>
+        </div>
+        }
+
+    </aside>
+
+    <!-- Panel derecho: Plano de perforación -->
+    @if (consulta; as resultado) {
+    <main class="main-card">
+
+        <header class="card-header">
+            <div>
+                <h1 class="title">Plano de perforación</h1>
+                <p class="subtitle">{{ resultado.plano.medida }}</p>
+                <p class="meta">
+                    Versión {{ resultado.plano.version }}
+                </p>
+            </div>
+
+            <div class="header-badges">
+                <span class="badge-liberado">
+                    {{ resultado.plano.estado }}
+                </span>
+
+                <span class="badge-note">
+                    Plano de su cliente y su medida
+                </span>
+            </div>
+        </header>
+
+        <div class="content-grid">
+
+            <!-- Área del dibujo SVG -->
+            <section class="viewer-box" #viewerBox>
+
+                <app-vista-previa-plano [anchoBolsa]="resultado.plano.detalle?.anchoBolsa ?? 0"
+                    [largoBolsa]="resultado.plano.detalle?.largoBolsa ?? 0"
+                    [perforaciones]="$any(resultado.plano.detalle?.perforaciones ?? [])"
+                    [etiquetaPerforacion]="etiquetaPerforacion"
+                    [fuelleLateral]="resultado.plano.detalle?.fuelleLateral ?? 0"
+                    [fuelleSuperior]="resultado.plano.detalle?.fuelleSuperior ?? 0"
+                    [fuelleFondo]="resultado.plano.detalle?.fuelleFondo ?? 0"
+                    [gancho]="resultado.plano.detalle?.gancho ?? 'Sin gancho'"
+                    [orientacionGancho]="resultado.plano.detalle?.orientacionGancho ?? 'Derecha'"
+                    [cinta]="resultado.plano.detalle?.cinta ?? 'Sin cinta'"
+                    [ubicacionCinta]="resultado.plano.detalle?.ubicacionCinta ?? 'Abajo'"
+                    [anchoCinta]="resultado.plano.detalle?.anchoCinta ?? 0" [mostrarArte]="verArte" [arteUrl]="null"
+                    [perforacionFueraDeBolsa]="[]" [perforacionesEnConflicto]="[]" [hayAdvertencias]="false">
+                </app-vista-previa-plano>
+
+            </section>
+
+            <!-- Panel de instrucciones y controles -->
+            <section class="controls-panel">
+
+                <div class="warning-box">
+                    <h4>Revise antes de montar</h4>
+
+                    <!-- Observaciones -->
+                    <p>
+                        {{ resultado.plano.detalle?.notasAntesDeMontar || 'Sin observaciones registradas.' }}
+                    </p>
+
+                    <!-- Perforaciones -->
+                    <div class="detalle-revision">
+                        <strong>Perforaciones:</strong>
+
+                        <ul>
+                            <li *ngFor="let p of resultado.plano.detalle?.perforaciones ?? []">
+                                {{ p.nombre }} -
+                                {{ p.tipo }} -
+                                {{ p.ancho }} × {{ p.alto }} mm -
+                                Orientación: {{ p.orientacion }}
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Asa -->
+                    <div class="detalle-revision">
+                        <strong>Asa:</strong>
+                        {{ resultado.plano.detalle?.asa ?? 'Sin asa' }}
+
+                        <span *ngIf="resultado.plano.detalle?.distanciaAsaBorde">
+                            - Distancia al borde:
+                            {{ resultado.plano.detalle?.distanciaAsaBorde }} mm
+                        </span>
+                    </div>
+
+                    <!-- Gancho -->
+                    <div class="detalle-revision">
+                        <strong>Gancho:</strong>
+                        {{ resultado.plano.detalle?.gancho ?? 'Sin gancho' }}
+                    </div>
+
+                    <!-- Cinta -->
+                    <div class="detalle-revision">
+                        <strong>Cinta:</strong>
+                        {{ resultado.plano.detalle?.cinta ?? 'Sin cinta' }}
+                    </div>
+
+                    <!-- Fuelles -->
+                    <div class="detalle-revision">
+                        <strong>Fuelles:</strong>
+                        Lateral: {{ resultado.plano.detalle?.fuelleLateral ?? 0 }} mm |
+                        Superior: {{ resultado.plano.detalle?.fuelleSuperior ?? 0 }} mm |
+                        Fondo: {{ resultado.plano.detalle?.fuelleFondo ?? 0 }} mm
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" [checked]="verArte" (change)="verArte = $any($event.target).checked" />
+                    <span>Ver el arte de la bolsa</span>
+                </label>
+
+                <div class="zoom-buttons">
+                    <button type="button" class="btn-outline" (click)="acercar()">
+                        Acercar
+                    </button>
+
+                    <button type="button" class="btn-outline" (click)="alejar()">
+                        Alejar
+                    </button>
+                </div>
+
+                <button type="button" class="btn-outline full-width" (click)="pantallaCompleta(viewerBox)">
+                    Pantalla completa
+                </button>
+
+                <button type="button" class="btn-primary full-width" (click)="confirmarRevision()">
+                    Confirmo que revisé el plano
+                </button>
+
+            </section>
+        </div>
+    </main>
+    } @else {
+    <main class="main-card">
+        <p>
+            {{ consultando
+            ? 'Consultando información de la orden...'
+            : 'Ingrese una orden de producción para consultar su plano.' }}
+        </p>
+    </main>
+    }
+
+</div>

@@ -12,6 +12,8 @@ export interface PlanoMecanico {
     diametro?: string | null;
     observaciones?: string | null;
 
+    palabraClave?: string | null;
+
     estado: string;
     version: number;
 

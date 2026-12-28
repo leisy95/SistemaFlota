@@ -5,6 +5,7 @@ export interface ActualizarPlanoMecanico {
     medida: string;
     diametro?: string | null;
     observaciones?: string | null;
+    palabraClave?: string | null;
     clientes: string[];
     detalle?: PlanoMecanicoDetalle | null;
 }

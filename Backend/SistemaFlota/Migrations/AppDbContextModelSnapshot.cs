@@ -3774,6 +3774,10 @@ namespace SistemaFlota.Migrations
                     b.Property<string>("Observaciones")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("PalabraClave")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
                     b.Property<int?>("PlanoMecanicoAnteriorId")
                         .HasColumnType("int");
 

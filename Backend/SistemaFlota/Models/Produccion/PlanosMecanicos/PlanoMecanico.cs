@@ -24,6 +24,9 @@ namespace SistemaFlota.Models.Produccion.PlanosMecanicos
 
         public string? Observaciones { get; set; }
 
+        [MaxLength(50)]
+        public string? PalabraClave { get; set; }
+
         [Required]
         [MaxLength(30)]
         public string Estado { get; set; } = "Borrador";

@@ -17,6 +17,9 @@ namespace SistemaFlota.DTOs.Produccion.PlanosMecanicos
 
         public string? Observaciones { get; set; }
 
+        [MaxLength(50)]
+        public string? PalabraClave { get; set; }
+
         public List<string> Clientes { get; set; } = new();
 
         public PlanoMecanicoDetalleDto? Detalle { get; set; }

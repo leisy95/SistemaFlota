@@ -1,0 +1,117 @@
+<div class="panel-card">
+
+    <!-- ENCABEZADO -->
+    <div class="panel-heading">
+        <div>
+            <h3>
+                <i class="fa-solid fa-users"></i>
+                Clientes y observaciones
+            </h3>
+            <small>Asigna los clientes y define cómo identificar este plano.</small>
+        </div>
+
+        <button type="button" class="btn-secundario" (click)="alternar.emit()">
+            <i [class]="abierta ? 'fa-solid fa-check' : 'fa-solid fa-pen'"></i>
+            {{ abierta ? 'Listo' : 'Editar' }}
+        </button>
+    </div>
+
+    <div *ngIf="abierta" class="clientes-contenido">
+
+        <!-- CLIENTES ASOCIADOS -->
+        <section class="seccion-clientes">
+            <div class="seccion-titulo">
+                <div>
+                    <h4>Clientes asociados</h4>
+                    <small>Clientes que pueden utilizar este plano.</small>
+                </div>
+
+                <span class="contador-clientes">
+                    {{ clientes.length }}
+                    {{ clientes.length === 1 ? 'cliente' : 'clientes' }}
+                </span>
+            </div>
+
+            <div class="clientes-lista" *ngIf="clientes.length > 0">
+                <span class="cliente-tag" *ngFor="let c of clientes">
+                    <i class="fa-solid fa-building"></i>
+                    <span class="cliente-nombre">{{ c }}</span>
+
+                    <button type="button" (click)="eliminarCliente(c)" title="Quitar cliente"
+                        aria-label="Quitar cliente">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </span>
+            </div>
+
+            <div class="clientes-vacio" *ngIf="clientes.length === 0">
+                <i class="fa-solid fa-users"></i>
+                <span>No hay clientes asociados a este plano.</span>
+            </div>
+        </section>
+
+        <!-- AGREGAR CLIENTE -->
+        <section class="seccion-agregar-cliente">
+            <label class="help-text" for="nuevoCliente">Agregar cliente</label>
+
+            <div class="input-add">
+                <input id="nuevoCliente" type="text" [(ngModel)]="nuevoCliente" name="nuevoCliente"
+                    placeholder="Escribe el nombre del cliente" (keyup.enter)="agregarCliente()">
+
+                <button type="button" class="btn-agregar" (click)="agregarCliente()">
+                    <i class="fa-solid fa-plus"></i>
+                    Agregar
+                </button>
+            </div>
+
+            <small class="ayuda-clientes">
+                La orden usa este plano cuando coinciden el cliente y la medida.
+                Dos clientes con la misma medida pueden tener planos distintos.
+            </small>
+        </section>
+
+        <!-- PALABRA CLAVE -->
+        <section class="seccion-observaciones">
+            <div class="seccion-titulo">
+                <div>
+                    <h4>Palabra clave del plano</h4>
+                    <small>
+                        Permite encontrar este plano aunque el cliente de la orden no esté asignado.
+                    </small>
+                </div>
+
+                <i class="fa-solid fa-hashtag"></i>
+            </div>
+
+            <div class="form-group">
+                <input type="text" [ngModel]="palabraClave" (ngModelChange)="palabraClaveChange.emit($event)"
+                    name="palabraClave" placeholder="Ejemplo: VGS">
+
+                <small class="ayuda-clientes">
+                    El jefe de planta escribe # y esta palabra en la observación
+                    de la orden. El operario la digita para consultar este plano.
+                    Ejemplo: #VGS.
+                </small>
+            </div>
+        </section>
+
+        <!-- OBSERVACIÓN PARA EL OPERARIO -->
+        <section class="seccion-observaciones">
+            <div class="seccion-titulo">
+                <div>
+                    <h4>Observación para el operario</h4>
+                    <small>Instrucciones que deben tenerse en cuenta al fabricar.</small>
+                </div>
+
+                <i class="fa-solid fa-clipboard-list"></i>
+            </div>
+
+            <div class="form-group">
+                <textarea rows="4" [ngModel]="observacion" (ngModelChange)="observacionChange.emit($event)"
+                    name="observacion" placeholder="Escribe aquí las instrucciones o notas para el operario...">
+                </textarea>
+            </div>
+        </section>
+
+    </div>
+</div>

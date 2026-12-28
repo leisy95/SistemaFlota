@@ -1,0 +1,398 @@
+:host {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.panel-card {
+    background: var(--blanco);
+    border: 1px solid #e9edeb;
+    border-radius: 10px;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, .045);
+    padding: 13px 15px;
+    min-width: 0;
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 11px;
+
+    h3 {
+        margin: 0;
+        color: var(--gris-oscuro);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    small {
+        display: block;
+        margin-top: 3px;
+        color: var(--gris-medio);
+        font-size: 11px;
+    }
+}
+
+.unidad-badge {
+    background: #eaf5ef;
+    color: var(--verde-oscuro);
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* MEDIDAS DEL LIENZO */
+
+.medidas-lienzo {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--gris-oscuro);
+    font-size: 12px;
+    padding: 8px 11px;
+    background: #f6f8f7;
+    border: 1px solid #edf0ee;
+    border-radius: 6px;
+    margin-bottom: 10px;
+}
+
+/* LIENZO */
+
+.lienzo-scroll {
+    background: #f1f3f5;
+    border: 1px solid #e6e9eb;
+    border-radius: 8px;
+    padding: 13px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: auto;
+    max-height: 610px;
+}
+
+.bolsa-lienzo {
+    position: relative;
+    width: min(100%, 230px);
+    min-width: 130px;
+    background: #fff;
+    border: 2px solid #606b68;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+    flex-shrink: 0;
+}
+
+.imagen-arte {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.fuelle {
+    position: absolute;
+    background: rgba(64, 150, 105, .17);
+    border: 1px dashed rgba(40, 110, 75, .4);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.lateral-izquierdo {
+    left: 0;
+    top: 0;
+    height: 100%;
+}
+
+.lateral-derecho {
+    right: 0;
+    top: 0;
+    height: 100%;
+}
+
+.fuelle-superior {
+    left: 0;
+    top: 0;
+    width: 100%;
+}
+
+.fuelle-fondo {
+    left: 0;
+    bottom: 0;
+    width: 100%;
+}
+
+/* CINTA */
+
+.cinta-dibujo {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.cinta-seguridad {
+    background: repeating-linear-gradient(45deg,
+            #f5d65c,
+            #f5d65c 5px,
+            #fff3b0 5px,
+            #fff3b0 10px);
+    border-top: 1px solid #c3a52c;
+    border-bottom: 1px solid #c3a52c;
+}
+
+.cinta-pega {
+    background: rgba(50, 145, 210, .4);
+    border-top: 1px dashed #2784bd;
+    border-bottom: 1px dashed #2784bd;
+}
+
+.cinta-arriba {
+    top: 0;
+}
+
+.cinta-abajo {
+    bottom: 0;
+}
+
+/* GANCHO */
+
+.gancho-dibujo {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    top: -18px;
+    transform: translateX(-50%);
+    width: 32px;
+    height: 20px;
+    border: 3px solid #424d49;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    text-align: center;
+    color: #424d49;
+    font-weight: bold;
+    pointer-events: none;
+
+    span {
+        position: absolute;
+        top: -3px;
+        left: 7px;
+        font-size: 14px;
+    }
+}
+
+.gancho-abajo {
+    top: auto;
+    bottom: -18px;
+    transform: translateX(-50%) rotate(180deg);
+}
+
+.gancho-izquierda {
+    left: -17px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-90deg);
+}
+
+.gancho-derecha {
+    left: auto;
+    right: -17px;
+    top: 50%;
+    transform: translateY(-50%) rotate(90deg);
+}
+
+/* PERFORACIONES */
+
+.perforacion {
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    background: #303d9b;
+    border: 1px solid #18216c;
+    color: white;
+    font-size: 8px;
+    cursor: grab;
+    user-select: none;
+    min-width: 5px;
+    min-height: 5px;
+    touch-action: none;
+
+    span {
+        pointer-events: none;
+        text-align: center;
+        overflow: hidden;
+        max-width: 100%;
+    }
+
+    i {
+        position: absolute;
+        top: -9px;
+        right: -8px;
+        font-size: 9px;
+        color: #222;
+    }
+
+    &:active {
+        cursor: grabbing;
+    }
+}
+
+.circular {
+    border-radius: 50%;
+}
+
+.media-luna {
+    background: #8b50a5;
+    border-radius: 50% 50% 0 0;
+}
+
+/* ORIENTACIÓN DE LAS MEDIAS LUNAS */
+
+.media-luna.orientacion-arriba {
+    border-radius: 50% 50% 0 0;
+}
+
+.media-luna.orientacion-abajo {
+    border-radius: 0 0 50% 50%;
+}
+
+.media-luna.orientacion-izquierda {
+    border-radius: 50% 0 0 50%;
+}
+
+.media-luna.orientacion-derecha {
+    border-radius: 0 50% 50% 0;
+}
+
+/* PERFORACIONES DE PATRONES */
+
+.patron-generado {
+    position: absolute !important;
+    pointer-events: none;
+    border: 2px solid #ff0000 !important;
+    background-color: rgba(255, 0, 0, 0.65) !important;
+    z-index: 10 !important;
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+.microperforado {
+    background-color: rgba(45, 110, 160, .2);
+    background-image: radial-gradient(#285e91 1px, transparent 1px);
+    background-size: 5px 5px;
+    background-position: center;
+    border: 1px dashed #285e91;
+    color: #222;
+}
+
+/* Microperforado generado por un patrón: conservar su aspecto. */
+.patron-generado.microperforado {
+    background-color: rgba(45, 110, 160, .2) !important;
+    border: 1px dashed #285e91 !important;
+}
+
+.perforacion.seleccionada {
+    outline: 2px solid #f0a52b;
+    outline-offset: 2px;
+}
+
+.perforacion.error {
+    background: #dc3545;
+    border-color: #a51f2d;
+    outline: 2px solid #dc3545;
+}
+
+/* LEYENDA */
+
+.leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    color: var(--gris-medio);
+    font-size: 10px;
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    i {
+        width: 10px;
+        height: 10px;
+        display: inline-block;
+    }
+}
+
+.leyenda-circular {
+    background: #303d9b;
+    border-radius: 50%;
+}
+
+.leyenda-media {
+    background: #8b50a5;
+    border-radius: 50%;
+}
+
+.leyenda-micro {
+    border: 1px dashed #285e91;
+    background: #dceaf4;
+}
+
+.leyenda-error {
+    background: #dc3545;
+    border-radius: 50%;
+}
+
+/* ADVERTENCIAS */
+
+.advertencia {
+    margin-top: 10px;
+    padding: 9px 11px;
+    background: #fff0f0;
+    border: 1px solid #f2b8bd;
+    color: #a52b35;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 1.45;
+
+    i {
+        margin-right: 5px;
+    }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    .panel-card {
+        padding: 11px;
+    }
+
+    .panel-heading h3 {
+        font-size: 13px;
+    }
+
+    .medidas-lienzo {
+        flex-direction: row;
+        flex-wrap: wrap;
+        font-size: 11px;
+    }
+
+    .lienzo-scroll {
+        padding: 10px 5px;
+        max-height: 520px;
+    }
+}

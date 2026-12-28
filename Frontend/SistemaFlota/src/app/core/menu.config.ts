@@ -432,12 +432,18 @@ export const MENU_MODULOS: MenuItem[] = [
         ruta: '/produccion/control-crispeta/inventario-crispeta',
         modulo: 'produccion'
     },
-
     {
         key: 'planos-mecanicos',
         label: 'Planos Mecánicos',
         icon: 'fa-solid fa-ruler-combined',
         ruta: '/produccion/planos-mecanicos',
+        modulo: 'produccion'
+    },
+    {
+        key: 'consulta-planos-operario',
+        label: 'Consulta de Planos',
+        icon: 'fa-solid fa-magnifying-glass-chart',
+        ruta: '/produccion/planos-mecanicos/consulta',
         modulo: 'produccion'
     },
 

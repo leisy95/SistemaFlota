@@ -1,0 +1,48 @@
+<div class="panel-card">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Información de la bolsa</h3>
+            <small>Descripción y dimensiones generales.</small>
+        </div>
+
+        <button type="button" class="btn-secundario" (click)="alternar.emit()">
+            {{ abierta ? 'Listo' : 'Editar' }}
+        </button>
+    </div>
+
+    <div *ngIf="abierta">
+
+        <div class="form-group">
+            <label>Descripción</label>
+            <input type="text" [ngModel]="descripcion" name="descripcion" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>Las medidas están en</label>
+            <select [ngModel]="unidad" name="unidad" (ngModelChange)="cambiarUnidad($event)">
+                <option value="CM">Centímetros (CM)</option>
+                <option value="MM">Milímetros (MM)</option>
+            </select>
+        </div>
+
+        <div class="medidas-grid">
+            <div class="form-group">
+                <label>Ancho plano ({{ unidad }})</label>
+                <input type="number" min="1" [ngModel]="anchoBolsa" name="anchoBolsa"
+                    (ngModelChange)="cambiarAncho($event)">
+            </div>
+
+            <div class="form-group">
+                <label>Largo plano ({{ unidad }})</label>
+                <input type="number" min="1" [ngModel]="largoBolsa" name="largoBolsa"
+                    (ngModelChange)="cambiarLargo($event)">
+            </div>
+        </div>
+
+        <small class="help-text">
+            Plano de {{ anchoBolsa }} × {{ largoBolsa }} {{ unidad }}.
+        </small>
+
+    </div>
+</div>

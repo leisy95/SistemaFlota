@@ -171,6 +171,7 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                     Medida = x.Medida,
                     CantidadPerforaciones = x.CantidadPerforaciones,
                     Diametro = x.Diametro,
+                    PalabraClave = x.PalabraClave,
                     Observaciones = x.Observaciones,
                     Estado = x.Estado,
                     Version = x.Version,
@@ -276,7 +277,7 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
         //CREAR PLANO
 
         public async Task<PlanoMecanicoRespuestaDto> CrearAsync(
-    CrearPlanoMecanicoDto dto)
+            CrearPlanoMecanicoDto dto)
         {
             var idUsuario = _currentUser.IdUsuario;
 
@@ -306,6 +307,10 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                 Medida = dto.Medida.Trim(),
                 Diametro = dto.Diametro?.Trim(),
                 Observaciones = dto.Observaciones,
+
+                PalabraClave = string.IsNullOrWhiteSpace(dto.PalabraClave)
+                    ? null
+                    : dto.PalabraClave.Trim().TrimStart('#').ToUpperInvariant(),
 
                 CantidadPerforaciones =
                     dto.Detalle?.Perforaciones?.Count ?? 0,
@@ -442,6 +447,10 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
             plano.Diametro = dto.Diametro?.Trim();
             plano.Observaciones = dto.Observaciones;
 
+            plano.PalabraClave = string.IsNullOrWhiteSpace(dto.PalabraClave)
+                    ? null
+                    : dto.PalabraClave.Trim().TrimStart('#').ToUpperInvariant();
+
             plano.UsuarioActualizacionId = idUsuario.Value;
             plano.FechaActualizacion = DateTime.UtcNow;
 
@@ -570,6 +579,7 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                 CantidadPerforaciones = planoAnterior.CantidadPerforaciones,
                 Diametro = planoAnterior.Diametro,
                 Observaciones = planoAnterior.Observaciones,
+                PalabraClave = planoAnterior.PalabraClave,
 
                 Estado = "Borrador",
                 Version = planoAnterior.Version + 1,
@@ -829,6 +839,82 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
                 Activo = dto.Activo,
                 FechaCreacion = DateTime.UtcNow
             };
+        }
+
+        // CONSULTAR PLANO LIBERADO POR NÚMERO DE ORDEN DE PRODUCCIÓN
+        public async Task<ConsultaOrdenPlanoDto?> ObtenerPlanoPorOrdenAsync(
+            int numeroOrden)
+        {
+            if (numeroOrden <= 0)
+                return null;
+
+            // Consultar órdenes en Kasoft
+            var ordenes = await _informacionKasoft.ObtenerOrdenesProduccionAsync();
+
+            var orden = ordenes.FirstOrDefault(x => x.Numop == numeroOrden);
+
+            if (orden == null || string.IsNullOrWhiteSpace(orden.Refer))
+                return null;
+
+            var referencia = orden.Refer.Trim();
+
+            // Buscar la última versión activa y liberada
+            var planoId = await _context.PlanosMecanicos
+                .AsNoTracking()
+                .Where(x =>
+                    x.Activo &&
+                    x.Estado == "Liberado" &&
+                    x.Referencia == referencia)
+                .OrderByDescending(x => x.Version)
+                .ThenByDescending(x => x.Id)
+                .Select(x => (int?)x.Id)
+                .FirstOrDefaultAsync();
+
+            if (!planoId.HasValue)
+                return null;
+
+            // Obtener el plano completo reutilizando el método existente
+            var plano = await ObtenerPorIdAsync(planoId.Value);
+
+            if (plano == null)
+                return null;
+
+            // Devolver orden y plano
+            return new ConsultaOrdenPlanoDto
+            {
+                Orden = orden,
+                ReferenciaDecodificada = referencia,
+                Plano = plano
+            };
+        }
+
+        // BUSCAR PLANO LIBERADO POR PALABRA CLAVE
+        public async Task<PlanoMecanicoRespuestaDto?> ObtenerPorPalabraClaveAsync(
+            string palabraClave)
+        {
+            if (string.IsNullOrWhiteSpace(palabraClave))
+                return null;
+
+            palabraClave = palabraClave
+                .Trim()
+                .TrimStart('#')
+                .ToUpperInvariant();
+
+            var planoId = await _context.PlanosMecanicos
+                .AsNoTracking()
+                .Where(x =>
+                    x.Activo &&
+                    x.Estado == "Liberado" &&
+                    x.PalabraClave == palabraClave)
+                .OrderByDescending(x => x.Version)
+                .ThenByDescending(x => x.Id)
+                .Select(x => (int?)x.Id)
+                .FirstOrDefaultAsync();
+
+            if (!planoId.HasValue)
+                return null;
+
+            return await ObtenerPorIdAsync(planoId.Value);
         }
     }
 }

@@ -34,5 +34,12 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
         Task<bool> LiberarAsync(int id);
 
         Task<bool> EliminarAsync(int id);
+
+        // Para consultar plano mecanico
+        Task<ConsultaOrdenPlanoDto?>
+            ObtenerPlanoPorOrdenAsync(int numeroOrden);
+
+        // Para consultar palabra clave
+        Task<PlanoMecanicoRespuestaDto?> ObtenerPorPalabraClaveAsync( string palabraClave);
     }
 }

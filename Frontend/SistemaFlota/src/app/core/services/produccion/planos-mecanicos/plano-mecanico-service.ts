@@ -10,6 +10,7 @@ import { ActualizarPlanoMecanico } from '../../../models/produccion/planos-mecan
 import { OrdenesProduccion } from '../../../models/produccion/planos-mecanicos/ordenes-produccion.model';
 import { ReferenciaInterpretada } from '../../../models/produccion/planos-mecanicos/referencia-interpretada.model';
 import { ReferenciaKasoft } from '../../../models/produccion/planos-mecanicos/referencia-kasoft.model';
+import { ConsultaOrdenPlano } from '../../../models/produccion/planos-mecanicos/consulta-orden-plano.model';
 
 @Injectable({
     providedIn: 'root'
@@ -112,6 +113,20 @@ export class PlanoMecanicoService {
         return this.http.put<{ mensaje: string; resultado: boolean }>(
             `${this.apiUrl}/${id}/liberar`,
             {}
+        );
+    }
+
+    // CONSULTAR ORDEN DE PRODUCCIÓN Y SU ÚLTIMO PLANO LIBERADO
+    obtenerPlanoPorOrden(numeroOrden: number): Observable<ConsultaOrdenPlano> {
+        return this.http.get<ConsultaOrdenPlano>(
+            `${this.apiUrl}/orden/${numeroOrden}`
+        );
+    }
+
+    // CONSULTAR PLANO LIBERADO POR PALABRA CLAVE
+    obtenerPorPalabraClave(palabraClave: string): Observable<PlanoMecanico> {
+        return this.http.get<PlanoMecanico>(
+            `${this.apiUrl}/palabra-clave/${encodeURIComponent(palabraClave.trim())}`
         );
     }
 
