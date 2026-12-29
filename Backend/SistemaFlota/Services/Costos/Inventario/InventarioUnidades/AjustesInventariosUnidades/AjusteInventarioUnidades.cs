@@ -26,67 +26,90 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioUnidades.AjustesInve
             _consecutivoService = consecutivoService;
         }
 
+
         public async Task<AjusteInventarioUnidadDto> CrearAsync(
             CrearAjusteInventarioUnidadDto dto)
         {
+            if (dto.Cantidad <= 0)
+                throw new Exception("La cantidad debe ser mayor que cero.");
+
+            await using var transaccion =
+                await _context.Database.BeginTransactionAsync();
+
+            AjusteInventarioUnidad ajuste;
             var inventario = await _context.InventariosUnidades
                 .Include(i => i.Material)
                 .FirstOrDefaultAsync(i => i.Id == dto.InventarioUnidadId);
 
-            if (inventario == null)
-                throw new Exception("El material no existe en el inventario de unidades.");
-
-            var stockAnterior = inventario.StockActual;
-            var stockNuevo = stockAnterior;
-
-            switch (dto.Tipo)
+            try
             {
-                case "Entrada":
-                    stockNuevo += dto.Cantidad;
-                    break;
+                if (inventario == null)
+                    throw new Exception(
+                        "El material no existe en el inventario de unidades.");
 
-                case "Salida":
-                    if (dto.Cantidad > stockAnterior)
-                        throw new Exception("La cantidad supera el stock disponible.");
+                var stockAnterior = inventario.StockActual;
+                var stockNuevo = stockAnterior;
 
-                    stockNuevo -= dto.Cantidad;
-                    break;
+                switch (dto.Tipo)
+                {
+                    case "Entrada":
+                        stockNuevo += dto.Cantidad;
+                        break;
 
-                default:
-                    throw new Exception("Tipo de ajuste inválido.");
+                    case "Salida":
+                        if (dto.Cantidad > stockAnterior)
+                            throw new Exception(
+                                "La cantidad supera el stock disponible.");
+
+                        stockNuevo -= dto.Cantidad;
+                        break;
+
+                    default:
+                        throw new Exception("Tipo de ajuste inválido.");
+                }
+
+                var numero = await _consecutivoService.GenerarAsync(
+                    "AjusteInventarioUnidad");
+
+                inventario.StockActual = stockNuevo;
+                inventario.ValorInventario =
+                    stockNuevo * inventario.CostoPromedio;
+                inventario.FechaActualizacion = DateTime.Now;
+
+                ajuste = new AjusteInventarioUnidad
+                {
+                    NumeroAjuste = numero,
+                    Fecha = DateTime.Now,
+                    InventarioUnidadId = inventario.Id,
+                    Tipo = dto.Tipo,
+                    Cantidad = dto.Cantidad,
+                    StockAnterior = stockAnterior,
+                    StockNuevo = stockNuevo,
+                    CostoPromedio = inventario.CostoPromedio,
+                    Motivo = dto.Motivo,
+                    Observaciones = dto.Observaciones,
+                    UsuarioId = _currentUser.IdUsuario!.Value
+                };
+
+                _context.AjustesInventarioUnidades.Add(ajuste);
+
+                await _context.SaveChangesAsync();
+
+                await transaccion.CommitAsync();
             }
-
-            inventario.StockActual = stockNuevo;
-            inventario.ValorInventario = stockNuevo * inventario.CostoPromedio;
-            inventario.FechaActualizacion = DateTime.Now;
-
-            var numero = await _consecutivoService.GenerarAsync("AjusteInventarioUnidad");
-
-            var ajuste = new AjusteInventarioUnidad
+            catch
             {
-                NumeroAjuste = numero,
-                Fecha = DateTime.Now,
-                InventarioUnidadId = inventario.Id,
-                Tipo = dto.Tipo,
-                Cantidad = dto.Cantidad,
-                StockAnterior = stockAnterior,
-                StockNuevo = stockNuevo,
-                CostoPromedio = inventario.CostoPromedio,
-                Motivo = dto.Motivo,
-                Observaciones = dto.Observaciones,
-                UsuarioId = _currentUser.IdUsuario!.Value
-            };
-
-            _context.AjustesInventarioUnidades.Add(ajuste);
-
-            await _context.SaveChangesAsync();
+                await transaccion.RollbackAsync();
+                throw;
+            }
 
             await AuditarAsync(
                 "Crear",
                 "AjusteInventarioUnidad",
                 $"Se creó el ajuste {ajuste.NumeroAjuste} de tipo " +
-                $"{ajuste.Tipo} para el inventario de unidades {inventario.Id}. " +
-                $"Stock anterior: {stockAnterior}; stock nuevo: {stockNuevo}. " +
+                $"{ajuste.Tipo} para el inventario de unidades {inventario!.Id}. " +
+                $"Stock anterior: {ajuste.StockAnterior}; " +
+                $"stock nuevo: {ajuste.StockNuevo}. " +
                 $"Motivo: {ajuste.Motivo}.",
                 ajuste.Id
             );
@@ -96,7 +119,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioUnidades.AjustesInve
                 Id = ajuste.Id,
                 NumeroAjuste = ajuste.NumeroAjuste,
                 Fecha = ajuste.Fecha,
-                Material = inventario.Material!.DescripcionCompra ?? "",
+                Material = inventario!.Material!.DescripcionCompra ?? "",
                 Color = inventario.Color,
                 Tipo = ajuste.Tipo,
                 Cantidad = ajuste.Cantidad,
@@ -106,6 +129,7 @@ namespace SistemaFlota.Services.Costos.Inventario.InventarioUnidades.AjustesInve
                 Observaciones = ajuste.Observaciones
             };
         }
+
 
         public async Task<InventarioUnidadAjusteDto> ObtenerInventarioAsync(int inventarioUnidadId)
         {
