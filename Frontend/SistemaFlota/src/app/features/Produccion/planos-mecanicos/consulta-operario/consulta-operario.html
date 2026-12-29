@@ -1,6 +1,6 @@
 <div class="layout-container">
 
-    <!-- Panel izquierdo: Orden de producción y Cliente -->
+    <!-- Panel izquierdo: Orden de producción, Cliente y Palabra clave -->
     <aside class="sidebar-card">
 
         <!-- BUSCAR POR ORDEN -->
@@ -19,25 +19,7 @@
             </button>
         </div>
 
-        <!-- BUSCAR POR PALABRA CLAVE -->
-        <div class="form-group">
-            <label for="palabra-clave-input">Palabra clave</label>
-
-            <input id="palabra-clave-input" type="text" class="orden-input" placeholder="Ejemplo: VGS"
-                [value]="palabraClave" (input)="palabraClave = $any($event.target).value"
-                (keyup.enter)="consultarPalabraClave()" />
-
-            <p class="helper-text">
-                Ingrese la palabra clave registrada en el plano.
-            </p>
-
-            <button type="button" class="btn-primary full-width" (click)="consultarPalabraClave()"
-                [disabled]="consultando">
-                {{ consultando ? 'Consultando...' : 'Buscar palabra clave' }}
-            </button>
-        </div>
-
-        <!-- INFORMACIÓN DEL RESULTADO -->
+        <!-- INFORMACIÓN DEL CLIENTE (se conserva al buscar por palabra clave) -->
         @if (consulta; as resultado) {
         <div class="cliente-box">
             <span class="cliente-label">Cliente reconocido</span>
@@ -54,9 +36,36 @@
                 {{ resultado.orden.descrip }}
             </p>
         </div>
+
+        <!-- OBSERVACIÓN DEL JEFE DE PLANTA -->
+        @if (observacionOrden) {
+        <div class="observacion-box">
+            <span class="observacion-label">Observación de la orden (jefe de planta)</span>
+            <p class="observacion-texto">{{ observacionOrden }}</p>
+        </div>
         }
 
-        <!-- MENSAJES -->
+        <!-- CAJA AZUL CONTEXTUAL CUANDO NO TIENE PLANO PROPIO -->
+        @if (requierePalabraClave) {
+        <div class="clave-box">
+            <p class="clave-texto">
+                Este cliente no tiene plano propio para esta medida. Si el jefe de planta dejó una
+                <strong>palabra clave con #</strong> (ej. #VGS) en la observación de la orden, escríbala aquí.
+            </p>
+
+            <input id="palabra-clave-input" type="text" class="orden-input" placeholder="PALABRA CLAVE (EJ. VGS)"
+                [value]="palabraClave" (input)="palabraClave = $any($event.target).value"
+                (keyup.enter)="consultarPalabraClave()" />
+
+            <button type="button" class="btn-primary full-width" (click)="consultarPalabraClave()"
+                [disabled]="buscandoClave">
+                {{ buscandoClave ? 'Buscando...' : 'Aplicar palabra clave' }}
+            </button>
+        </div>
+        }
+        }
+
+        <!-- MENSAJES DE ERROR -->
         @if (mensajeError) {
         <div class="cliente-box">
             <p class="cliente-desc">{{ mensajeError }}</p>
@@ -66,25 +75,27 @@
     </aside>
 
     <!-- Panel derecho: Plano de perforación -->
-    @if (consulta; as resultado) {
+    @if (consulta?.plano; as plano) {
     <main class="main-card">
 
         <header class="card-header">
             <div>
                 <h1 class="title">Plano de perforación</h1>
-                <p class="subtitle">{{ resultado.plano.medida }}</p>
-                <p class="meta">
-                    Versión {{ resultado.plano.version }}
-                </p>
+                <p class="subtitle">{{ plano.medida }}</p>
+                <p class="meta">Versión {{ plano.version }}</p>
             </div>
 
             <div class="header-badges">
                 <span class="badge-liberado">
-                    {{ resultado.plano.estado }}
+                    {{ plano.estado }}
                 </span>
 
                 <span class="badge-note">
+                    @if (origenPlano === 'palabra-clave') {
+                    Elegido por la palabra clave «{{ palabraClaveAplicada }}» del jefe de planta
+                    } @else {
                     Plano de su cliente y su medida
+                    }
                 </span>
             </div>
         </header>
@@ -93,22 +104,20 @@
 
             <!-- Área del dibujo SVG -->
             <section class="viewer-box" #viewerBox>
-
-                <app-vista-previa-plano [anchoBolsa]="resultado.plano.detalle?.anchoBolsa ?? 0"
-                    [largoBolsa]="resultado.plano.detalle?.largoBolsa ?? 0"
-                    [perforaciones]="$any(resultado.plano.detalle?.perforaciones ?? [])"
-                    [etiquetaPerforacion]="etiquetaPerforacion"
-                    [fuelleLateral]="resultado.plano.detalle?.fuelleLateral ?? 0"
-                    [fuelleSuperior]="resultado.plano.detalle?.fuelleSuperior ?? 0"
-                    [fuelleFondo]="resultado.plano.detalle?.fuelleFondo ?? 0"
-                    [gancho]="resultado.plano.detalle?.gancho ?? 'Sin gancho'"
-                    [orientacionGancho]="resultado.plano.detalle?.orientacionGancho ?? 'Derecha'"
-                    [cinta]="resultado.plano.detalle?.cinta ?? 'Sin cinta'"
-                    [ubicacionCinta]="resultado.plano.detalle?.ubicacionCinta ?? 'Abajo'"
-                    [anchoCinta]="resultado.plano.detalle?.anchoCinta ?? 0" [mostrarArte]="verArte" [arteUrl]="null"
-                    [perforacionFueraDeBolsa]="[]" [perforacionesEnConflicto]="[]" [hayAdvertencias]="false">
-                </app-vista-previa-plano>
-
+                <div class="viewer-zoom-wrap" [style.transform]="'scale(' + zoomLevel + ')'"
+                    [style.transform-origin]="'center center'">
+                    <app-vista-previa-plano [anchoBolsa]="plano.detalle?.anchoBolsa ?? 0"
+                        [largoBolsa]="plano.detalle?.largoBolsa ?? 0"
+                        [perforaciones]="$any(plano.detalle?.perforaciones ?? [])"
+                        [etiquetaPerforacion]="etiquetaPerforacion" [fuelleLateral]="plano.detalle?.fuelleLateral ?? 0"
+                        [fuelleSuperior]="plano.detalle?.fuelleSuperior ?? 0"
+                        [fuelleFondo]="plano.detalle?.fuelleFondo ?? 0" [gancho]="plano.detalle?.gancho ?? 'Sin gancho'"
+                        [orientacionGancho]="plano.detalle?.orientacionGancho ?? 'Derecha'"
+                        [cinta]="plano.detalle?.cinta ?? 'Sin cinta'"
+                        [ubicacionCinta]="plano.detalle?.ubicacionCinta ?? 'Abajo'"
+                        [anchoCinta]="plano.detalle?.anchoCinta ?? 0" [mostrarArte]="verArte" [arteUrl]="null"
+                        [perforacionFueraDeBolsa]="[]" [perforacionesEnConflicto]="[]" [hayAdvertencias]="false" />
+                </div>
             </section>
 
             <!-- Panel de instrucciones y controles -->
@@ -117,54 +126,41 @@
                 <div class="warning-box">
                     <h4>Revise antes de montar</h4>
 
-                    <!-- Observaciones -->
-                    <p>
-                        {{ resultado.plano.detalle?.notasAntesDeMontar || 'Sin observaciones registradas.' }}
-                    </p>
+                    <p>{{ plano.detalle?.notasAntesDeMontar || 'Sin observaciones registradas.' }}</p>
 
-                    <!-- Perforaciones -->
                     <div class="detalle-revision">
                         <strong>Perforaciones:</strong>
-
                         <ul>
-                            <li *ngFor="let p of resultado.plano.detalle?.perforaciones ?? []">
-                                {{ p.nombre }} -
-                                {{ p.tipo }} -
-                                {{ p.ancho }} × {{ p.alto }} mm -
-                                Orientación: {{ p.orientacion }}
+                            <li *ngFor="let p of plano.detalle?.perforaciones ?? []">
+                                {{ p.nombre }} - {{ p.tipo }} - {{ p.ancho }} × {{ p.alto }} mm - Orientación: {{
+                                p.orientacion }}
                             </li>
                         </ul>
                     </div>
 
-                    <!-- Asa -->
                     <div class="detalle-revision">
                         <strong>Asa:</strong>
-                        {{ resultado.plano.detalle?.asa ?? 'Sin asa' }}
-
-                        <span *ngIf="resultado.plano.detalle?.distanciaAsaBorde">
-                            - Distancia al borde:
-                            {{ resultado.plano.detalle?.distanciaAsaBorde }} mm
+                        {{ plano.detalle?.asa ?? 'Sin asa' }}
+                        <span *ngIf="plano.detalle?.distanciaAsaBorde">
+                            - Distancia al borde: {{ plano.detalle?.distanciaAsaBorde }} mm
                         </span>
                     </div>
 
-                    <!-- Gancho -->
                     <div class="detalle-revision">
                         <strong>Gancho:</strong>
-                        {{ resultado.plano.detalle?.gancho ?? 'Sin gancho' }}
+                        {{ plano.detalle?.gancho ?? 'Sin gancho' }}
                     </div>
 
-                    <!-- Cinta -->
                     <div class="detalle-revision">
                         <strong>Cinta:</strong>
-                        {{ resultado.plano.detalle?.cinta ?? 'Sin cinta' }}
+                        {{ plano.detalle?.cinta ?? 'Sin cinta' }}
                     </div>
 
-                    <!-- Fuelles -->
                     <div class="detalle-revision">
                         <strong>Fuelles:</strong>
-                        Lateral: {{ resultado.plano.detalle?.fuelleLateral ?? 0 }} mm |
-                        Superior: {{ resultado.plano.detalle?.fuelleSuperior ?? 0 }} mm |
-                        Fondo: {{ resultado.plano.detalle?.fuelleFondo ?? 0 }} mm
+                        Lateral: {{ plano.detalle?.fuelleLateral ?? 0 }} mm |
+                        Superior: {{ plano.detalle?.fuelleSuperior ?? 0 }} mm |
+                        Fondo: {{ plano.detalle?.fuelleFondo ?? 0 }} mm
                     </div>
                 </div>
 
@@ -174,13 +170,8 @@
                 </label>
 
                 <div class="zoom-buttons">
-                    <button type="button" class="btn-outline" (click)="acercar()">
-                        Acercar
-                    </button>
-
-                    <button type="button" class="btn-outline" (click)="alejar()">
-                        Alejar
-                    </button>
+                    <button type="button" class="btn-outline" (click)="acercar()">Acercar</button>
+                    <button type="button" class="btn-outline" (click)="alejar()">Alejar</button>
                 </div>
 
                 <button type="button" class="btn-outline full-width" (click)="pantallaCompleta(viewerBox)">
@@ -197,9 +188,14 @@
     } @else {
     <main class="main-card">
         <p>
-            {{ consultando
-            ? 'Consultando información de la orden...'
-            : 'Ingrese una orden de producción para consultar su plano.' }}
+            @if (consultando) {
+            Consultando información de la orden...
+            } @else if (requierePalabraClave) {
+            Esta orden no tiene plano propio. Ingrese la palabra clave en el panel izquierdo para cargar el plano
+            correspondiente.
+            } @else {
+            Ingrese una orden de producción para consultar su plano.
+            }
         </p>
     </main>
     }

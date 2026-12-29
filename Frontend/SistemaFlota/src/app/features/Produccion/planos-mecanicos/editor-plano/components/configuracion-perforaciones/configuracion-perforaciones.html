@@ -142,49 +142,62 @@
 
             <div class="divider-patron"></div>
 
+
             <!-- FORMULARIO DE PATRÓN -->
             <div *ngIf="mostrarFormularioPatron">
 
                 <!-- ENCABEZADO -->
                 <div class="panel-heading">
                     <div>
-                        <h3>Agregar perforador</h3>
-                        <small>Configura una nueva distribución independiente.</small>
+                        <h3>
+                            {{ indicePatronEditando !== null ? 'Editar patrón' : 'Nuevo patrón' }}
+                        </h3>
+                        <small>
+                            Configura el perforador y la distribución de sus perforaciones.
+                        </small>
                     </div>
                 </div>
 
                 <!-- TIPO DE PERFORACIÓN -->
-                <select [ngModel]="tipoPerforacionSeleccionado" name="tipoPerforacionPatron"
-                    (ngModelChange)="cambiarTipoPerforacion($event)">
+                <div class="form-group">
+                    <label>Tipo de perforación</label>
 
-                    <option [ngValue]="null">Seleccione un tipo</option>
+                    <select [ngModel]="tipoPerforacionSeleccionado" name="tipoPerforacionPatron"
+                        (ngModelChange)="cambiarTipoPerforacion($event)">
 
-                    <option *ngFor="let tipo of tiposPerforacion" [ngValue]="tipo">
-                        {{ tipo }}
-                    </option>
-                </select>
+                        <option [ngValue]="null">Seleccione un tipo</option>
+
+                        <option *ngFor="let tipo of tiposPerforacion" [ngValue]="tipo">
+                            {{ tipo }}
+                        </option>
+                    </select>
+                </div>
 
                 <!-- PERFORADOR -->
-                <select [ngModel]="perforadorPatronId" name="perforadorPatronId"
-                    [disabled]="!tipoPerforacionSeleccionado" (ngModelChange)="seleccionarPerforadorPatron($event)">
+                <div class="form-group">
+                    <label>Perforador</label>
 
-                    <option [ngValue]="null">Seleccione un perforador</option>
+                    <select [ngModel]="perforadorPatronId" name="perforadorPatronId"
+                        [disabled]="!tipoPerforacionSeleccionado" (ngModelChange)="seleccionarPerforadorPatron($event)">
 
-                    <option *ngFor="let perf of perforadoresDelTipo" [ngValue]="perf.id">
-                        {{ perf.nombre }}
-                    </option>
-                </select>
+                        <option [ngValue]="null">Seleccione un perforador</option>
 
-                <!-- DIMENSIONES -->
+                        <option *ngFor="let perf of perforadoresDelTipo" [ngValue]="perf.id">
+                            {{ perf.nombre }}
+                        </option>
+                    </select>
+                </div>
+
+                <!-- DIMENSIONES DEL PERFORADOR -->
                 <div class="medidas-grid" *ngIf="perforadorPatronSeleccionado as perf">
 
                     <div class="form-group">
-                        <label>Ancho (mm)</label>
+                        <label>Ancho del perforador (mm)</label>
                         <input type="number" [value]="perf.ancho" readonly>
                     </div>
 
                     <div class="form-group">
-                        <label>Alto (mm)</label>
+                        <label>Alto del perforador (mm)</label>
                         <input type="number" [value]="perf.alto" readonly>
                     </div>
 
@@ -195,10 +208,10 @@
                     <label>Nombre del patrón</label>
 
                     <input type="text" [ngModel]="nombrePatron" name="nombrePatron"
-                        (ngModelChange)="nombrePatronChange.emit($event)">
+                        placeholder="Ejemplo: Distribución superior" (ngModelChange)="nombrePatronChange.emit($event)">
                 </div>
 
-                <!-- FILAS -->
+                <!-- DISTRIBUCIÓN POR FILAS -->
                 <div class="form-group">
                     <label>Distribución por filas</label>
 
@@ -210,64 +223,60 @@
 
                 <!-- SEPARACIONES -->
                 <div class="medidas-grid">
+
                     <div class="form-group">
                         <label>Separación horizontal (mm)</label>
+
                         <input type="number" [ngModel]="separacionHorizontalPatron" name="separacionHorizontalPatron"
                             (ngModelChange)="separacionHorizontalPatronChange.emit($event)">
                     </div>
 
                     <div class="form-group">
                         <label>Separación vertical (mm)</label>
+
                         <input type="number" [ngModel]="separacionVerticalPatron" name="separacionVerticalPatron"
                             (ngModelChange)="separacionVerticalPatronChange.emit($event)">
                     </div>
+
                 </div>
 
-                <!-- POSICIÓN -->
+                <!-- DIMENSIONES DE LA BOLSA -->
+                <div class="panel-heading">
+                    <div>
+                        <h3>Área de distribución</h3>
+                        <small>Dimensiones generales de la bolsa.</small>
+                    </div>
+                </div>
+
                 <div class="medidas-grid">
+
+                    <div class="form-group">
+                        <label>Ancho de la bolsa (mm)</label>
+                        <input type="number" [value]="anchoBolsa" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Alto de la bolsa (mm)</label>
+                        <input type="number" [value]="largoBolsa" readonly>
+                    </div>
+
+                </div>
+
+                <!-- POSICIÓN DEL PATRÓN -->
+                <div class="medidas-grid">
+
                     <div class="form-group">
                         <label>Posición X (mm)</label>
+
                         <input type="number" [ngModel]="posicionXPatron" name="posicionXPatron"
                             (ngModelChange)="posicionXPatronChange.emit($event)">
                     </div>
 
                     <div class="form-group">
                         <label>Posición Y (mm)</label>
+
                         <input type="number" [ngModel]="posicionYPatron" name="posicionYPatron"
                             (ngModelChange)="posicionYPatronChange.emit($event)">
-                    </div>
-                </div>
-
-                <!-- ÁREA DE LA BOLSA -->
-                <div class="medidas-grid">
-
-                    <div class="form-group">
-                        <label>Ancho del área (mm)</label>
-                        <input type="number" [value]="anchoBolsa" readonly>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Alto del área (mm)</label>
-                        <input type="number" [value]="largoBolsa" readonly>
-                    </div>
-
-                </div>
-
-                <!-- POSICIÓN -->
-                <div class="medidas-grid">
-
-                    <div class="form-group">
-                        <label>Posición X (mm)</label>
-
-                        <input type="number" [ngModel]="posicionXPatron" name="posicionXPatron"
-                            (ngModelChange)="posicionXChange.emit($event)">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Posición Y (mm)</label>
-
-                        <input type="number" [ngModel]="posicionYPatron" name="posicionYPatron"
-                            (ngModelChange)="posicionYChange.emit($event)">
                     </div>
 
                 </div>
@@ -291,24 +300,30 @@
                 <div class="acciones-patron">
 
                     <button type="button" class="btn-secundario" (click)="generarVistaPreviaPatron()">
+
                         <i class="fa-solid fa-eye"></i>
                         Vista previa
                     </button>
 
                     <button type="button" class="btn-secundario" (click)="volverAlPlanoGuardado()">
+
                         Volver al plano guardado
                     </button>
 
                     <button type="button" class="btn-agregar" (click)="agregarPatron()">
-                        <i class="fa-solid fa-plus"></i>
-                        {{ indicePatronEditando !== null ? 'Actualizar patrón' : 'Agregar patrón' }}
+
+                        <i class="fa-solid fa-check"></i>
+
+                        {{ indicePatronEditando !== null
+                        ? 'Actualizar patrón'
+                        : 'Agregar patrón' }}
                     </button>
 
                 </div>
 
-
             </div>
             <!-- FIN FORMULARIO DE PATRÓN -->
+
 
             <!-- BOTÓN NUEVO PATRÓN -->
             <button *ngIf="!mostrarFormularioPatron" type="button" class="btn-agregar btn-block"
@@ -331,9 +346,12 @@
         <div class="panel-heading">
             <div>
                 <h3>Perforaciones ({{ perforaciones.length }})</h3>
+                <small>Consulta y selecciona las perforaciones del plano.</small>
             </div>
 
-            <button type="button" class="btn-secundario" (click)="fijarTodas()">
+            <button *ngIf="perforaciones.length > 0" type="button" class="btn-secundario" (click)="fijarTodas()">
+
+                <i class="fa-solid fa-lock"></i>
                 Fijar todas
             </button>
         </div>

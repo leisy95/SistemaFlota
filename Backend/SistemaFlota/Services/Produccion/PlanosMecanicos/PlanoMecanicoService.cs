@@ -5,6 +5,7 @@ using SistemaFlota.Models.Produccion.PlanosMecanicos;
 using SistemaFlota.Services.Auditorias.Base;
 using SistemaFlota.Services.Auth;
 using SistemaFlota.Services.InformacionKasoft;
+using SistemaFlota.Services.InformacionKasoft.OrdenesProduccionKasoft;
 using SistemaFlota.Services.Referencias;
 
 namespace SistemaFlota.Services.Produccion.PlanosMecanicos
@@ -16,6 +17,7 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
         private readonly IInformacionKasoftService _informacionKasoft;
         private readonly IReferenciaDecoderService _referenciaDecoder;
         private readonly IDescripcionReferenciaService _descripcionReferencia;
+        private readonly IOrdenesProduccionRepository _ordenesRepository;
 
         public PlanoMecanicoService(
             AppDbContext context,
@@ -23,7 +25,8 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
             SistemaFlota.AuditoriaService auditoria,
             IInformacionKasoftService informacionKasoft,
             IReferenciaDecoderService referenciaDecoder,
-            IDescripcionReferenciaService descripcionReferencia)
+            IDescripcionReferenciaService descripcionReferencia,
+            IOrdenesProduccionRepository ordenesRepository)
             : base(auditoria, currentUser)
         {
             _context = context;
@@ -31,6 +34,7 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
             _informacionKasoft = informacionKasoft;
             _referenciaDecoder = referenciaDecoder;
             _descripcionReferencia = descripcionReferencia;
+            _ordenesRepository = ordenesRepository;
         }
 
         // BUSCAR REFERENCIAS DESEDE KASOFT PARA EL AUTOCOMPLETADO
@@ -60,8 +64,8 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
             if (string.IsNullOrWhiteSpace(referencia))
                 return null;
 
-            var orden = await _informacionKasoft
-                .ObtenerOrdenProduccionPorReferenciaAsync(referencia.Trim());
+            var orden = await _ordenesRepository
+                .ObtenerPorReferenciaAsync(referencia.Trim());
 
             if (orden == null)
                 return null;
@@ -841,45 +845,46 @@ namespace SistemaFlota.Services.Produccion.PlanosMecanicos
             };
         }
 
-        // CONSULTAR PLANO LIBERADO POR NÚMERO DE ORDEN DE PRODUCCIÓN
+        // CONSULTAR ORDEN Y VERIFICAR SI TIENE PLANO LIBERADO
         public async Task<ConsultaOrdenPlanoDto?> ObtenerPlanoPorOrdenAsync(
             int numeroOrden)
         {
             if (numeroOrden <= 0)
                 return null;
 
-            // Consultar órdenes en Kasoft
-            var ordenes = await _informacionKasoft.ObtenerOrdenesProduccionAsync();
+            // Consultar orden directamente en Kasoft mediante el repositorio
+            var orden = await _ordenesRepository
+                .ObtenerPorNumeroAsync(numeroOrden);
 
-            var orden = ordenes.FirstOrDefault(x => x.Numop == numeroOrden);
-
-            if (orden == null || string.IsNullOrWhiteSpace(orden.Refer))
+            if (orden == null)
                 return null;
 
-            var referencia = orden.Refer.Trim();
+            var referencia = string.IsNullOrWhiteSpace(orden.Refer)
+                ? string.Empty
+                : orden.Refer.Trim();
 
-            // Buscar la última versión activa y liberada
-            var planoId = await _context.PlanosMecanicos
-                .AsNoTracking()
-                .Where(x =>
-                    x.Activo &&
-                    x.Estado == "Liberado" &&
-                    x.Referencia == referencia)
-                .OrderByDescending(x => x.Version)
-                .ThenByDescending(x => x.Id)
-                .Select(x => (int?)x.Id)
-                .FirstOrDefaultAsync();
+            // Buscar plano liberado
+            PlanoMecanicoRespuestaDto? plano = null;
 
-            if (!planoId.HasValue)
-                return null;
+            if (!string.IsNullOrWhiteSpace(referencia))
+            {
+                var planoId = await _context.PlanosMecanicos
+                    .AsNoTracking()
+                    .Where(x =>
+                        x.Activo &&
+                        x.Estado == "Liberado" &&
+                        x.Referencia == referencia)
+                    .OrderByDescending(x => x.Version)
+                    .ThenByDescending(x => x.Id)
+                    .Select(x => (int?)x.Id)
+                    .FirstOrDefaultAsync();
 
-            // Obtener el plano completo reutilizando el método existente
-            var plano = await ObtenerPorIdAsync(planoId.Value);
+                if (planoId.HasValue)
+                {
+                    plano = await ObtenerPorIdAsync(planoId.Value);
+                }
+            }
 
-            if (plano == null)
-                return null;
-
-            // Devolver orden y plano
             return new ConsultaOrdenPlanoDto
             {
                 Orden = orden,

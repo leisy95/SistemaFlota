@@ -1894,6 +1894,9 @@ export class EditorPlano implements OnInit, OnDestroy {
         observaciones:
           this.observacion.trim() || null,
 
+        palabraClave:
+          this.palabraClave.trim().replace(/^#+/, '').toUpperCase() || null,
+
         clientes: [...this.clientes],
 
         detalle: this.construirDetalle()

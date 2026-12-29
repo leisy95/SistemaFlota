@@ -736,6 +736,14 @@ export class ConfiguracionPerforaciones {
     this.tipoPerforacionChange.emit(null);
     this.perforadorPatronChange.emit(null);
 
+    this.separacionHorizontalPatronChange.emit(20);
+    this.separacionVerticalPatronChange.emit(20);
+
+    this.posicionXPatronChange.emit(0);
+    this.posicionYPatronChange.emit(0);
+
+    this.orientacionPatronChange.emit('Abajo');
+
     this.mostrarFormularioPatron = true;
   }
 }

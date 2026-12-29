@@ -5,42 +5,41 @@ import { PlanoMecanicoService } from '../../../../core/services/produccion/plano
 import { VistaPreviaPlano } from '../editor-plano/components/vista-previa-plano/vista-previa-plano';
 import { Perforacion } from '../../../../core/models/produccion/planos-mecanicos/Perforadores/perforacion.model';
 
+type OrigenPlano = 'orden' | 'palabra-clave' | null;
+
 @Component({
   selector: 'app-consulta-operario',
   standalone: true,
-  imports: [
-    CommonModule,
-    VistaPreviaPlano
-  ],
+  imports: [CommonModule, VistaPreviaPlano],
   templateUrl: './consulta-operario.html',
   styleUrl: './consulta-operario.scss',
 })
 export class ConsultaOperario {
-
-  ordenProduccion = '24000';
+  ordenProduccion = '';
+  ordenConsultada = '';
+  palabraClave = '';
+  palabraClaveAplicada = '';
 
   consulta: ConsultaOrdenPlano | null = null;
+  observacionOrden = '';
+  origenPlano: OrigenPlano = null;
+  requierePalabraClave = false;
 
   consultando = false;
+  buscandoClave = false;
   mensajeError = '';
 
   verArte = true;
   zoomLevel = 1;
 
-  // Para consultar palabra clave
-  palabraClave = '';
-
-  constructor(
-    private planoService: PlanoMecanicoService
-  ) { }
+  constructor(private planoService: PlanoMecanicoService) { }
 
   consultarOrden(): void {
     const numeroOrden = Number(this.ordenProduccion.trim());
 
-    this.consulta = null;
-    this.mensajeError = '';
+    this.resetEstadoConsulta();
 
-    if (!numeroOrden || numeroOrden <= 0) {
+    if (!Number.isInteger(numeroOrden) || numeroOrden <= 0) {
       this.mensajeError = 'Ingrese un número de orden válido.';
       return;
     }
@@ -49,76 +48,79 @@ export class ConsultaOperario {
 
     this.planoService.obtenerPlanoPorOrden(numeroOrden).subscribe({
       next: (respuesta) => {
+        this.ordenConsultada = String(numeroOrden);
         this.consulta = respuesta;
+        this.observacionOrden = this.extraerObservacion(respuesta);
+
+        if (respuesta.plano) {
+          this.origenPlano = 'orden';
+          this.requierePalabraClave = false;
+        } else {
+          this.origenPlano = null;
+          this.requierePalabraClave = true;
+          this.palabraClave = this.extraerClaveSugerida(this.observacionOrden);
+        }
+
         this.consultando = false;
       },
       error: (error) => {
-        this.consulta = null;
         this.consultando = false;
-
         this.mensajeError =
           error.status === 404
-            ? 'No se encontró un plano liberado para esta orden de producción.'
+            ? 'No se encontró la orden de producción en v_produccion.'
             : 'No fue posible consultar la orden. Intente nuevamente.';
-      }
+      },
     });
   }
 
   consultarPalabraClave(): void {
-    const clave = this.palabraClave.trim();
+    const consultaActual = this.consulta;
+    const clave = this.normalizarClave(this.palabraClave);
 
-    this.consulta = null;
     this.mensajeError = '';
+
+    if (!consultaActual) {
+      this.mensajeError = 'Primero consulte una orden de producción.';
+      return;
+    }
 
     if (!clave) {
       this.mensajeError = 'Ingrese una palabra clave.';
       return;
     }
 
-    this.consultando = true;
+    this.buscandoClave = true;
 
     this.planoService.obtenerPorPalabraClave(clave).subscribe({
       next: (plano) => {
         this.consulta = {
-          orden: {
-            numop: 0,
-            fechaop: '',
-            horaop: '',
-            cliente: 0,
-            nombrecliente: 'Consulta por palabra clave',
-            refer: '',
-            descrip: '',
-            canprog: 0,
-            um: ''
-          },
-          referenciaDecodificada: plano.referencia,
-          plano
+          ...consultaActual,
+          plano,
         };
-
-        this.consultando = false;
+        this.palabraClave = clave;
+        this.palabraClaveAplicada = clave;
+        this.origenPlano = 'palabra-clave';
+        this.requierePalabraClave = false;
+        this.buscandoClave = false;
       },
       error: (error) => {
-        this.consulta = null;
-        this.consultando = false;
-
+        this.buscandoClave = false;
         this.mensajeError =
           error.status === 404
             ? 'No se encontró un plano liberado con esa palabra clave.'
             : 'No fue posible consultar la palabra clave. Intente nuevamente.';
-      }
+      },
     });
   }
 
-  etiquetaPerforacion(p: Perforacion): string {
-    return p.nombre;
-  }
+  etiquetaPerforacion = (p: Perforacion): string => p.nombre;
 
   acercar(): void {
-    this.zoomLevel = Math.min(this.zoomLevel + 0.15, 2.2);
+    this.zoomLevel = Math.min(Number((this.zoomLevel + 0.15).toFixed(2)), 2.2);
   }
 
   alejar(): void {
-    this.zoomLevel = Math.max(this.zoomLevel - 0.15, 0.7);
+    this.zoomLevel = Math.max(Number((this.zoomLevel - 0.15).toFixed(2)), 0.7);
   }
 
   pantallaCompleta(elemento: HTMLElement): void {
@@ -130,10 +132,45 @@ export class ConsultaOperario {
   }
 
   confirmarRevision(): void {
-    if (!this.consulta) {
+    if (!this.consulta?.plano) {
       return;
     }
 
-    alert(`Plano de la orden ${this.ordenProduccion} confirmado.`);
+    const orden = this.ordenConsultada || this.ordenProduccion;
+    alert(`Plano de la orden ${orden} confirmado.`);
+  }
+
+  private resetEstadoConsulta(): void {
+    this.consulta = null;
+    this.ordenConsultada = '';
+    this.observacionOrden = '';
+    this.origenPlano = null;
+    this.requierePalabraClave = false;
+    this.palabraClave = '';
+    this.palabraClaveAplicada = '';
+    this.mensajeError = '';
+  }
+
+  private normalizarClave(valor: string): string {
+    return valor.trim().replace(/^#+/, '').toUpperCase();
+  }
+
+  private extraerClaveSugerida(observacion: string): string {
+    const match = observacion.match(/#([A-Za-z0-9_-]+)/);
+    return match ? match[1].toUpperCase() : '';
+  }
+
+  private extraerObservacion(respuesta: ConsultaOrdenPlano): string {
+    const raw = respuesta as ConsultaOrdenPlano & {
+      observacion?: string | null;
+      observacionJefePlanta?: string | null;
+      observacionOrden?: string | null;
+    };
+    return (
+      raw.observacionJefePlanta ??
+      raw.observacionOrden ??
+      raw.observacion ??
+      ''
+    ).trim();
   }
 }

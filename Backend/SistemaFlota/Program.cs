@@ -54,6 +54,7 @@ using SistemaFlota.Services.HistorialVersionOdo;
 using SistemaFlota.Services.ImpresionEtiquetas;
 using SistemaFlota.Services.InformacionKasoft;
 using SistemaFlota.Services.InformacionKasoft.OrdenesProduccion;
+using SistemaFlota.Services.InformacionKasoft.OrdenesProduccionKasoft;
 using SistemaFlota.Services.InventarioBodega;
 using SistemaFlota.Services.InventarioBodega.Clientes;
 using SistemaFlota.Services.InventarioBodega.DashboardBodega;
@@ -195,6 +196,8 @@ builder.Services.AddScoped<ICostosFletesPdfService, CostosFletesPdfService>();
 
 // Para calidad con info de kasoft
 builder.Services.AddScoped<IInformacionKasoftService, InformacionKasoftService>();
+builder.Services.AddScoped<IOrdenesProduccionRepository,
+    OrdenesProduccionRepository>();
 builder.Services.AddScoped<IOrdenProduccionService, OrdenProduccionService>();
 builder.Services.AddScoped<ImportacionExcelOrdenesProduccionService>();
 builder.Services.AddScoped<IProveedorOrdenesProduccion, OrdenesProduccionConContingencia>();
