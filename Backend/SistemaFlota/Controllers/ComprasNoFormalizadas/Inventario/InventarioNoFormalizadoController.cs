@@ -34,7 +34,7 @@ namespace SistemaFlota.Controllers.ComprasNoFormalizadas.Inventario
                 .AnyAsync(p =>
                     p.Usuario != null &&
                     p.Usuario.Username == username &&
-                    p.Modulo == "inventario" &&
+                    p.Modulo == "inventario_no_formalizado" &&
                     p.PuedeVerDatosNumericos);
         }
 

@@ -251,7 +251,7 @@
                             <th>Color</th>
                             <th>Densidad</th>
 
-                            <th *ngIf="puedeVerDatosNumericos" class="text-right">
+                            <th class="text-right">
                                 Stock
                             </th>
                             <th *ngIf="puedeVerDatosNumericos" class="text-right">
@@ -286,7 +286,7 @@
                                 {{ material.densidad }}
                             </td>
 
-                            <td *ngIf="puedeVerDatosNumericos" data-label="Stock" class="text-right">
+                            <td data-label="Stock" class="text-right">
                                 {{ material.stockActual | number:'1.0-2' }} KG
                             </td>
 
