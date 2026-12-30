@@ -87,6 +87,8 @@ export class ConfiguracionPerforaciones {
   @Input() altoAreaPatron = 100;
   @Input() posicionXPatron = 0;
   @Input() posicionYPatron = 0;
+  @Input() margenDerechoPatron = 0;
+  @Input() margenInferiorPatron = 0;
   @Input() anchoPerforacionPatron = 12;
   @Input() altoPerforacionPatron = 12;
   @Input() orientacionPatron = 'Abajo';
@@ -122,6 +124,8 @@ export class ConfiguracionPerforaciones {
   @Output() altoAreaPatronChange = new EventEmitter<number>();
   @Output() posicionXPatronChange = new EventEmitter<number>();
   @Output() posicionYPatronChange = new EventEmitter<number>();
+  @Output() margenDerechoPatronChange = new EventEmitter<number>();
+  @Output() margenInferiorPatronChange = new EventEmitter<number>();
   @Output() anchoPerforacionPatronChange = new EventEmitter<number>();
   @Output() altoPerforacionPatronChange = new EventEmitter<number>();
   @Output() orientacionPatronChange = new EventEmitter<string>();
@@ -132,6 +136,7 @@ export class ConfiguracionPerforaciones {
   @Output() posicionXChange = new EventEmitter<number>();
   @Output() posicionYChange = new EventEmitter<number>();
   @Output() vistaPreviaChange = new EventEmitter<boolean>();
+  @Output() agregarPatronChange = new EventEmitter<void>();
 
   // ACTUALIZACIÓN DE ESTADO
 
@@ -421,6 +426,8 @@ export class ConfiguracionPerforaciones {
         perforadorId?: number;
         nombrePerforador?: string;
         tipoPerforacion?: Perforacion['tipo'];
+        margenDerecho?: number;
+        margenInferior?: number;
       };
 
       this.indicePatronEditandoChange.emit(indice);
@@ -439,6 +446,13 @@ export class ConfiguracionPerforaciones {
       this.posicionYPatronChange.emit(Number(config.posicionY));
       this.anchoPerforacionPatronChange.emit(Number(config.anchoPerforacion));
       this.altoPerforacionPatronChange.emit(Number(config.altoPerforacion));
+      this.margenDerechoPatronChange.emit(
+        Number(config.margenDerecho ?? 0)
+      );
+
+      this.margenInferiorPatronChange.emit(
+        Number(config.margenInferior ?? 0)
+      );
       this.orientacionPatronChange.emit(config.orientacion ?? 'Abajo');
 
       // Recuperar perforador desde el catálogo
@@ -536,6 +550,18 @@ export class ConfiguracionPerforaciones {
       return null;
     }
 
+    if (
+      this.posicionXPatron < 0 ||
+      this.posicionYPatron < 0 ||
+      this.margenDerechoPatron < 0 ||
+      this.margenInferiorPatron < 0 ||
+      this.posicionXPatron + this.margenDerechoPatron >= this.anchoAreaPatron ||
+      this.posicionYPatron + this.margenInferiorPatron >= this.altoAreaPatron
+    ) {
+      this.toastr.warning('Los márgenes no son válidos para las dimensiones de la bolsa.');
+      return null;
+    }
+
     const perforador = this.perforadorPatronSeleccionado;
 
     if (!perforador) {
@@ -550,6 +576,8 @@ export class ConfiguracionPerforaciones {
       perforadorId: number;
       nombrePerforador: string;
       tipoPerforacion: Perforacion['tipo'];
+      margenDerecho: number;
+      margenInferior: number;
     } = {
       cantidadFilas: filas.length,
       distribucionFilas: filas,
@@ -564,6 +592,8 @@ export class ConfiguracionPerforaciones {
       orientacion: this.orientacionPatron,
       perforadorId: perforador.id,
       nombrePerforador: perforador.nombre,
+      margenDerecho: this.margenDerechoPatron,
+      margenInferior: this.margenInferiorPatron,
       tipoPerforacion: perforador.tipo as Perforacion['tipo']
     };
 
@@ -621,6 +651,7 @@ export class ConfiguracionPerforaciones {
     let contador = 0;
 
     patrones.forEach((patron, indice) => {
+
       if (patron.tipo !== 'Circular') return;
 
       try {
@@ -630,37 +661,100 @@ export class ConfiguracionPerforaciones {
           perforadorId?: number;
           nombrePerforador?: string;
           tipoPerforacion?: Perforacion['tipo'];
+          margenDerecho?: number;
+          margenInferior?: number;
         };
 
         if (!config || !Array.isArray(config.distribucionFilas)) return;
+        if (config.distribucionFilas.length === 0) return;
 
         const anchoArea = Number(config.anchoArea);
         const altoArea = Number(config.altoArea);
         const ancho = Number(config.anchoPerforacion);
         const alto = Number(config.altoPerforacion);
+
         const sepH = Number(config.separacionHorizontal);
         const sepV = Number(config.separacionVertical);
-        const posX = Number(config.posicionX);
-        const posY = Number(config.posicionY);
+
+        const margenIzquierdo = Number(config.posicionX);
+        const margenSuperior = Number(config.posicionY);
+        const margenDerecho = Number(config.margenDerecho ?? 0);
+        const margenInferior = Number(config.margenInferior ?? 0);
 
         if (
           anchoArea <= 0 || altoArea <= 0 ||
           ancho <= 0 || alto <= 0 ||
-          !Number.isFinite(posX) || !Number.isFinite(posY) ||
-          !Number.isFinite(sepH) || !Number.isFinite(sepV)
+          sepH < 0 || sepV < 0 ||
+          margenIzquierdo < 0 || margenSuperior < 0 ||
+          margenDerecho < 0 || margenInferior < 0 ||
+          ![
+            anchoArea, altoArea, ancho, alto,
+            sepH, sepV, margenIzquierdo,
+            margenSuperior, margenDerecho, margenInferior
+          ].every(Number.isFinite)
         ) return;
 
-        config.distribucionFilas.forEach((cantidad, fila) => {
-          const total = Math.floor(Number(cantidad));
-          if (!Number.isFinite(total) || total <= 0) return;
+        const anchoDisponible =
+          anchoArea - margenIzquierdo - margenDerecho;
 
-          const centroY = posY + alto / 2 + fila * sepV;
-          const centroAreaX = posX + anchoArea / 2;
+        const altoDisponible =
+          altoArea - margenSuperior - margenInferior;
+
+        if (anchoDisponible <= 0 || altoDisponible <= 0) return;
+
+        // Validar las cantidades de perforaciones por fila.
+        const cantidades = config.distribucionFilas.map(Number);
+
+        if (
+          cantidades.some(cantidad =>
+            !Number.isInteger(cantidad) || cantidad <= 0
+          )
+        ) return;
+
+        // Calcular la fila con mayor cantidad de perforaciones.
+        const maximoPorFila = Math.max(...cantidades);
+
+        // Ancho ocupado por la fila más larga.
+        const anchoMaximo =
+          ancho + (maximoPorFila - 1) * sepH;
+
+        // Comprobar que la fila más larga cabe horizontalmente.
+        if (anchoMaximo > anchoDisponible) {
+          console.warn(
+            `El patrón ${patron.nombre} supera el ancho disponible.`
+          );
+          return;
+        }
+
+        // Comprobar que todas las filas caben verticalmente.
+        const ultimaFila = cantidades.length - 1;
+        const altoNecesario = alto + ultimaFila * sepV;
+
+        if (altoNecesario > altoDisponible) {
+          console.warn(
+            `El patrón ${patron.nombre} supera el área vertical disponible.`
+          );
+          return;
+        }
+
+        cantidades.forEach((total, fila) => {
+
+          // Ancho ocupado por esta fila.
+          const anchoFila = ancho + (total - 1) * sepH;
+
+          // Centrar respecto a la fila más larga.
+          const inicioX =
+            margenIzquierdo + (anchoMaximo - anchoFila) / 2;
+
+          const y = this.redondear(
+            margenSuperior + fila * sepV
+          );
 
           for (let i = 0; i < total; i++) {
-            const desplazamiento = (i - (total - 1) / 2) * sepH;
-            const x = this.redondear(centroAreaX + desplazamiento - ancho / 2);
-            const y = this.redondear(centroY - alto / 2);
+
+            const x = this.redondear(
+              inicioX + i * sepH
+            );
 
             contador++;
 
@@ -683,8 +777,12 @@ export class ConfiguracionPerforaciones {
             });
           }
         });
+
       } catch (error) {
-        console.error(`No se pudo reconstruir el patrón ${patron.nombre}:`, error);
+        console.error(
+          `No se pudo reconstruir el patrón ${patron.nombre}:`,
+          error
+        );
       }
     });
 
@@ -741,6 +839,9 @@ export class ConfiguracionPerforaciones {
 
     this.posicionXPatronChange.emit(0);
     this.posicionYPatronChange.emit(0);
+
+    this.margenDerechoPatronChange.emit(0);
+    this.margenInferiorPatronChange.emit(0);
 
     this.orientacionPatronChange.emit('Abajo');
 

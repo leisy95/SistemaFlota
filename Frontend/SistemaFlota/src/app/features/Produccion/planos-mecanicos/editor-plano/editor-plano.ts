@@ -204,6 +204,9 @@ export class EditorPlano implements OnInit, OnDestroy {
   anchoAreaPatron: number = 100;
   altoAreaPatron: number = 100;
 
+  margenDerechoPatron = 0;
+  margenInferiorPatron = 0;
+
   posicionXPatron: number = 0;
   posicionYPatron: number = 0;
 
@@ -642,11 +645,7 @@ export class EditorPlano implements OnInit, OnDestroy {
       next: (respuesta) => {
         this.perforadores = respuesta ?? [];
 
-        this.tiposPerforacion = [
-          ...new Set(
-            this.perforadores.map(p => p.tipo)
-          )
-        ];
+        this.actualizarTiposPerforacion();
 
         if (
           !this.perforadores.some(
@@ -655,6 +654,13 @@ export class EditorPlano implements OnInit, OnDestroy {
         ) {
           this.perforadorSeleccionadoId =
             this.perforadores[0]?.id ?? null;
+        }
+
+        // Sincronizar el tipo del patrón si ya existe un perforador.
+        const perforadorPatron = this.perforadorPatronSeleccionado;
+
+        if (perforadorPatron) {
+          this.tipoPerforacionSeleccionado = perforadorPatron.tipo;
         }
 
         this.cargandoPerforadores = false;
@@ -685,6 +691,7 @@ export class EditorPlano implements OnInit, OnDestroy {
   cambiarTipoPerforacion(tipo: string | null): void {
     this.tipoPerforacionSeleccionado = tipo;
     this.perforadorPatronId = null;
+
     this.anchoPerforacionPatron = 0;
     this.altoPerforacionPatron = 0;
   }
@@ -744,13 +751,10 @@ export class EditorPlano implements OnInit, OnDestroy {
       .filter(p => p.activo)
       .sort((a, b) => a.orden - b.orden);
 
-    this.generarPerforacionesDePatrones();
-
     this.descripcion = detalle.descripcion ?? '';
 
     this.anchoBolsa = Number(detalle.anchoBolsa ?? 0);
     this.largoBolsa = Number(detalle.largoBolsa ?? 0);
-
     this.fuelleLateral = Number(detalle.fuelleLateral ?? 0);
     this.fuelleFondo = Number(detalle.fuelleFondo ?? 0);
     this.fuelleSuperior = Number(detalle.fuelleSuperior ?? 0);
@@ -811,8 +815,8 @@ export class EditorPlano implements OnInit, OnDestroy {
     this.perforaciones.forEach(p =>
       this.sincronizarReferenciasDesdeXY(p)
     );
+    this.generarPerforacionesDePatrones();
   }
-
 
   private generarPerforacionesDePatrones(): void {
     this.perforacionesPatron = [];
@@ -829,6 +833,8 @@ export class EditorPlano implements OnInit, OnDestroy {
           perforadorId?: number;
           nombrePerforador?: string;
           tipoPerforacion?: Perforacion['tipo'];
+          margenDerecho?: number;
+          margenInferior?: number;
         };
 
         if (
@@ -839,33 +845,55 @@ export class EditorPlano implements OnInit, OnDestroy {
           return;
         }
 
-        const cantidadFilas = config.distribucionFilas.length;
+        // Dimensiones reales de la bolsa (milímetros).
+        const anchoBolsa = Number(this.anchoBolsa);
+        const largoBolsa = Number(this.largoBolsa);
 
-        const anchoArea = Number(config.anchoArea);
-        const altoArea = Number(config.altoArea);
-
+        // Dimensiones de cada perforación.
         const anchoPerforacion = Number(config.anchoPerforacion);
         const altoPerforacion = Number(config.altoPerforacion);
 
-        const separacionHorizontal =
-          Number(config.separacionHorizontal);
+        // Separaciones entre perforaciones.
+        const separacionHorizontal = Number(config.separacionHorizontal);
+        const separacionVertical = Number(config.separacionVertical);
 
-        const separacionVertical =
-          Number(config.separacionVertical);
+        // Márgenes.
+        const margenIzquierdo = Number(config.posicionX ?? 0);
+        const margenSuperior = Number(config.posicionY ?? 0);
+        const margenDerecho = Number(config.margenDerecho ?? 0);
+        const margenInferior = Number(config.margenInferior ?? 0);
 
-        const posicionX = Number(config.posicionX);
-        const posicionY = Number(config.posicionY);
+        // Área disponible dentro de la bolsa.
+        const anchoDisponible =
+          anchoBolsa - margenIzquierdo - margenDerecho;
 
+        const altoDisponible =
+          largoBolsa - margenSuperior - margenInferior;
+
+        // Validar dimensiones y separaciones.
         if (
-          anchoArea <= 0 ||
-          altoArea <= 0 ||
+          !Number.isFinite(anchoBolsa) ||
+          !Number.isFinite(largoBolsa) ||
+          !Number.isFinite(anchoPerforacion) ||
+          !Number.isFinite(altoPerforacion) ||
+          !Number.isFinite(separacionHorizontal) ||
+          !Number.isFinite(separacionVertical) ||
+          !Number.isFinite(margenIzquierdo) ||
+          !Number.isFinite(margenSuperior) ||
+          !Number.isFinite(margenDerecho) ||
+          !Number.isFinite(margenInferior) ||
+          anchoBolsa <= 0 ||
+          largoBolsa <= 0 ||
           anchoPerforacion <= 0 ||
           altoPerforacion <= 0 ||
-          cantidadFilas <= 0 ||
-          !Number.isFinite(posicionX) ||
-          !Number.isFinite(posicionY) ||
-          !Number.isFinite(separacionHorizontal) ||
-          !Number.isFinite(separacionVertical)
+          separacionHorizontal < 0 ||
+          separacionVertical < 0 ||
+          margenIzquierdo < 0 ||
+          margenSuperior < 0 ||
+          margenDerecho < 0 ||
+          margenInferior < 0 ||
+          anchoDisponible <= 0 ||
+          altoDisponible <= 0
         ) {
           console.warn(
             `Configuración inválida del patrón: ${patron.nombre}`
@@ -873,88 +901,119 @@ export class EditorPlano implements OnInit, OnDestroy {
           return;
         }
 
-        config.distribucionFilas.forEach(
-          (cantidad, indiceFila) => {
+        // Preparar las coordenadas sin modificar todavía las perforaciones.
+        const perforacionesTemporales: Perforacion[] = [];
 
-            const cantidadPerforaciones = Math.floor(
-              Number(cantidad)
+        let patronValido = true;
+
+        config.distribucionFilas.forEach((cantidad, indiceFila) => {
+          if (!patronValido) return;
+
+          const cantidadPerforaciones = Number(cantidad);
+
+          if (
+            !Number.isInteger(cantidadPerforaciones) ||
+            cantidadPerforaciones <= 0
+          ) {
+            patronValido = false;
+            return;
+          }
+
+          // Calcular el ancho total que ocupa esta fila.
+          const anchoFila =
+            anchoPerforacion +
+            (cantidadPerforaciones - 1) * separacionHorizontal;
+
+          // Calcular la altura ocupada por esta fila.
+          const altoFila = altoPerforacion;
+
+          // Comprobar que la fila cabe horizontalmente.
+          if (anchoFila > anchoDisponible) {
+            patronValido = false;
+            return;
+          }
+
+          // Centrar horizontalmente cada fila en el área disponible.
+          const inicioX = margenIzquierdo;
+
+          // Posicionar cada fila desde el margen superior.
+          const y =
+            margenSuperior +
+            indiceFila * separacionVertical;
+
+          // Comprobar que la fila cabe verticalmente.
+          if (y + altoFila > largoBolsa - margenInferior) {
+            patronValido = false;
+            return;
+          }
+
+          for (let i = 0; i < cantidadPerforaciones; i++) {
+            const x = this.redondear(
+              inicioX + i * separacionHorizontal
             );
 
+            const yFinal = this.redondear(y);
+
+            // Validación adicional de límites.
             if (
-              !Number.isFinite(cantidadPerforaciones) ||
-              cantidadPerforaciones <= 0
+              x < margenIzquierdo ||
+              yFinal < margenSuperior ||
+              x + anchoPerforacion > anchoBolsa - margenDerecho ||
+              yFinal + altoPerforacion > largoBolsa - margenInferior
             ) {
+              patronValido = false;
               return;
             }
 
-            // Centro vertical de cada fila.
-            const centroY =
-              posicionY +
-              altoPerforacion / 2 +
-              indiceFila * separacionVertical;
+            const perforacion: Perforacion = {
+              id: -(
+                (indicePatron + 1) * 100000 +
+                contador +
+                perforacionesTemporales.length +
+                1
+              ),
 
-            // Cada fila se centra respecto al área.
-            const centroAreaX =
-              posicionX + anchoArea / 2;
+              perforadorId: config.perforadorId ?? null,
 
-            for (
-              let i = 0;
-              i < cantidadPerforaciones;
-              i++
-            ) {
-              const desplazamientoX =
-                (i - (cantidadPerforaciones - 1) / 2) *
-                separacionHorizontal;
+              nombre: config.nombrePerforador ?? patron.nombre,
 
-              const centroX =
-                centroAreaX + desplazamientoX;
+              tipo: config.tipoPerforacion ?? 'Circular',
 
-              const x = this.redondear(
-                centroX - anchoPerforacion / 2
-              );
+              x,
+              y: yFinal,
 
-              const y = this.redondear(
-                centroY - altoPerforacion / 2
-              );
+              medirDesdeX: 'Izquierda',
+              distanciaX: x,
 
-              contador++;
+              medirDesdeY: 'Arriba',
+              distanciaY: yFinal,
 
-              const perforacion: Perforacion = {
-                id: -(
-                  (indicePatron + 1) * 100000 + contador
-                ),
+              ancho: anchoPerforacion,
+              alto: altoPerforacion,
 
-                perforadorId: config.perforadorId ?? null,
+              separacionMicro: 0,
 
-                nombre: config.nombrePerforador ?? patron.nombre,
+              fija: true,
 
-                tipo: config.tipoPerforacion ?? 'Circular',
+              orientacion:
+                (config.orientacion || 'Abajo') as OrientacionCurva
+            };
 
-                x,
-                y,
-
-                medirDesdeX: 'Izquierda',
-                distanciaX: x,
-
-                medirDesdeY: 'Arriba',
-                distanciaY: y,
-
-                ancho: anchoPerforacion,
-                alto: altoPerforacion,
-
-                separacionMicro: 0,
-
-                fija: true,
-
-                orientacion:
-                  (config.orientacion || 'Abajo') as OrientacionCurva
-              };
-
-              this.perforacionesPatron.push(perforacion);
-            }
+            perforacionesTemporales.push(perforacion);
           }
-        );
+        });
 
+        // Solo agregar el patrón completo si todas las filas son válidas.
+        if (!patronValido) {
+          console.warn(
+            `El patrón "${patron.nombre}" no cabe dentro de las dimensiones de la bolsa.`
+          );
+          return;
+        }
+
+        contador += perforacionesTemporales.length;
+
+        this.perforacionesPatron.push(...perforacionesTemporales);
 
       } catch (error) {
         console.error(
@@ -967,6 +1026,7 @@ export class EditorPlano implements OnInit, OnDestroy {
 
   generarVistaPreviaPatron(): void {
 
+    // 1. Validar dimensiones de la bolsa.
     if (this.anchoBolsa <= 0 || this.largoBolsa <= 0) {
       this.toastr.warning(
         'Primero debes configurar el ancho y largo de la bolsa.'
@@ -974,6 +1034,7 @@ export class EditorPlano implements OnInit, OnDestroy {
       return;
     }
 
+    // 2. Obtener distribución de filas.
     const filas = this.distribucionFilas
       .split('-')
       .map(valor => Number(valor.trim()));
@@ -990,20 +1051,7 @@ export class EditorPlano implements OnInit, OnDestroy {
       return;
     }
 
-    if (
-      this.anchoAreaPatron <= 0 ||
-      this.altoAreaPatron <= 0 ||
-      this.anchoPerforacionPatron <= 0 ||
-      this.altoPerforacionPatron <= 0 ||
-      this.separacionHorizontalPatron <= 0 ||
-      this.separacionVerticalPatron <= 0
-    ) {
-      this.toastr.warning(
-        'Verifica las dimensiones y separaciones del patrón.'
-      );
-      return;
-    }
-
+    // 3. Obtener perforador seleccionado.
     const perforador = this.perforadorPatronSeleccionado;
 
     if (!perforador) {
@@ -1013,24 +1061,117 @@ export class EditorPlano implements OnInit, OnDestroy {
       return;
     }
 
-    this.anchoPerforacionPatron = Number(perforador.ancho);
-    this.altoPerforacionPatron = Number(perforador.alto);
+    // 4. Actualizar dimensiones según el perforador.
+    const anchoPerforacion = Number(perforador.ancho);
+    const altoPerforacion = Number(perforador.alto);
 
+    this.anchoPerforacionPatron = anchoPerforacion;
+    this.altoPerforacionPatron = altoPerforacion;
+
+    // 5. Obtener separaciones y márgenes.
+    const separacionHorizontal = Number(
+      this.separacionHorizontalPatron
+    );
+
+    const separacionVertical = Number(
+      this.separacionVerticalPatron
+    );
+
+    const margenIzquierdo = Number(this.posicionXPatron);
+    const margenSuperior = Number(this.posicionYPatron);
+    const margenDerecho = Number(this.margenDerechoPatron);
+    const margenInferior = Number(this.margenInferiorPatron);
+
+    // 6. Calcular área disponible.
+    const anchoDisponible =
+      this.anchoBolsa - margenIzquierdo - margenDerecho;
+
+    const altoDisponible =
+      this.largoBolsa - margenSuperior - margenInferior;
+
+    // 7. Validar valores.
+    if (
+      !Number.isFinite(anchoPerforacion) ||
+      !Number.isFinite(altoPerforacion) ||
+      !Number.isFinite(separacionHorizontal) ||
+      !Number.isFinite(separacionVertical) ||
+      !Number.isFinite(margenIzquierdo) ||
+      !Number.isFinite(margenSuperior) ||
+      !Number.isFinite(margenDerecho) ||
+      !Number.isFinite(margenInferior) ||
+      anchoPerforacion <= 0 ||
+      altoPerforacion <= 0 ||
+      separacionHorizontal < 0 ||
+      separacionVertical < 0 ||
+      margenIzquierdo < 0 ||
+      margenSuperior < 0 ||
+      margenDerecho < 0 ||
+      margenInferior < 0 ||
+      anchoDisponible <= 0 ||
+      altoDisponible <= 0
+    ) {
+      this.toastr.warning(
+        'Verifica las dimensiones, separaciones y márgenes del patrón.'
+      );
+      return;
+    }
+
+    const altoOcupado =
+      altoPerforacion +
+      (filas.length - 1) * separacionVertical;
+
+    if (altoOcupado > altoDisponible) {
+      this.toastr.warning(
+        'El patrón supera el largo disponible de la bolsa.'
+      );
+      return;
+    }
+
+    // 8. Validar que todas las filas quepan dentro de la bolsa.
+    for (let indiceFila = 0; indiceFila < filas.length; indiceFila++) {
+
+      const cantidadPerforaciones = filas[indiceFila];
+
+      const anchoFila =
+        anchoPerforacion +
+        (cantidadPerforaciones - 1) * separacionHorizontal;
+
+      if (anchoFila > anchoDisponible) {
+        this.toastr.warning(
+          `La fila ${indiceFila + 1} supera el ancho disponible de la bolsa.`
+        );
+        return;
+      }
+    }
+
+    // 9. Construir configuración del patrón.
     const configuracion: ConfiguracionPatronCircular & {
       perforadorId: number;
       nombrePerforador: string;
       tipoPerforacion: Perforacion['tipo'];
+      margenDerecho: number;
+      margenInferior: number;
     } = {
+
       cantidadFilas: filas.length,
       distribucionFilas: filas,
-      separacionHorizontal: this.separacionHorizontalPatron,
-      separacionVertical: this.separacionVerticalPatron,
-      anchoArea: this.anchoAreaPatron,
-      altoArea: this.altoAreaPatron,
-      posicionX: this.posicionXPatron,
-      posicionY: this.posicionYPatron,
-      anchoPerforacion: this.anchoPerforacionPatron,
-      altoPerforacion: this.altoPerforacionPatron,
+
+      separacionHorizontal,
+      separacionVertical,
+
+      // Se conservan estos campos por compatibilidad.
+      anchoArea: this.anchoBolsa,
+      altoArea: this.largoBolsa,
+
+      posicionX: margenIzquierdo,
+      posicionY: margenSuperior,
+
+      margenDerecho,
+      margenInferior,
+
+      anchoPerforacion,
+      altoPerforacion,
+
       orientacion: this.orientacionPatron,
 
       perforadorId: perforador.id,
@@ -1038,6 +1179,7 @@ export class EditorPlano implements OnInit, OnDestroy {
       tipoPerforacion: perforador.tipo as Perforacion['tipo']
     };
 
+    // 10. Crear patrón temporal.
     const patronTemporal: PatronPlano = {
       id: this.indicePatronEditando !== null
         ? this.patrones[this.indicePatronEditando]?.id ?? null
@@ -1046,34 +1188,39 @@ export class EditorPlano implements OnInit, OnDestroy {
       nombre: this.nombrePatron.trim() || 'Distribución circular',
       tipo: 'Circular',
       modo: this.modoDistribucion,
+
       configuracionJson: JSON.stringify(configuracion),
+
       orden: this.indicePatronEditando !== null
         ? this.patrones[this.indicePatronEditando]?.orden ?? this.patrones.length + 1
         : this.patrones.length + 1,
+
       activo: true
     };
 
-    // Conservar el estado anterior por si falla la generación.
+    // 11. Conservar estado anterior.
     const patronesAnteriores = [...this.patrones];
 
     if (this.indicePatronEditando !== null) {
 
-      // ACTUALIZAR el patrón existente.
       this.patrones = [...this.patrones];
+
       this.patrones[this.indicePatronEditando] = patronTemporal;
 
     } else {
 
-      // AGREGAR solamente un patrón nuevo.
       this.patrones = [...this.patrones, patronTemporal];
 
     }
 
+    // 12. Generar perforaciones.
     this.generarPerforacionesDePatrones();
 
+    // 13. Comprobar resultado.
     if (this.perforacionesPatron.length === 0) {
 
       this.patrones = patronesAnteriores;
+
       this.generarPerforacionesDePatrones();
 
       this.toastr.warning(
@@ -1083,6 +1230,7 @@ export class EditorPlano implements OnInit, OnDestroy {
       return;
     }
 
+    // 14. Finalizar.
     const estabaEditando = this.indicePatronEditando !== null;
 
     this.indicePatronEditando = null;
@@ -1342,6 +1490,7 @@ export class EditorPlano implements OnInit, OnDestroy {
       this.perforadores = [...this.perforadores, nuevo]
         .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
+      this.actualizarTiposPerforacion();
       this.perforadorSeleccionadoId = nuevo.id;
 
       this.toastr.success(
@@ -1931,6 +2080,16 @@ export class EditorPlano implements OnInit, OnDestroy {
     }
   }
 
+  private actualizarTiposPerforacion(): void {
+    this.tiposPerforacion = [
+      ...new Set(
+        this.perforadores
+          .map(p => p.tipo?.trim())
+          .filter((tipo): tipo is string => !!tipo)
+      )
+    ];
+  }
+
   // LIBERAR PLANO
 
   liberarPlano(): void {
@@ -1970,7 +2129,11 @@ export class EditorPlano implements OnInit, OnDestroy {
   }
 
   agregarPatron(): void {
+    console.log('1. CLICK EN AGREGAR PATRÓN');
+
     this.generarVistaPreviaPatron();
+
+    console.log('3. TERMINÓ agregarPatron');
   }
   // CANCELAR
 

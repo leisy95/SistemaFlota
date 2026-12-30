@@ -163,18 +163,15 @@ export class VistaPreviaPlano {
 
     const x = (p.x / this.anchoBolsa) * 100;
     const y = (p.y / this.largoBolsa) * 100;
+
     const ancho = (p.ancho / this.anchoBolsa) * 100;
     const alto = (p.alto / this.largoBolsa) * 100;
 
-    // Tamaño mínimo solo para el dibujo. No cambia las medidas reales
-    // y mantiene el centro de la perforación en su sitio.
-    const minimo = '4px';
-
     return {
-      left: `calc(${x}% - max(0px, (${minimo} - ${ancho}%) / 2))`,
-      top: `calc(${y}% - max(0px, (${minimo} - ${alto}%) / 2))`,
-      width: `max(${ancho}%, ${minimo})`,
-      height: `max(${alto}%, ${minimo})`
+      left: `${x}%`,
+      top: `${y}%`,
+      width: `max(${ancho}%, 4px)`,
+      height: `max(${alto}%, 4px)`
     };
   }
 
